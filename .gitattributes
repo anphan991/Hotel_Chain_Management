@@ -1,0 +1,21 @@
+# Chuẩn hoá line ending cho cả nhóm (Windows / macOS / Linux)
+* text=auto
+
+/mvnw text eol=lf
+*.sh  text eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# File nhị phân
+*.jar  binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.ttf  binary
+*.eot  binary
+*.pdf  binary

@@ -1,0 +1,64 @@
+spring:
+  application:
+    name: hotel-chain
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:classpath:application-local.yml
+  profiles:
+    # Chọn DB: mysql (mặc định) | postgres | sqlserver
+    # Profile "local" để nạp cấu hình cá nhân từ application-local.yml (được .gitignore chặn)
+    active: ${SPRING_PROFILES_ACTIVE:mysql,local}
+
+  jpa:
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:update}
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  thymeleaf:
+    cache: false
+    prefix: classpath:/templates/
+    suffix: .html
+
+  messages:
+    basename: i18n/messages
+    encoding: UTF-8
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 30MB
+
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+
+server:
+  port: ${SERVER_PORT:8080}
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:change-me-to-a-long-random-base64-secret-at-least-256-bits}
+    access-token-expiration-ms: ${JWT_ACCESS_EXP:3600000}      # 1 giờ
+    refresh-token-expiration-ms: ${JWT_REFRESH_EXP:604800000}  # 7 ngày
+    cookie-name: ACCESS_TOKEN                                  # Thymeleaf đọc JWT từ HttpOnly cookie
+
+  cloudinary:
+    cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+    api-key: ${CLOUDINARY_API_KEY:}
+    api-secret: ${CLOUDINARY_API_SECRET:}
+    folder: ${CLOUDINARY_FOLDER:hotel-chain}
+
+  websocket:
+    endpoint: /ws
+    app-prefix: /app
+    broker-prefixes: /topic,/queue

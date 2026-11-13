@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Trang Chủ - Grand Luxury Hotels Chain</title>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <!-- HERO SECTION -->
+    <section class="hero-section text-white text-center d-flex align-items-center position-relative py-5">
+        <div class="container position-relative py-5">
+            <span class="badge bg-warning text-dark px-3 py-2 rounded-pill text-uppercase fw-bold mb-3 shadow-sm">
+                <i class="bi bi-award-fill me-1"></i>Chuỗi Khách Sạn & Nghỉ Dưỡng 5 Sao
+            </span>
+            <h1 class="display-4 fw-bold mb-3">Trải Nghiệm Nghỉ Dưỡng Đẳng Cấp Thượng Lưu</h1>
+            <p class="lead mb-4 mx-auto" style="max-width: 750px;">
+                Tận hưởng không gian lưu trú tinh tế, dịch vụ chuẩn quốc tế và vị trí tuyệt đẹp tại các trung tâm du lịch hàng đầu Việt Nam.
+            </p>
+
+            <!-- THANH TÌM KIẾM PHÒNG NHANH -->
+            <div class="card shadow-lg border-0 rounded-4 p-4 text-dark mx-auto text-start" style="max-width: 950px;">
+                <form th:action="@{/#search-rooms}" method="get" class="row g-3 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small text-muted"><i class="bi bi-geo-alt-fill text-danger me-1"></i>Chọn Chi Nhánh</label>
+                        <select name="branchId" class="form-select form-select-lg">
+                            <option value="">-- Tất cả chi nhánh --</option>
+                            <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.branchName + ' (' + b.city + ')'}">Hà Nội</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold small text-muted"><i class="bi bi-calendar-event text-primary me-1"></i>Ngày Nhận Phòng</label>
+                        <input type="date" name="checkIn" class="form-control form-select-lg">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold small text-muted"><i class="bi bi-calendar-check text-primary me-1"></i>Ngày Trả Phòng</label>
+                        <input type="date" name="checkOut" class="form-control form-select-lg">
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-warning btn-lg w-100 fw-bold shadow-sm">
+                            <i class="bi bi-search me-1"></i>Tìm
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION DANH SÁCH CHI NHÁNH CHUỖI -->
+    <section id="branches" class="py-5">
+        <div class="container">
+            <div class="text-center mb-5">
+                <h6 class="text-warning text-uppercase fw-bold letter-spacing-1">Hệ Thống Phủ Rộng</h6>
+                <h2 class="fw-bold">Các Chi Nhánh Của Grand Luxury</h2>
+                <p class="text-muted">Khám phá các điểm đến sang trọng tọa lạc tại các vị trí đắc địa nhất</p>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-4 col-md-6" th:each="branch : ${branches}">
+                    <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden branch-card">
+                        <div class="position-relative">
+                            <img th:src="${branch.imageUrl != null ? branch.imageUrl : 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80'}"
+                                 class="card-img-top" style="height: 230px; object-fit: cover;" th:alt="${branch.branchName}">
+                            <span class="badge bg-dark bg-opacity-75 position-absolute top-0 end-0 m-3 px-3 py-2 rounded-pill">
+                                <i class="bi bi-star-fill text-warning me-1"></i><span th:text="${branch.starRating}">5</span> Sao
+                            </span>
+                        </div>
+                        <div class="card-body p-4 d-flex flex-column">
+                            <div class="text-muted small mb-1"><i class="bi bi-geo-alt-fill text-danger me-1"></i><span th:text="${branch.city}">Hà Nội</span></div>
+                            <h5 class="card-title fw-bold text-dark mb-2" th:text="${branch.branchName}">Khách Sạn Grand Luxury</h5>
+                            <p class="card-text text-secondary small flex-grow-1" th:text="${branch.description}">Mô tả chi nhánh...</p>
+                            <div class="pt-3 border-top d-flex justify-content-between align-items-center">
+                                <span class="small text-muted"><i class="bi bi-telephone-fill me-1 text-primary"></i><span th:text="${branch.phone}">024-xxxx</span></span>
+                                <a th:href="@{'/branches/' + ${branch.id}}" class="btn btn-outline-dark btn-sm rounded-pill px-3">
+                                    Xem phòng <i class="bi bi-arrow-right ms-1"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fallback nếu DB chưa có data -->
+                <div class="col-12 text-center text-muted py-4" th:if="${#lists.isEmpty(branches)}">
+                    <i class="bi bi-building-slash fs-1 d-block mb-2 text-secondary"></i>
+                    <p>Chưa có chi nhánh nào được kích hoạt. Vui lòng chạy <code>database/seed_data.sql</code> để nạp dữ liệu mẫu!</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION TIỆN ÍCH DỊCH VỤ -->
+    <section id="services" class="py-5 bg-white">
+        <div class="container">
+            <div class="text-center mb-5">
+                <h6 class="text-warning text-uppercase fw-bold letter-spacing-1">Tiêu Chuẩn 5 Sao</h6>
+                <h2 class="fw-bold">Tiện Nghi & Dịch Vụ Vượt Trội</h2>
+            </div>
+            <div class="row g-4 text-center">
+                <div class="col-md-3 col-sm-6">
+                    <div class="p-4 rounded-4 bg-light h-100">
+                        <div class="feature-icon bg-warning-subtle text-warning fs-2 rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 70px; height: 70px;">
+                            <i class="bi bi-water"></i>
+                        </div>
+                        <h5 class="fw-bold">Hồ Bơi Vô Cực</h5>
+                        <p class="text-muted small">Tầm nhìn chân mây toàn cảnh thành phố và biển xanh.</p>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <div class="p-4 rounded-4 bg-light h-100">
+                        <div class="feature-icon bg-success-subtle text-success fs-2 rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 70px; height: 70px;">
+                            <i class="bi bi-cup-hot"></i>
+                        </div>
+                        <h5 class="fw-bold">Ẩm Thực Á - Âu</h5>
+                        <p class="text-muted small">Nhà hàng phục vụ buffet sáng quốc tế và fine dining.</p>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <div class="p-4 rounded-4 bg-light h-100">
+                        <div class="feature-icon bg-primary-subtle text-primary fs-2 rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 70px; height: 70px;">
+                            <i class="bi bi-flower1"></i>
+                        </div>
+                        <h5 class="fw-bold">Spa & Trị Liệu</h5>
+                        <p class="text-muted small">Chăm sóc sức khỏe & tái tạo năng lượng với liệu trình cao cấp.</p>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <div class="p-4 rounded-4 bg-light h-100">
+                        <div class="feature-icon bg-info-subtle text-info fs-2 rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 70px; height: 70px;">
+                            <i class="bi bi-car-front-fill"></i>
+                        </div>
+                        <h5 class="fw-bold">Xe Đưa Đón VIP</h5>
+                        <p class="text-muted small">Dịch vụ xe sang đưa đón sân bay tận nơi 24/7 theo lịch trình.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</div>
+</body>
+</html>

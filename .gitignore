@@ -1,0 +1,106 @@
+# ====================================================================
+# .gitignore - HỆ THỐNG QUẢN LÝ CHUỖI KHÁCH SẠN (HOTEL CHAIN)
+# ====================================================================
+
+# ========================
+# Build output (Maven & Java)
+# ========================
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+HELP.md
+
+# ========================
+# Secrets, Credentials & Cấu hình cục bộ - TUYỆT ĐỐI KHÔNG COMMIT
+# ========================
+.env
+.env.*
+!.env.example
+application-local.yml
+application-local.yaml
+application-local.properties
+src/main/resources/application-local.*
+db.properties
+**/db.properties
+!**/db.properties.example
+
+# Chứng chỉ & Khóa bảo mật
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# ========================
+# Logs & File tạm thời
+# ========================
+*.log
+logs/
+*.tmp
+*.swp
+*.bak
+*~
+uploads/
+tmp/
+temp/
+hs_err_pid*
+replay_pid*
+
+# ========================
+# Eclipse / Spring Tool Suite (STS)
+# ========================
+.metadata/
+Servers/
+.settings/
+.project
+.classpath
+.factorypath
+.apt_generated
+.springBeans
+.sts4-cache
+
+# ========================
+# IntelliJ IDEA
+# ========================
+.idea/
+*.iws
+*.iml
+*.ipr
+
+# ========================
+# VS Code
+# ========================
+.vscode/
+!.vscode/extensions.json
+
+# ========================
+# NetBeans
+# ========================
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+# ========================
+# Hệ điều hành (OS)
+# ========================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
