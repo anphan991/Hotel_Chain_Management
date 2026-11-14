@@ -13,7 +13,7 @@
 ```bash
 git clone https://github.com/anphan991/LT_Web.git
 cd LT_Web
-git checkout develop
+git checkout developing
 cp .env.example .env        # Windows: copy .env.example .env
 ```
 Mở `.env` và điền giá trị. Spring Boot **không tự đọc file `.env`**, nên chọn 1 trong các cách sau:
