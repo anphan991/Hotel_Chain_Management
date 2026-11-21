@@ -9,7 +9,7 @@
             <span class="ute-brand-mark">UH</span>
             <span>
                 <span class="ute-brand-wordmark d-block lh-1">UTEHOTEL</span>
-                <span class="ute-brand-sub mt-1">Resorts / Heritage</span>
+                <span class="ute-brand-sub mt-1">Resorts - Heritage</span>
             </span>
         </a>
 
@@ -21,16 +21,16 @@
         <div class="collapse navbar-collapse" id="mainNavbar">
             <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
                 <li class="nav-item">
-                    <a class="nav-link" th:href="@{/}">Home</a>
+                    <a class="nav-link" th:href="@{/}">Trang Chủ</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" th:href="@{/branches}">Destinations</a>
+                    <a class="nav-link" th:href="@{/branches}">Điểm Đến</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" th:href="@{/rooms}">Rooms / Villas</a>
+                    <a class="nav-link" th:href="@{/rooms}">Phòng/Villa</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" th:href="@{/#experiences}">Experiences</a>
+                    <a class="nav-link" th:href="@{/#experiences}">Trải Nghiệm</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link" th:href="@{/#earth-lab}">Earth Lab</a>
@@ -38,15 +38,31 @@
             </ul>
 
             <ul class="navbar-nav align-items-lg-center gap-2">
+                <!-- Wishlist Offcanvas Trigger -->
+                <li class="nav-item">
+                    <button type="button"
+                            class="btn btn-ute-outline btn-sm px-3 py-2 position-relative"
+                            data-bs-toggle="offcanvas"
+                            data-bs-target="#wishlistOffcanvas"
+                            aria-controls="wishlistOffcanvas"
+                            title="Danh sách phòng yêu thích">
+                        <i class="bi bi-heart me-1" id="navWishlistIcon"></i>
+                        <span>Wishlist</span>
+                        <span id="navWishlistBadge"
+                              class="badge rounded-pill ms-1 d-none"
+                              style="background-color: var(--ute-forest); color: #fff; font-size: 0.68rem;">0</span>
+                    </button>
+                </li>
+
                 <!-- Chưa đăng nhập -->
                 <li class="nav-item" sec:authorize="isAnonymous()">
                     <a class="btn btn-ute-outline btn-sm px-3 py-2" th:href="@{/login}">
-                        Sign In
+                        Đăng Nhập
                     </a>
                 </li>
                 <li class="nav-item" sec:authorize="isAnonymous()">
                     <a class="btn btn-ute-forest btn-sm px-3 py-2" th:href="@{/register}">
-                        Join Member
+                        Đăng Ký Member
                     </a>
                 </li>
 
@@ -63,16 +79,17 @@
                             <div class="fw-semibold text-dark" th:text="${#authentication.principal instanceof T(com.hotel.chain.security.CustomUserDetails) ? #authentication.principal.fullName : #authentication.name}">UTEHotel Member</div>
                             <div class="text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.08em;" sec:authentication="authorities">ROLE</div>
                         </li>
-                        <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item py-2" th:href="@{/admin/dashboard}"><i class="bi bi-speedometer2 me-2"></i>Admin Dashboard</a></li>
-                        <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/manager/dashboard}"><i class="bi bi-diagram-3 me-2"></i>Branch Manager</a></li>
-                        <li sec:authorize="hasAnyRole('RECEPTIONIST', 'MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/reception/dashboard}"><i class="bi bi-person-badge me-2"></i>Front Office Desk</a></li>
-                        <li sec:authorize="hasAnyRole('HOUSEKEEPER', 'MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/housekeeping/dashboard}"><i class="bi bi-brush me-2"></i>Housekeeping</a></li>
-                        <li><a class="dropdown-item py-2" th:href="@{/rooms}"><i class="bi bi-calendar2-check me-2"></i>Book a Stay</a></li>
+                        <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item py-2" th:href="@{/admin/dashboard}"><i class="bi bi-speedometer2 me-2"></i>Quản trị hệ thống (Admin)</a></li>
+                        <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/manager/dashboard}"><i class="bi bi-diagram-3 me-2"></i>Quản lý chi nhánh</a></li>
+                        <li sec:authorize="hasAnyRole('RECEPTIONIST', 'MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/reception/dashboard}"><i class="bi bi-person-badge me-2"></i>Quầy Lễ tân</a></li>
+                        <li sec:authorize="hasAnyRole('HOUSEKEEPER', 'MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/housekeeping/dashboard}"><i class="bi bi-brush me-2"></i>Buồng phòng (Housekeeping)</a></li>
+                        <li><a class="dropdown-item py-2" th:href="@{/rooms}"><i class="bi bi-calendar2-check me-2"></i>Tìm và Đặt phòng</a></li>
+                        <li><a class="dropdown-item py-2" th:href="@{/swagger-ui.html}" target="_blank"><i class="bi bi-code-square me-2"></i>Tài liệu OpenAPI Swagger</a></li>
                         <li><hr class="dropdown-divider my-1"></li>
                         <li>
                             <form th:action="@{/logout}" method="post" class="m-0 p-0">
                                 <button type="submit" class="dropdown-item py-2 text-danger">
-                                    <i class="bi bi-box-arrow-right me-2"></i>Sign Out
+                                    <i class="bi bi-box-arrow-right me-2"></i>Đăng Xuất
                                 </button>
                             </form>
                         </li>

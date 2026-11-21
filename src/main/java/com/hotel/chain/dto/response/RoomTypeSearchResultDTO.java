@@ -27,6 +27,7 @@ public class RoomTypeSearchResultDTO {
     private String description;
     private BigDecimal basePrice;
     private BigDecimal effectivePrice;
+    private BigDecimal memberPrice;
     private boolean hasSeasonalPrice;
     private String seasonalPriceName;
     private long totalNights;

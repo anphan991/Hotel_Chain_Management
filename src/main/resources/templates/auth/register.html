@@ -3,7 +3,7 @@
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layout/main}">
 <head>
-    <title>Join Member - UTEHotel Collection</title>
+    <title>Đăng Ký Thành Viên - UTEHotel Collection</title>
 </head>
 <body>
 <div layout:fragment="content" class="py-5">
@@ -15,24 +15,24 @@
                         <div class="col-lg-5 d-none d-lg-flex flex-column justify-content-between p-5 text-white"
                              style="background: linear-gradient(180deg, rgba(18, 20, 18, 0.35) 0%, rgba(18, 20, 18, 0.88) 100%), url('https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1000&q=80') center/cover no-repeat;">
                             <div>
-                                <div class="ute-kicker-light mb-2">Membership Program</div>
+                                <div class="ute-kicker-light mb-2">Chương Trình Hội Viên</div>
                                 <h2 class="font-serif display-6 fw-normal">UTEHotel Honors</h2>
                             </div>
                             <div class="small text-white-50">
                                 <p class="mb-3" style="line-height: 1.75;">
-                                    Đăng ký thành viên để mở khóa Member Rate cùng đặc quyền tích lũy hạng Silver, Gold, Platinum lên đến 15% toàn hệ thống.
+                                    Đăng ký thành viên để mở khóa Member Rate cùng đặc quyền tích lũy hạng Silver, Gold, Platinum giảm đến 15% toàn hệ thống.
                                 </p>
                                 <div class="border-top border-white border-opacity-25 pt-3">
-                                    <div class="mb-1"><i class="bi bi-award text-warning me-2"></i>Member Rate across Vietnam</div>
-                                    <div><i class="bi bi-clock-history text-warning me-2"></i>Fast Check-in / Booking History</div>
+                                    <div class="mb-1"><i class="bi bi-award text-warning me-2"></i>Ưu đãi Member Rate tại mọi chi nhánh</div>
+                                    <div><i class="bi bi-clock-history text-warning me-2"></i>Check-in nhanh - Quản lý lịch sử lưu trú</div>
                                 </div>
                             </div>
                         </div>
 
                         <div class="col-lg-7 p-4 p-md-5 bg-white">
-                            <div class="ute-kicker-sage mb-1">Create Account</div>
-                            <h3 class="font-serif fw-normal mb-1">Join Member</h3>
-                            <p class="text-muted small mb-4">Vui lòng điền thông tin cá nhân để khởi tạo hồ sơ thành viên</p>
+                            <div class="ute-kicker-sage mb-1">Khởi Tạo Hồ Sơ</div>
+                            <h3 class="font-serif fw-normal mb-1">Đăng Ký Thành Viên</h3>
+                            <p class="text-muted small mb-4">Vui lòng điền thông tin cá nhân để khởi tạo tài khoản hội viên</p>
 
                             <div th:if="${errorMessage}" class="alert alert-danger small rounded-1" role="alert">
                                 <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${errorMessage}"></span>
@@ -41,7 +41,7 @@
                             <form th:action="@{/register}" th:object="${registerRequest}" method="post" novalidate>
                                 <div class="row g-3">
                                     <div class="col-md-6">
-                                        <label for="fullName" class="form-label small fw-semibold text-muted">Full Name</label>
+                                        <label for="fullName" class="form-label small fw-semibold text-muted">Họ và tên</label>
                                         <input type="text" id="fullName" th:field="*{fullName}" class="form-control py-2"
                                                th:classappend="${#fields.hasErrors('fullName')} ? 'is-invalid' : ''"
                                                placeholder="Nguyễn Văn An" required>
@@ -49,7 +49,7 @@
                                     </div>
 
                                     <div class="col-md-6">
-                                        <label for="username" class="form-label small fw-semibold text-muted">Username</label>
+                                        <label for="username" class="form-label small fw-semibold text-muted">Tên đăng nhập</label>
                                         <input type="text" id="username" th:field="*{username}" class="form-control py-2"
                                                th:classappend="${#fields.hasErrors('username')} ? 'is-invalid' : ''"
                                                placeholder="nguyenvanan" required>
@@ -57,7 +57,7 @@
                                     </div>
 
                                     <div class="col-md-6">
-                                        <label for="email" class="form-label small fw-semibold text-muted">Email</label>
+                                        <label for="email" class="form-label small fw-semibold text-muted">Địa chỉ Email</label>
                                         <input type="email" id="email" th:field="*{email}" class="form-control py-2"
                                                th:classappend="${#fields.hasErrors('email')} ? 'is-invalid' : ''"
                                                placeholder="an.nguyen@gmail.com" required>
@@ -65,7 +65,7 @@
                                     </div>
 
                                     <div class="col-md-6">
-                                        <label for="phone" class="form-label small fw-semibold text-muted">Phone Number</label>
+                                        <label for="phone" class="form-label small fw-semibold text-muted">Số điện thoại</label>
                                         <input type="tel" id="phone" th:field="*{phone}" class="form-control py-2"
                                                th:classappend="${#fields.hasErrors('phone')} ? 'is-invalid' : ''"
                                                placeholder="0912345678" required>
@@ -73,7 +73,7 @@
                                     </div>
 
                                     <div class="col-md-6">
-                                        <label for="password" class="form-label small fw-semibold text-muted">Password (min 6 chars)</label>
+                                        <label for="password" class="form-label small fw-semibold text-muted">Mật khẩu (tối thiểu 6 ký tự)</label>
                                         <input type="password" id="password" th:field="*{password}" class="form-control py-2"
                                                th:classappend="${#fields.hasErrors('password')} ? 'is-invalid' : ''"
                                                placeholder="Tối thiểu 6 ký tự" required>
@@ -81,7 +81,7 @@
                                     </div>
 
                                     <div class="col-md-6">
-                                        <label for="confirmPassword" class="form-label small fw-semibold text-muted">Confirm Password</label>
+                                        <label for="confirmPassword" class="form-label small fw-semibold text-muted">Xác nhận mật khẩu</label>
                                         <input type="password" id="confirmPassword" th:field="*{confirmPassword}" class="form-control py-2"
                                                th:classappend="${#fields.hasErrors('confirmPassword')} ? 'is-invalid' : ''"
                                                placeholder="Nhập lại mật khẩu" required>
@@ -90,13 +90,13 @@
                                 </div>
 
                                 <button type="submit" class="btn btn-ute-forest w-100 py-2 mt-4">
-                                    <i class="bi bi-person-plus me-2"></i>Create Member Account
+                                    <i class="bi bi-person-plus me-2"></i>Tạo Tài Khoản Hội Viên
                                 </button>
                             </form>
 
                             <div class="text-center mt-4 pt-3 border-top small text-muted">
                                 Đã có tài khoản tại UTEHotel?
-                                <a th:href="@{/login}" class="fw-semibold text-decoration-none ms-1" style="color: var(--ute-forest);">Sign In</a>
+                                <a th:href="@{/login}" class="fw-semibold text-decoration-none ms-1" style="color: var(--ute-forest);">Đăng Nhập</a>
                             </div>
                         </div>
                     </div>

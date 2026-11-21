@@ -25,4 +25,7 @@ public class BranchSummaryDTO {
     private Integer roomTypeCount;
     private Integer totalPhysicalRooms;
     private BigDecimal startingPrice;
+    private Double latitude;
+    private Double longitude;
+    private String coordinatesLabel;
 }

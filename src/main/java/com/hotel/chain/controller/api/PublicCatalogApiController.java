@@ -8,6 +8,8 @@ import com.hotel.chain.dto.response.*;
 import com.hotel.chain.exception.InvalidDateRangeException;
 import com.hotel.chain.exception.ResourceNotFoundException;
 import com.hotel.chain.service.RoomSearchService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -24,6 +26,7 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/public")
+@Tag(name = "2. Public Catalog API", description = "Khám phá chi nhánh, tìm kiếm phòng trống, chi tiết phòng, đánh giá và nhận bản tin")
 public class PublicCatalogApiController {
 
     private final RoomSearchService roomSearchService;
@@ -37,6 +40,7 @@ public class PublicCatalogApiController {
      * 2.1 GET /api/public/branches : Danh sách chi nhánh hoạt động
      */
     @GetMapping("/branches")
+    @Operation(summary = "Danh sách chi nhánh hoạt động (UC06)")
     public ResponseEntity<ApiResponse<List<BranchSummaryDTO>>> getBranches(
         @RequestParam(required = false) String city
     ) {
@@ -48,6 +52,7 @@ public class PublicCatalogApiController {
      * 2.2 GET /api/public/branches/{id} : Chi tiết một chi nhánh
      */
     @GetMapping("/branches/{id}")
+    @Operation(summary = "Chi tiết một chi nhánh và các hạng phòng trực thuộc (UC06)")
     public ResponseEntity<?> getBranchDetail(
         @PathVariable("id") Long branchId,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkIn,
@@ -68,6 +73,7 @@ public class PublicCatalogApiController {
      * 2.3 GET /api/public/rooms/search : Tìm kiếm và Lọc phòng trống
      */
     @GetMapping("/rooms/search")
+    @Operation(summary = "Tìm kiếm và lọc phòng trống theo ngày, chi nhánh, tiện nghi (UC05)")
     public ResponseEntity<?> searchRooms(
         @RequestParam(required = false) Long branchId,
         @RequestParam(required = false) String city,
@@ -112,6 +118,7 @@ public class PublicCatalogApiController {
      * 2.4 GET /api/public/room-types/{id} : Chi tiết một hạng phòng
      */
     @GetMapping("/room-types/{id}")
+    @Operation(summary = "Chi tiết hạng phòng, tiện nghi, bộ ảnh và giá mùa vụ (UC07)")
     public ResponseEntity<?> getRoomTypeDetail(
         @PathVariable("id") Long roomTypeId,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkIn,
@@ -131,6 +138,7 @@ public class PublicCatalogApiController {
      * 2.5 GET /api/public/room-types/{id}/reviews : Danh sách đánh giá đã duyệt của hạng phòng
      */
     @GetMapping("/room-types/{id}/reviews")
+    @Operation(summary = "Danh sách đánh giá đã duyệt của hạng phòng (UC08)")
     public ResponseEntity<?> getRoomTypeReviews(
         @PathVariable("id") Long roomTypeId,
         @RequestParam(required = false) Integer rating,
@@ -151,6 +159,7 @@ public class PublicCatalogApiController {
      * 2.6 POST /api/public/newsletter/subscribe : Đăng ký nhận tin khuyến mãi (PUB06)
      */
     @PostMapping("/newsletter/subscribe")
+    @Operation(summary = "Đăng ký nhận bản tin ưu đãi (PUB06)")
     public ResponseEntity<?> subscribeNewsletter(
         @Valid @RequestBody NewsletterSubscribeRequest request,
         BindingResult bindingResult

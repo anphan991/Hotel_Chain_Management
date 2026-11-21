@@ -1,0 +1,70 @@
+package com.hotel.chain.exception;
+
+import com.hotel.chain.dto.common.ApiErrorResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
+
+@ControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public Object handleResourceNotFound(
+        ResourceNotFoundException ex,
+        HttpServletRequest request,
+        Model model
+    ) {
+        if (isApiRequest(request)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiErrorResponse.of("RESOURCE_NOT_FOUND", ex.getMessage(), Collections.emptyList()));
+        }
+        model.addAttribute("pageTitle", "404 Không Tìm Thấy");
+        model.addAttribute("message", ex.getMessage());
+        return "error/404";
+    }
+
+    @ExceptionHandler(InvalidDateRangeException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidDateRange(InvalidDateRangeException ex) {
+        ApiErrorResponse.FieldErrorDetail detail = ApiErrorResponse.FieldErrorDetail.builder()
+            .field(ex.getField())
+            .rejectedValue(ex.getRejectedValue())
+            .message(ex.getMessage())
+            .build();
+        return ResponseEntity.badRequest()
+            .body(ApiErrorResponse.of("VALIDATION_FAILED", ex.getMessage(), List.of(detail)));
+    }
+
+    @ExceptionHandler(DuplicateResourceException.class)
+    public ResponseEntity<ApiErrorResponse> handleDuplicateResource(DuplicateResourceException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+            .body(ApiErrorResponse.of("DUPLICATE_RESOURCE", ex.getMessage(), Collections.emptyList()));
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ApiErrorResponse> handleValidationErrors(MethodArgumentNotValidException ex) {
+        List<ApiErrorResponse.FieldErrorDetail> errors = ex.getBindingResult().getFieldErrors().stream()
+            .map(fe -> ApiErrorResponse.FieldErrorDetail.builder()
+                .field(fe.getField())
+                .rejectedValue(fe.getRejectedValue())
+                .message(fe.getDefaultMessage())
+                .build())
+            .collect(Collectors.toList());
+        return ResponseEntity.badRequest()
+            .body(ApiErrorResponse.of("VALIDATION_FAILED", "Dữ liệu gửi lên không hợp lệ", errors));
+    }
+
+    private boolean isApiRequest(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        return uri != null && uri.startsWith("/api/");
+    }
+}

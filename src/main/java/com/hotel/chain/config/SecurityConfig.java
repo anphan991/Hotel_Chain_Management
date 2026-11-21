@@ -68,6 +68,7 @@ public class SecurityConfig {
                     "/branches/**", "/rooms/**",
                     "/api/public/**",
                     "/api/auth/login", "/api/auth/register", "/api/auth/logout",
+                    "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**",
                     "/login", "/register", "/forgot-password",
                     "/css/**", "/js/**", "/images/**", "/vendor/**", "/favicon.ico",
                     "/ws/**"
