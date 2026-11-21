@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>404 Không Tìm Thấy Trang</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container py-5 my-5 text-center">
+        <div class="mx-auto" style="max-width: 560px;">
+            <div class="font-serif display-1 fw-normal mb-2" style="color: var(--ute-bronze);">404</div>
+            <h2 class="font-serif fw-normal mb-3">Không tìm thấy trang hoặc dữ liệu yêu cầu</h2>
+            <p class="text-muted small mb-4" th:text="${message != null ? message : 'Chi nhánh hoặc hạng phòng bạn đang tìm kiếm không tồn tại hoặc đang tạm ngưng hoạt động.'}">
+                Chi nhánh hoặc hạng phòng bạn đang tìm kiếm không tồn tại hoặc đang tạm ngưng hoạt động.
+            </p>
+            <div class="d-flex justify-content-center gap-3">
+                <a th:href="@{/}" class="btn btn-ute-outline btn-sm">
+                    Về Trang Chủ
+                </a>
+                <a th:href="@{/rooms}" class="btn btn-ute-primary btn-sm">
+                    Tìm Phòng Trống
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,19 +1,86 @@
 package com.hotel.chain.repository;
 
 import com.hotel.chain.entity.Room;
+import com.hotel.chain.entity.enums.BookingStatus;
 import com.hotel.chain.entity.enums.CleaningStatus;
 import com.hotel.chain.entity.enums.RoomStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface RoomRepository extends JpaRepository<Room, Long> {
+
     List<Room> findByBranchId(Long branchId);
+
     List<Room> findByBranchIdAndStatus(Long branchId, RoomStatus status);
+
     List<Room> findByBranchIdAndCleaningStatus(Long branchId, CleaningStatus cleaningStatus);
+
     Optional<Room> findByBranchIdAndRoomNumber(Long branchId, String roomNumber);
+
     long countByBranchIdAndStatus(Long branchId, RoomStatus status);
+
+    List<Room> findByRoomTypeId(Long roomTypeId);
+
+    @Query("""
+        SELECT r
+        FROM Room r
+        WHERE (:branchId IS NULL OR r.branch.id = :branchId)
+          AND r.status <> com.hotel.chain.entity.enums.RoomStatus.MAINTENANCE
+        """)
+    List<Room> findOperationalRoomsByBranch(@Param("branchId") Long branchId);
+
+    @Query("""
+        SELECT r
+        FROM Room r
+        WHERE r.roomType.id = :roomTypeId
+          AND r.status <> com.hotel.chain.entity.enums.RoomStatus.MAINTENANCE
+        """)
+    List<Room> findOperationalRoomsByRoomTypeId(@Param("roomTypeId") Long roomTypeId);
+
+    /**
+     * Tìm danh sách ID các phòng vật lý đã có đơn đặt thuộc trạng thái CONFIRMED / CHECKED_IN
+     * giao nhau với khoảng ngày [checkIn, checkOut]:
+     * NOT (b.checkOutDate <= :checkIn OR b.checkInDate >= :checkOut)
+     */
+    @Query("""
+        SELECT DISTINCT bd.room.id
+        FROM BookingDetail bd
+        JOIN bd.booking b
+        JOIN bd.room r
+        WHERE (:branchId IS NULL OR r.branch.id = :branchId)
+          AND b.status IN :activeStatuses
+          AND (bd.status IS NULL OR bd.status <> 'CANCELLED')
+          AND NOT (b.checkOutDate <= :checkIn OR b.checkInDate >= :checkOut)
+        """)
+    List<Long> findBookedRoomIds(
+        @Param("branchId") Long branchId,
+        @Param("checkIn") LocalDate checkIn,
+        @Param("checkOut") LocalDate checkOut,
+        @Param("activeStatuses") Collection<BookingStatus> activeStatuses
+    );
+
+    @Query("""
+        SELECT DISTINCT bd.room.id
+        FROM BookingDetail bd
+        JOIN bd.booking b
+        JOIN bd.room r
+        WHERE r.roomType.id = :roomTypeId
+          AND b.status IN :activeStatuses
+          AND (bd.status IS NULL OR bd.status <> 'CANCELLED')
+          AND NOT (b.checkOutDate <= :checkIn OR b.checkInDate >= :checkOut)
+        """)
+    List<Long> findBookedRoomIdsByRoomType(
+        @Param("roomTypeId") Long roomTypeId,
+        @Param("checkIn") LocalDate checkIn,
+        @Param("checkOut") LocalDate checkOut,
+        @Param("activeStatuses") Collection<BookingStatus> activeStatuses
+    );
 }

@@ -43,7 +43,7 @@ Hoàn thiện phân hệ Quản trị chuỗi cho Admin, xây dựng dịch vụ
      - Hiển thị danh sách toàn bộ các chi nhánh khách sạn trong chuỗi (`ADM02`).
      - Form thêm mới / cập nhật chi nhánh: Tên chi nhánh, Mã chi nhánh, Tỉnh/Thành phố, Địa chỉ, Số Hotline, Email, Hạng sao (1-5), Ảnh đại diện (tích hợp upload Cloudinary).
      - Bật / Tắt trạng thái kinh doanh của chi nhánh (`isActive`).
-  2. Viết `AdminAccountController.java` (`/admin/accounts` — `ADM03`):
+  2. Viết `AdminAccountController.java` (`/admin/accounts` - `ADM03`):
      - Danh sách người dùng và nhân sự toàn hệ thống có phân trang và bộ lọc theo vai trò (`Role`).
      - Tạo tài khoản Quản lý chi nhánh (`Manager`) và gán trực thuộc một chi nhánh cụ thể (`branch_id`).
      - Khóa / Mở khóa tài khoản nhân sự có dấu hiệu vi phạm.
@@ -154,7 +154,7 @@ Hoàn thiện quản lý dịch vụ chi nhánh và xây dựng Chatbot AI tư v
 ##### Task D2.1: Quản Lý Danh Mục Dịch Vụ Chi Nhánh (Ngày 15 – Ngày 18)
 - **Thư mục làm việc:** `src/main/java/com/hotel/chain/controller/web/manager/`, `templates/manager/`
 - **Các bước thực hiện:**
-  1. Viết `ManagerServiceController.java` (`/manager/services` — `MGR04`).
+  1. Viết `ManagerServiceController.java` (`/manager/services` - `MGR04`).
   2. Quản lý danh mục nhóm dịch vụ (`ServiceCategory`): Ẩm thực, Đồ uống minibar, Giặt là, Thư giãn Spa.
   3. Thêm mới / Chỉnh sửa dịch vụ chi nhánh (`HotelService`): Tên dịch vụ, Mã dịch vụ, Đơn vị tính (`lon`, `bộ`, `lượt`), Đơn giá (VNĐ), Bật/Tắt trạng thái phục vụ.
 

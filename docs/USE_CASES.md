@@ -1,4 +1,4 @@
-# Use Case — Website Quản Lý Chuỗi Khách Sạn UTEHotel
+# Use Case - Website Quản Lý Chuỗi Khách Sạn UTEHotel
 
 Chuyển đổi các yêu cầu trong `requirements.md` thành Use Case theo quy trình chuẩn phân tích thiết kế phần mềm.
 
@@ -88,8 +88,8 @@ Với mỗi yêu cầu Functional (REQ-001 → REQ-034), xác định mục tiê
 | REQ-032 | Quản lý danh mục dùng chung toàn chuỗi | Độc lập | **UC27: Quản lý danh mục dùng chung** | Quản lý tiện nghi chuẩn và nhóm dịch vụ mẫu |
 | REQ-033 | Kiểm duyệt đánh giá khách hàng | Độc lập | **UC28: Kiểm duyệt đánh giá** | Ẩn/xóa review vi phạm tiêu chuẩn |
 | REQ-034 | Báo cáo tài chính & so sánh toàn chuỗi | Độc lập | **UC29: Xem báo cáo tài chính toàn chuỗi** | So sánh doanh số đa chi nhánh, xuất Excel |
-| — | Tải lên hình ảnh (Dùng chung) | Chi tiết | **UC30: Tải lên hình ảnh *(sub-UC)*** | Tương tác Secondary Actor: Cloud Storage |
-| — | Gửi email thông báo (Dùng chung) | Chi tiết | **UC31: Gửi email thông báo *(sub-UC)*** | Tương tác Secondary Actor: Email Service |
+| - | Tải lên hình ảnh (Dùng chung) | Chi tiết | **UC30: Tải lên hình ảnh *(sub-UC)*** | Tương tác Secondary Actor: Cloud Storage |
+| - | Gửi email thông báo (Dùng chung) | Chi tiết | **UC31: Gửi email thông báo *(sub-UC)*** | Tương tác Secondary Actor: Email Service |
 
 ---
 
@@ -98,34 +98,34 @@ Với mỗi yêu cầu Functional (REQ-001 → REQ-034), xác định mục tiê
 | ID | Tên Use Case | Primary Actor | Secondary Actor |
 |---|---|---|---|
 | **UC01** | Đăng ký tài khoản | Khách vãng lai | Dịch vụ Email (qua UC31) |
-| **UC02** | Đăng nhập | Khách vãng lai, Khách hàng, Quản lý chi nhánh, Quản trị viên | — |
-| **UC03** | Đăng xuất | Khách hàng, Quản lý chi nhánh, Quản trị viên | — |
+| **UC02** | Đăng nhập | Khách vãng lai, Khách hàng, Quản lý chi nhánh, Quản trị viên | - |
+| **UC03** | Đăng xuất | Khách hàng, Quản lý chi nhánh, Quản trị viên | - |
 | **UC04** | Khôi phục mật khẩu | Khách vãng lai, Khách hàng | Dịch vụ Email (qua UC31) |
-| **UC05** | Tìm kiếm phòng | Khách vãng lai, Khách hàng | — |
-| **UC06** | Xem thông tin chi nhánh | Khách vãng lai, Khách hàng | — |
-| **UC07** | Xem chi tiết loại phòng | Khách vãng lai, Khách hàng | — |
-| **UC08** | Xem đánh giá phòng *(extend UC07)* | Khách vãng lai, Khách hàng | — |
+| **UC05** | Tìm kiếm phòng | Khách vãng lai, Khách hàng | - |
+| **UC06** | Xem thông tin chi nhánh | Khách vãng lai, Khách hàng | - |
+| **UC07** | Xem chi tiết loại phòng | Khách vãng lai, Khách hàng | - |
+| **UC08** | Xem đánh giá phòng *(extend UC07)* | Khách vãng lai, Khách hàng | - |
 | **UC09** | Đặt phòng trực tuyến | Khách hàng thành viên | Dịch vụ Email (qua UC31) |
 | **UC10** | Thanh toán cọc trực tuyến | Khách hàng thành viên | Cổng thanh toán |
 | **UC11** | Quản lý hồ sơ cá nhân | Khách hàng thành viên | Dịch vụ lưu trữ đám mây (qua UC30) |
-| **UC12** | Đổi mật khẩu | Khách hàng, Quản lý chi nhánh, Quản trị viên | — |
-| **UC13** | Quản lý lịch sử đặt phòng | Khách hàng thành viên | — |
-| **UC14** | Hủy đặt phòng *(extend UC13)* | Khách hàng thành viên | — |
+| **UC12** | Đổi mật khẩu | Khách hàng, Quản lý chi nhánh, Quản trị viên | - |
+| **UC13** | Quản lý lịch sử đặt phòng | Khách hàng thành viên | - |
+| **UC14** | Hủy đặt phòng *(extend UC13)* | Khách hàng thành viên | - |
 | **UC15** | Đánh giá và phản hồi | Khách hàng thành viên | Dịch vụ lưu trữ đám mây (qua UC30) |
-| **UC16** | Quản lý phòng yêu thích *(extend UC07)* | Khách hàng thành viên | — |
-| **UC17** | Theo dõi sơ đồ phòng thời gian thực | Quản lý chi nhánh | — |
+| **UC16** | Quản lý phòng yêu thích *(extend UC07)* | Khách hàng thành viên | - |
+| **UC17** | Theo dõi sơ đồ phòng thời gian thực | Quản lý chi nhánh | - |
 | **UC18** | Quản lý phòng và loại phòng | Quản lý chi nhánh | Dịch vụ lưu trữ đám mây (qua UC30) |
-| **UC19** | Quản lý bảng giá phòng | Quản lý chi nhánh | — |
-| **UC20** | Quản lý dịch vụ chi nhánh | Quản lý chi nhánh | — |
-| **UC21** | Quản lý nhân viên chi nhánh | Quản lý chi nhánh | — |
-| **UC22** | Xem báo cáo doanh thu chi nhánh | Quản lý chi nhánh | — |
-| **UC23** | Xem báo cáo tổng quan toàn chuỗi | Chủ chuỗi / Quản trị viên | — |
+| **UC19** | Quản lý bảng giá phòng | Quản lý chi nhánh | - |
+| **UC20** | Quản lý dịch vụ chi nhánh | Quản lý chi nhánh | - |
+| **UC21** | Quản lý nhân viên chi nhánh | Quản lý chi nhánh | - |
+| **UC22** | Xem báo cáo doanh thu chi nhánh | Quản lý chi nhánh | - |
+| **UC23** | Xem báo cáo tổng quan toàn chuỗi | Chủ chuỗi / Quản trị viên | - |
 | **UC24** | Quản lý chi nhánh | Chủ chuỗi / Quản trị viên | Dịch vụ lưu trữ đám mây (qua UC30) |
-| **UC25** | Quản trị tài khoản và phân quyền | Chủ chuỗi / Quản trị viên | — |
-| **UC26** | Thiết lập chính sách VIP | Chủ chuỗi / Quản trị viên | — |
-| **UC27** | Quản lý danh mục dùng chung | Chủ chuỗi / Quản trị viên | — |
-| **UC28** | Kiểm duyệt đánh giá | Chủ chuỗi / Quản trị viên | — |
-| **UC29** | Xem báo cáo tài chính toàn chuỗi | Chủ chuỗi / Quản trị viên | — |
+| **UC25** | Quản trị tài khoản và phân quyền | Chủ chuỗi / Quản trị viên | - |
+| **UC26** | Thiết lập chính sách VIP | Chủ chuỗi / Quản trị viên | - |
+| **UC27** | Quản lý danh mục dùng chung | Chủ chuỗi / Quản trị viên | - |
+| **UC28** | Kiểm duyệt đánh giá | Chủ chuỗi / Quản trị viên | - |
+| **UC29** | Xem báo cáo tài chính toàn chuỗi | Chủ chuỗi / Quản trị viên | - |
 | **UC30** | Tải lên hình ảnh *(sub-UC)* | Quản lý chi nhánh, Quản trị viên, Khách hàng | Dịch vụ lưu trữ đám mây |
 | **UC31** | Gửi email thông báo *(sub-UC)* | Hệ thống | Dịch vụ Email |
 

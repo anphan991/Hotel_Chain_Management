@@ -1,26 +1,482 @@
-/* Hotel Chain Global Stylesheet */
-body {
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    color: #2b2f33;
+/* UTEHotel Collection Design System - Amanoi, Hilton and Six Senses Inspired */
+:root {
+    --ute-ivory: #FAF8F4;
+    --ute-sand: #F1ECE3;
+    --ute-stone: #E5DDD0;
+    --ute-charcoal: #191816;
+    --ute-obsidian: #121412;
+    --ute-forest: #24382C;
+    --ute-sage: #556658;
+    --ute-terracotta: #9E5E44;
+    --ute-slate: #5D5850;
+    --ute-bronze: #9C7E54;
+    --ute-bronze-dark: #7B603B;
+    --ute-border: rgba(25, 24, 22, 0.12);
+    --ute-border-strong: rgba(25, 24, 22, 0.22);
+    --ute-font-serif: 'Playfair Display', Georgia, serif;
+    --ute-font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-/* Hero Section */
-.hero-section {
-    background: linear-gradient(rgba(18, 22, 28, 0.75), rgba(18, 22, 28, 0.85)),
-                url('https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1920&q=80') center/cover no-repeat;
-    min-height: 480px;
+body.ute-body {
+    font-family: var(--ute-font-sans);
+    background-color: var(--ute-ivory);
+    color: var(--ute-charcoal);
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.005em;
 }
 
-/* Branch Cards */
-.branch-card {
-    transition: transform 0.25s ease, box-shadow 0.25s ease;
+h1, h2, h3, h4, .font-serif {
+    font-family: var(--ute-font-serif);
+    letter-spacing: -0.015em;
 }
 
-.branch-card:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12) !important;
+/* Micro Editorial Kicker */
+.ute-kicker {
+    font-family: var(--ute-font-sans);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--ute-bronze);
 }
 
-.letter-spacing-1 {
-    letter-spacing: 1.5px;
+.ute-kicker-sage {
+    font-family: var(--ute-font-sans);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--ute-sage);
+}
+
+.ute-kicker-light {
+    font-family: var(--ute-font-sans);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+    color: #DFC9A6;
+}
+
+/* Top Navigation */
+.ute-navbar {
+    background-color: rgba(250, 248, 244, 0.96);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--ute-border);
+    padding-top: 0.85rem;
+    padding-bottom: 0.85rem;
+}
+
+.ute-brand-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--ute-charcoal);
+    font-family: var(--ute-font-serif);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--ute-charcoal);
+}
+
+.ute-brand-wordmark {
+    font-family: var(--ute-font-serif);
+    font-size: 1.18rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--ute-charcoal);
+}
+
+.ute-brand-sub {
+    font-size: 0.62rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--ute-slate);
+    display: block;
+    line-height: 1;
+}
+
+.ute-navbar .nav-link {
+    font-size: 0.76rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--ute-charcoal);
+    padding: 0.5rem 0.9rem;
+    transition: color 0.2s ease;
+}
+
+.ute-navbar .nav-link:hover,
+.ute-navbar .nav-link:focus {
+    color: var(--ute-forest);
+}
+
+/* Buttons */
+.btn-ute-primary {
+    background-color: var(--ute-charcoal);
+    color: #FAF8F4;
+    border: 1px solid var(--ute-charcoal);
+    border-radius: 2px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    padding: 0.72rem 1.45rem;
+    transition: all 0.25s ease;
+}
+
+.btn-ute-primary:hover {
+    background-color: var(--ute-forest);
+    border-color: var(--ute-forest);
+    color: #FFFFFF;
+}
+
+.btn-ute-bronze {
+    background-color: var(--ute-bronze);
+    color: #FFFFFF;
+    border: 1px solid var(--ute-bronze);
+    border-radius: 2px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    padding: 0.72rem 1.45rem;
+    transition: all 0.25s ease;
+}
+
+.btn-ute-bronze:hover {
+    background-color: var(--ute-bronze-dark);
+    border-color: var(--ute-bronze-dark);
+    color: #FFFFFF;
+}
+
+.btn-ute-forest {
+    background-color: var(--ute-forest);
+    color: #FAF8F4;
+    border: 1px solid var(--ute-forest);
+    border-radius: 2px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    padding: 0.72rem 1.45rem;
+    transition: all 0.25s ease;
+}
+
+.btn-ute-forest:hover {
+    background-color: #192920;
+    border-color: #192920;
+    color: #FFFFFF;
+}
+
+.btn-ute-outline {
+    background-color: transparent;
+    color: var(--ute-charcoal);
+    border: 1px solid var(--ute-border-strong);
+    border-radius: 2px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    padding: 0.65rem 1.3rem;
+    transition: all 0.25s ease;
+}
+
+.btn-ute-outline:hover {
+    background-color: var(--ute-charcoal);
+    border-color: var(--ute-charcoal);
+    color: #FAF8F4;
+}
+
+/* Hero and Page Banner */
+.hero-sanctuary {
+    background: linear-gradient(180deg, rgba(18, 20, 18, 0.36) 0%, rgba(18, 20, 18, 0.74) 100%),
+                url('https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1920&q=85') center/cover no-repeat;
+    min-height: 620px;
+    display: flex;
+    align-items: center;
+}
+
+.page-banner-editorial {
+    background: linear-gradient(180deg, rgba(18, 20, 18, 0.62) 0%, rgba(18, 20, 18, 0.84) 100%),
+                url('https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1920&q=80') center/cover no-repeat;
+    border-bottom: 1px solid var(--ute-border);
+}
+
+.coord-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    padding: 0.35rem 0.85rem;
+    background: rgba(18, 20, 18, 0.35);
+    backdrop-filter: blur(6px);
+}
+
+/* Hilton-Inspired Architectural Booking Slab */
+.booking-slab {
+    background-color: #FFFFFF;
+    border: 1px solid var(--ute-border);
+    box-shadow: 0 24px 54px rgba(18, 20, 18, 0.18);
+    border-radius: 3px;
+}
+
+.booking-slab-field {
+    border-right: 1px solid var(--ute-border);
+}
+
+@media (max-width: 991.98px) {
+    .booking-slab-field {
+        border-right: none;
+        border-bottom: 1px solid var(--ute-border);
+        padding-bottom: 0.75rem;
+    }
+}
+
+.booking-slab .form-control,
+.booking-slab .form-select {
+    border: none;
+    padding-left: 0;
+    padding-right: 0.5rem;
+    font-weight: 500;
+    background-color: transparent;
+    box-shadow: none;
+}
+
+/* Editorial Cards and Surfaces */
+.ute-surface-sand {
+    background-color: var(--ute-sand);
+}
+
+.ute-surface-forest {
+    background-color: var(--ute-forest);
+    color: #F4F1EB;
+}
+
+.ute-card {
+    background-color: #FFFFFF;
+    border: 1px solid var(--ute-border);
+    border-radius: 3px;
+    transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+.ute-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 36px rgba(25, 24, 22, 0.08);
+    border-color: var(--ute-bronze);
+}
+
+.ute-img-zoom-wrap {
+    overflow: hidden;
+    position: relative;
+}
+
+.ute-img-zoom-wrap img {
+    transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ute-card:hover .ute-img-zoom-wrap img {
+    transform: scale(1.045);
+}
+
+.ute-collection-pill {
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    padding: 0.35rem 0.75rem;
+    background-color: rgba(25, 24, 22, 0.84);
+    color: #F4EFE6;
+    border-radius: 2px;
+}
+
+.ute-member-badge {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--ute-bronze-dark);
+    background-color: #F7F1E7;
+    border: 1px solid rgba(156, 126, 84, 0.35);
+    border-radius: 2px;
+    padding: 0.25rem 0.6rem;
+}
+
+.amenity-badge {
+    background-color: var(--ute-ivory);
+    border: 1px solid var(--ute-border);
+    color: var(--ute-slate);
+    font-size: 0.78rem;
+    border-radius: 2px;
+}
+
+/* Six Senses Sensory Experience Tabs */
+.experience-tab-btn {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: 1px solid var(--ute-border);
+    padding: 1.15rem 1.35rem;
+    transition: all 0.25s ease;
+    cursor: pointer;
+}
+
+.experience-tab-btn:hover {
+    border-color: var(--ute-forest);
+    background-color: #FFFFFF;
+}
+
+.experience-tab-btn.active {
+    background-color: var(--ute-forest);
+    color: #FAF8F4;
+    border-color: var(--ute-forest);
+}
+
+.experience-tab-btn.active .text-muted,
+.experience-tab-btn.active .ute-kicker-sage {
+    color: #C7D4C9 !important;
+}
+
+/* Earth Lab Stat Card */
+.earthlab-stat {
+    border-left: 2px solid var(--ute-bronze);
+    padding-left: 1.25rem;
+}
+
+/* Sticky Sub-navigation */
+.property-subnav {
+    background-color: #FFFFFF;
+    border-bottom: 1px solid var(--ute-border);
+    position: sticky;
+    top: 63px;
+    z-index: 1010;
+}
+
+.property-subnav a {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--ute-slate);
+    text-decoration: none;
+    padding: 0.9rem 0;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s ease;
+}
+
+.property-subnav a:hover {
+    color: var(--ute-charcoal);
+    border-bottom-color: var(--ute-forest);
+}
+
+.sticky-booking-sidebar {
+    position: sticky;
+    top: 90px;
+}
+
+.room-gallery-main {
+    height: 450px;
+    object-fit: cover;
+}
+
+.room-thumb {
+    height: 78px;
+    object-fit: cover;
+    cursor: pointer;
+    opacity: 0.72;
+    border: 1px solid var(--ute-border);
+    border-radius: 2px;
+    transition: opacity 0.2s ease, border-color 0.2s ease;
+}
+
+.room-thumb:hover,
+.room-thumb.active {
+    opacity: 1;
+    border: 2px solid var(--ute-bronze) !important;
+}
+
+.avatar-circle {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    background-color: var(--ute-sand);
+    color: var(--ute-charcoal);
+    border: 1px solid var(--ute-border);
+}
+
+/* Portfolio Tier Card */
+.portfolio-tile {
+    background-color: #FFFFFF;
+    border: 1px solid var(--ute-border);
+    border-radius: 3px;
+    padding: 1.75rem;
+    transition: border-color 0.25s ease, background-color 0.25s ease, transform 0.25s ease;
+}
+
+.portfolio-tile:hover {
+    border-color: var(--ute-forest);
+    background-color: #FFFDF9;
+    transform: translateY(-2px);
+}
+
+/* Calm Scroll Reveal */
+.ute-reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.ute-reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Form Elements */
+.form-control,
+.form-select {
+    border-color: var(--ute-border-strong);
+    border-radius: 2px;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--ute-forest);
+    box-shadow: 0 0 0 0.2rem rgba(36, 56, 44, 0.14);
+}
+
+.pagination .page-link {
+    color: var(--ute-charcoal);
+    border-color: var(--ute-border);
+    border-radius: 2px;
+}
+
+.pagination .page-item.active .page-link {
+    background-color: var(--ute-charcoal);
+    border-color: var(--ute-charcoal);
+    color: #FAF8F4;
+}
+
+/* Footer */
+.ute-footer {
+    background-color: var(--ute-obsidian);
+    color: #C7C2B9;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ute-footer a {
+    color: #C7C2B9;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.ute-footer a:hover {
+    color: #DFC9A6;
 }

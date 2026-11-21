@@ -1,4 +1,4 @@
-# ERD Mapping — Website Quản Lý Chuỗi Khách Sạn UTEHotel (Spring Boot & Multi-DB)
+# ERD Mapping - Website Quản Lý Chuỗi Khách Sạn UTEHotel (Spring Boot & Multi-DB)
 
 Chuyển đổi **Class Diagram** (`ENTITY.md`) sang **ERD (Entity–Relationship Diagram)** theo các bước chuẩn kỹ nghệ phần mềm và thiết kế hệ cơ sở dữ liệu quan hệ (RDBMS). Mô hình hỗ trợ đa cơ sở dữ liệu (PostgreSQL / MySQL / SQL Server) phục vụ kiến trúc backend Spring Boot 3.3.
 
@@ -125,7 +125,7 @@ Rà soát 18 class từ `ENTITY.md`, loại bỏ các class chỉ mang tính ch�
 | `is_active` | BOOLEAN | NN, DF TRUE | `isActive` | Mở/đóng kinh doanh |
 | `created_at` | TIMESTAMP | NN, DF CURRENT_TIMESTAMP | `createdAt` | Thời điểm tạo |
 | `updated_at` | TIMESTAMP | NN, DF CURRENT_TIMESTAMP | `updatedAt` | Thời điểm cập nhật |
-| — | — | UK(`branch_id`, `type_code`) | — | Mỗi chi nhánh không trùng mã loại phòng |
+| - | - | UK(`branch_id`, `type_code`) | - | Mỗi chi nhánh không trùng mã loại phòng |
 
 ---
 
@@ -134,7 +134,7 @@ Rà soát 18 class từ `ENTITY.md`, loại bỏ các class chỉ mang tính ch�
 |---|---|---|---|---|
 | `room_type_id` | BIGINT | FK→room_types.id, NN | `roomTypeId` | Khóa ngoại trỏ hạng phòng |
 | `amenity_id` | BIGINT | FK→amenities.id, NN | `amenityId` | Khóa ngoại trỏ tiện nghi |
-| — | — | PK(`room_type_id`, `amenity_id`) | — | Khóa chính phức hợp (Composite PK) |
+| - | - | PK(`room_type_id`, `amenity_id`) | - | Khóa chính phức hợp (Composite PK) |
 
 ---
 
@@ -151,7 +151,7 @@ Rà soát 18 class từ `ENTITY.md`, loại bỏ các class chỉ mang tính ch�
 | `description` | VARCHAR(255) | NULL | `description` | Ghi chú đặc điểm phòng |
 | `created_at` | TIMESTAMP | NN, DF CURRENT_TIMESTAMP | `createdAt` | Ngày tạo |
 | `updated_at` | TIMESTAMP | NN, DF CURRENT_TIMESTAMP | `updatedAt` | Ngày cập nhật |
-| — | — | UK(`branch_id`, `room_number`) | — | Số phòng là duy nhất trong cùng 1 chi nhánh |
+| - | - | UK(`branch_id`, `room_number`) | - | Số phòng là duy nhất trong cùng 1 chi nhánh |
 
 ---
 
@@ -203,7 +203,7 @@ Rà soát 18 class từ `ENTITY.md`, loại bỏ các class chỉ mang tính ch�
 | `unit` | VARCHAR(30) | NN | `unit` | Đơn vị tính (`lon`, `bộ`, `lượt`, `giờ`) |
 | `unit_price` | DECIMAL(12, 2) | NN, DF 0.00 | `unitPrice` | Đơn giá dịch vụ (VNĐ) |
 | `is_active` | BOOLEAN | NN, DF TRUE | `isActive` | Trạng thái cung cấp dịch vụ |
-| — | — | UK(`branch_id`, `service_code`) | — | Mã dịch vụ là duy nhất trong cùng chi nhánh |
+| - | - | UK(`branch_id`, `service_code`) | - | Mã dịch vụ là duy nhất trong cùng chi nhánh |
 
 ---
 
@@ -311,7 +311,7 @@ Rà soát 18 class từ `ENTITY.md`, loại bỏ các class chỉ mang tính ch�
 | `customer_id` | BIGINT | FK→customers.id, NN | `customerId` | Khách hàng yêu thích |
 | `room_type_id` | BIGINT | FK→room_types.id, NN | `roomTypeId` | Hạng phòng được yêu thích |
 | `created_at` | TIMESTAMP | NN, DF CURRENT_TIMESTAMP | `createdAt` | Ngày thêm vào danh sách yêu thích |
-| — | — | UK(`customer_id`, `room_type_id`) | — | Một khách hàng không thể thêm trùng lặp cùng 1 hạng phòng |
+| - | - | UK(`customer_id`, `room_type_id`) | - | Một khách hàng không thể thêm trùng lặp cùng 1 hạng phòng |
 
 ---
 

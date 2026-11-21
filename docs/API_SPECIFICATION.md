@@ -1,4 +1,4 @@
-# REST API & WebSocket Specification — UTEHotel Management System
+# REST API & WebSocket Specification - UTEHotel Management System
 
 Tài liệu đặc tả toàn bộ hệ thống giao tiếp **REST API** (`/api/**`) và **WebSocket STOMP** (`/ws`) cho hệ thống website quản lý chuỗi khách sạn **UTEHotel** (Backend Spring Boot 3.3, Spring Security JWT, Thymeleaf AJAX, SockJS). 
 
@@ -60,10 +60,10 @@ Tài liệu này đóng vai trò là bản **"Hợp đồng Giao tiếp" (API Co
 
 ---
 
-### Group 1: Xác Thực & Tài Khoản (Authentication & Account — `AUTH`)
+### Group 1: Xác Thực & Tài Khoản (Authentication & Account - `AUTH`)
 Base Path: `/api/auth`
 
-#### 1.1 `POST /api/auth/register` — Đăng ký tài khoản thành viên
+#### 1.1 `POST /api/auth/register` - Đăng ký tài khoản thành viên
 - **Quyền truy cập:** Public (`PermitAll`)
 - **Nguồn truy vết:** `UC01`, `AUTH01`, `REQ-001`
 - **Request Body:**
@@ -84,7 +84,7 @@ Base Path: `/api/auth`
 
 ---
 
-#### 1.2 `POST /api/auth/login` — Đăng nhập hệ thống
+#### 1.2 `POST /api/auth/login` - Đăng nhập hệ thống
 - **Quyền truy cập:** Public (`PermitAll`)
 - **Nguồn truy vết:** `UC02`, `AUTH02`, `REQ-002`
 - **Request Body:**
@@ -121,7 +121,7 @@ Base Path: `/api/auth`
 
 ---
 
-#### 1.3 `POST /api/auth/logout` — Đăng xuất
+#### 1.3 `POST /api/auth/logout` - Đăng xuất
 - **Quyền truy cập:** Authenticated
 - **Nguồn truy vết:** `UC03`, `REQ-002`
 - **Responses:**
@@ -129,7 +129,7 @@ Base Path: `/api/auth`
 
 ---
 
-#### 1.4 `GET /api/auth/me` — Lấy thông tin tài khoản đang đăng nhập
+#### 1.4 `GET /api/auth/me` - Lấy thông tin tài khoản đang đăng nhập
 - **Quyền truy cập:** Authenticated
 - **Nguồn truy vết:** `UC04`, `AUTH04`, `REQ-003`
 - **Responses:**
@@ -137,7 +137,7 @@ Base Path: `/api/auth`
 
 ---
 
-#### 1.5 `PUT /api/auth/profile` — Cập nhật hồ sơ cá nhân
+#### 1.5 `PUT /api/auth/profile` - Cập nhật hồ sơ cá nhân
 - **Quyền truy cập:** Authenticated
 - **Nguồn truy vết:** `UC04`, `AUTH04`, `REQ-003`
 - **Request Body:**
@@ -156,7 +156,7 @@ Base Path: `/api/auth`
 
 ---
 
-#### 1.6 `PUT /api/auth/change-password` — Đổi mật khẩu
+#### 1.6 `PUT /api/auth/change-password` - Đổi mật khẩu
 - **Quyền truy cập:** Authenticated
 - **Nguồn truy vết:** `UC04`, `REQ-004`
 - **Request Body:**
@@ -173,10 +173,10 @@ Base Path: `/api/auth`
 
 ---
 
-### Group 2: Khám Phá & Tra Cứu Công Khai (Public & Catalog — `PUB`)
+### Group 2: Khám Phá & Tra Cứu Công Khai (Public & Catalog - `PUB`)
 Base Path: `/api/public`
 
-#### 2.1 `GET /api/public/branches` — Danh sách chi nhánh hoạt động
+#### 2.1 `GET /api/public/branches` - Danh sách chi nhánh hoạt động
 - **Quyền truy cập:** Public
 - **Nguồn truy vết:** `UC06`, `PUB01`, `REQ-006`
 - **Query Params:** `city` (tùy chọn)
@@ -185,7 +185,7 @@ Base Path: `/api/public`
 
 ---
 
-#### 2.2 `GET /api/public/branches/{id}` — Chi tiết một chi nhánh
+#### 2.2 `GET /api/public/branches/{id}` - Chi tiết một chi nhánh
 - **Quyền truy cập:** Public
 - **Nguồn truy vết:** `UC06`, `PUB04`, `REQ-006`
 - **Responses:**
@@ -194,7 +194,7 @@ Base Path: `/api/public`
 
 ---
 
-#### 2.3 `GET /api/public/rooms/search` — Tìm kiếm & Lọc phòng trống
+#### 2.3 `GET /api/public/rooms/search` - Tìm kiếm & Lọc phòng trống
 - **Quyền truy cập:** Public
 - **Nguồn truy vết:** `UC05`, `PUB02`, `REQ-005`, `REQ-007`
 - **Query Params:**
@@ -210,7 +210,7 @@ Base Path: `/api/public`
 
 ---
 
-#### 2.4 `GET /api/public/room-types/{id}` — Chi tiết một hạng phòng
+#### 2.4 `GET /api/public/room-types/{id}` - Chi tiết một hạng phòng
 - **Quyền truy cập:** Public
 - **Nguồn truy vết:** `UC07`, `PUB03`, `REQ-007`
 - **Responses:**
@@ -218,7 +218,7 @@ Base Path: `/api/public`
 
 ---
 
-#### 2.5 `GET /api/public/room-types/{id}/reviews` — Danh sách đánh giá đã duyệt của hạng phòng
+#### 2.5 `GET /api/public/room-types/{id}/reviews` - Danh sách đánh giá đã duyệt của hạng phòng
 - **Quyền truy cập:** Public
 - **Nguồn truy vết:** `UC08`, `PUB05`, `REQ-008`
 - **Query Params:** `page` (default 0), `size` (default 5)
@@ -227,7 +227,7 @@ Base Path: `/api/public`
 
 ---
 
-#### 2.6 `POST /api/public/newsletter/subscribe` — Đăng ký nhận tin khuyến mãi
+#### 2.6 `POST /api/public/newsletter/subscribe` - Đăng ký nhận tin khuyến mãi
 - **Quyền truy cập:** Public
 - **Nguồn truy vết:** `UC14`, `PUB06`, `REQ-019`
 - **Request Body:** `{ "email": "khachhang@gmail.com" }`
@@ -236,10 +236,10 @@ Base Path: `/api/public`
 
 ---
 
-### Group 3: Đặt Phòng & Thanh Toán Trực Tuyến (Booking & Payment — `BK`)
+### Group 3: Đặt Phòng & Thanh Toán Trực Tuyến (Booking & Payment - `BK`)
 Base Path: `/api/bookings` & `/api/payments`
 
-#### 3.1 `POST /api/bookings/hold` — Giữ phòng tạm thời (Room Locking)
+#### 3.1 `POST /api/bookings/hold` - Giữ phòng tạm thời (Room Locking)
 - **Quyền truy cập:** Public (Hỗ trợ cả khách đăng nhập và vãng lai)
 - **Nguồn truy vết:** `UC09`, `BK01`, `REQ-010`, `REQ-038`
 - **Mô tả:** Giữ phòng tạm thời trong 15 phút để khách tiến hành thanh toán, tránh người khác đặt trùng phòng (Overbooking).
@@ -271,7 +271,7 @@ Base Path: `/api/bookings` & `/api/payments`
 
 ---
 
-#### 3.2 `POST /api/bookings/create` — Tạo đơn đặt phòng chính thức
+#### 3.2 `POST /api/bookings/create` - Tạo đơn đặt phòng chính thức
 - **Quyền truy cập:** Public / Authenticated
 - **Nguồn truy vết:** `UC09`, `BK01`, `REQ-010`
 - **Request Body:**
@@ -296,7 +296,7 @@ Base Path: `/api/bookings` & `/api/payments`
 
 ---
 
-#### 3.3 `POST /api/payments/create-payos-url` — Tạo mã QR / Link thanh toán cọc PayOS
+#### 3.3 `POST /api/payments/create-payos-url` - Tạo mã QR / Link thanh toán cọc PayOS
 - **Quyền truy cập:** Public / Authenticated
 - **Nguồn truy vết:** `UC10`, `BK02`, `REQ-011`
 - **Request Body:**
@@ -323,7 +323,7 @@ Base Path: `/api/bookings` & `/api/payments`
 
 ---
 
-#### 3.4 `POST /api/payments/payos-webhook` — Webhook nhận kết quả từ Cổng PayOS
+#### 3.4 `POST /api/payments/payos-webhook` - Webhook nhận kết quả từ Cổng PayOS
 - **Quyền truy cập:** Public (Xác thực bằng Chữ ký HMAC SHA256 Webhook của PayOS)
 - **Nguồn truy vết:** `UC10`, `REQ-011`, `REQ-039`
 - **Mô tả:** PayOS tự động gọi ngầm khi khách chuyển khoản thành công. Hệ thống cập nhật bảng `payments`, nâng trạng thái `bookings` lên `CONFIRMED`, kích hoạt gửi email thông báo và gửi STOMP WebSocket tới Lễ tân.
@@ -333,7 +333,7 @@ Base Path: `/api/bookings` & `/api/payments`
 
 ---
 
-#### 3.5 `GET /api/bookings/lookup` — Tra cứu đơn đặt bằng mã công khai
+#### 3.5 `GET /api/bookings/lookup` - Tra cứu đơn đặt bằng mã công khai
 - **Quyền truy cập:** Public
 - **Nguồn truy vết:** `UC13`, `BK04`, `REQ-013`
 - **Query Params:** `bookingCode` (string), `phone` (string)
@@ -343,10 +343,10 @@ Base Path: `/api/bookings` & `/api/payments`
 
 ---
 
-### Group 4: Cổng Dịch Vụ Khách Hàng (Customer Portal — `CUST`)
+### Group 4: Cổng Dịch Vụ Khách Hàng (Customer Portal - `CUST`)
 Base Path: `/api/customer`
 
-#### 4.1 `GET /api/customer/bookings` — Lịch sử đặt phòng của tôi
+#### 4.1 `GET /api/customer/bookings` - Lịch sử đặt phòng của tôi
 - **Quyền truy cập:** `ROLE_CUSTOMER`
 - **Nguồn truy vết:** `UC11`, `CUST01`, `REQ-012`
 - **Query Params:** `status` (PENDING / CONFIRMED / CHECKED_IN / CHECKED_OUT / CANCELLED), `page`, `size`
@@ -355,7 +355,7 @@ Base Path: `/api/customer`
 
 ---
 
-#### 4.2 `POST /api/customer/bookings/{id}/cancel` — Khách hàng yêu cầu hủy đơn đặt
+#### 4.2 `POST /api/customer/bookings/{id}/cancel` - Khách hàng yêu cầu hủy đơn đặt
 - **Quyền truy cập:** `ROLE_CUSTOMER`
 - **Nguồn truy vết:** `UC12`, `CUST02`, `REQ-014`
 - **Request Body:** `{ "reason": "Có việc đột xuất không thể đi" }`
@@ -377,7 +377,7 @@ Base Path: `/api/customer`
 
 ---
 
-#### 4.3 `GET /api/customer/wishlist` — Xem danh sách phòng yêu thích
+#### 4.3 `GET /api/customer/wishlist` - Xem danh sách phòng yêu thích
 - **Quyền truy cập:** `ROLE_CUSTOMER`
 - **Nguồn truy vết:** `UC16`, `CUST03`, `REQ-018`
 - **Responses:**
@@ -385,7 +385,7 @@ Base Path: `/api/customer`
 
 ---
 
-#### 4.4 `POST /api/customer/wishlist/toggle` — Thêm / Bỏ lưu phòng yêu thích
+#### 4.4 `POST /api/customer/wishlist/toggle` - Thêm / Bỏ lưu phòng yêu thích
 - **Quyền truy cập:** `ROLE_CUSTOMER`
 - **Nguồn truy vết:** `UC16`, `CUST03`, `REQ-018`
 - **Request Body:** `{ "roomTypeId": 2 }`
@@ -394,7 +394,7 @@ Base Path: `/api/customer`
 
 ---
 
-#### 4.5 `POST /api/customer/bookings/{id}/review` — Viết đánh giá sau lưu trú
+#### 4.5 `POST /api/customer/bookings/{id}/review` - Viết đánh giá sau lưu trú
 - **Quyền truy cập:** `ROLE_CUSTOMER`
 - **Nguồn truy vết:** `UC15`, `CUST04`, `REQ-016`
 - **Request Body:**
@@ -411,10 +411,10 @@ Base Path: `/api/customer`
 
 ---
 
-### Group 5: Vận Hành Lễ Tân & Buồng Phòng (Front Office Operations — `FO`)
+### Group 5: Vận Hành Lễ Tân & Buồng Phòng (Front Office Operations - `FO`)
 Base Path: `/api/branch/{branchId}/operations`
 
-#### 5.1 `GET /api/branch/{branchId}/rooms/grid` — Ma trận sơ đồ phòng Realtime
+#### 5.1 `GET /api/branch/{branchId}/rooms/grid` - Ma trận sơ đồ phòng Realtime
 - **Quyền truy cập:** `ROLE_RECEPTIONIST`, `ROLE_MANAGER`, `ROLE_ADMIN`
 - **Nguồn truy vết:** `UC17`, `FO01`, `REQ-020`, `REQ-038`
 - **Responses:**
@@ -450,7 +450,7 @@ Base Path: `/api/branch/{branchId}/operations`
 
 ---
 
-#### 5.2 `PUT /api/branch/{branchId}/rooms/{roomId}/status` — Đổi trạng thái phòng
+#### 5.2 `PUT /api/branch/{branchId}/rooms/{roomId}/status` - Đổi trạng thái phòng
 - **Quyền truy cập:** `ROLE_RECEPTIONIST`, `ROLE_HOUSEKEEPER`, `ROLE_MANAGER`, `ROLE_ADMIN`
 - **Nguồn truy vết:** `UC17`, `FO01`, `REQ-020`
 - **Mô tả:** Cập nhật trạng thái và tự động phát sóng (broadcast) sự kiện WebSocket đến toàn bộ lễ tân đang trực.
@@ -467,7 +467,7 @@ Base Path: `/api/branch/{branchId}/operations`
 
 ---
 
-#### 5.3 `POST /api/branch/{branchId}/bookings/walk-in` — Đặt phòng trực tiếp tại quầy
+#### 5.3 `POST /api/branch/{branchId}/bookings/walk-in` - Đặt phòng trực tiếp tại quầy
 - **Quyền truy cập:** `ROLE_RECEPTIONIST`, `ROLE_MANAGER`
 - **Nguồn truy vết:** `UC21`, `FO02`, `REQ-021`, `REQ-027`
 - **Request Body:**
@@ -489,7 +489,7 @@ Base Path: `/api/branch/{branchId}/operations`
 
 ---
 
-#### 5.4 `POST /api/branch/{branchId}/bookings/{bookingId}/check-in` — Thực hiện thủ tục nhận phòng
+#### 5.4 `POST /api/branch/{branchId}/bookings/{bookingId}/check-in` - Thực hiện thủ tục nhận phòng
 - **Quyền truy cập:** `ROLE_RECEPTIONIST`, `ROLE_MANAGER`
 - **Nguồn truy vết:** `UC22`, `FO03`, `REQ-022`, `REQ-023`
 - **Request Body:**
@@ -509,7 +509,7 @@ Base Path: `/api/branch/{branchId}/operations`
 
 ---
 
-#### 5.5 `POST /api/branch/{branchId}/booking-details/{detailId}/services` — Ghi nhận phát sinh dịch vụ
+#### 5.5 `POST /api/branch/{branchId}/booking-details/{detailId}/services` - Ghi nhận phát sinh dịch vụ
 - **Quyền truy cập:** `ROLE_RECEPTIONIST`, `ROLE_HOUSEKEEPER`, `ROLE_MANAGER`
 - **Nguồn truy vết:** `UC23`, `FO04`, `REQ-025`
 - **Request Body:**
@@ -524,7 +524,7 @@ Base Path: `/api/branch/{branchId}/operations`
 
 ---
 
-#### 5.6 `POST /api/branch/{branchId}/bookings/{bookingId}/check-out` — Trả phòng & Quyết toán hóa đơn
+#### 5.6 `POST /api/branch/{branchId}/bookings/{bookingId}/check-out` - Trả phòng & Quyết toán hóa đơn
 - **Quyền truy cập:** `ROLE_RECEPTIONIST`, `ROLE_MANAGER`
 - **Nguồn truy vết:** `UC24`, `FO05`, `REQ-014`, `REQ-023`
 - **Request Body:**
@@ -540,10 +540,10 @@ Base Path: `/api/branch/{branchId}/operations`
 
 ---
 
-### Group 6: Quản Lý Chi Nhánh (Branch Management — `MGR`)
+### Group 6: Quản Lý Chi Nhánh (Branch Management - `MGR`)
 Base Path: `/api/branch/{branchId}/management`
 
-#### 6.1 `GET /api/branch/{branchId}/dashboard` — Số liệu KPI chi nhánh
+#### 6.1 `GET /api/branch/{branchId}/dashboard` - Số liệu KPI chi nhánh
 - **Quyền truy cập:** `ROLE_MANAGER`, `ROLE_ADMIN`
 - **Nguồn truy vết:** `UC26`, `MGR01`, `REQ-024`
 - **Responses:**
@@ -551,7 +551,7 @@ Base Path: `/api/branch/{branchId}/management`
 
 ---
 
-#### 6.2 `POST /api/branch/{branchId}/room-types` — Thêm mới hạng phòng
+#### 6.2 `POST /api/branch/{branchId}/room-types` - Thêm mới hạng phòng
 - **Quyền truy cập:** `ROLE_MANAGER`, `ROLE_ADMIN`
 - **Nguồn truy vết:** `UC18`, `MGR02`, `REQ-021`, `REQ-022`
 - **Request Body:**
@@ -575,7 +575,7 @@ Base Path: `/api/branch/{branchId}/management`
 
 ---
 
-#### 6.3 `POST /api/branch/{branchId}/price-lists` — Thiết lập bảng giá mùa vụ
+#### 6.3 `POST /api/branch/{branchId}/price-lists` - Thiết lập bảng giá mùa vụ
 - **Quyền truy cập:** `ROLE_MANAGER`, `ROLE_ADMIN`
 - **Nguồn truy vết:** `UC19`, `MGR03`, `REQ-020`
 - **Request Body:**
@@ -593,7 +593,7 @@ Base Path: `/api/branch/{branchId}/management`
 
 ---
 
-#### 6.4 `GET /api/branch/{branchId}/reports` — Báo cáo doanh thu & Công suất
+#### 6.4 `GET /api/branch/{branchId}/reports` - Báo cáo doanh thu & Công suất
 - **Quyền truy cập:** `ROLE_MANAGER`, `ROLE_ADMIN`
 - **Nguồn truy vết:** `UC26`, `MGR06`, `REQ-024`
 - **Query Params:** `month` (1-12), `year` (YYYY)
@@ -602,10 +602,10 @@ Base Path: `/api/branch/{branchId}/management`
 
 ---
 
-### Group 7: Quản Trị Toàn Chuỗi (Chain Administration — `ADM`)
+### Group 7: Quản Trị Toàn Chuỗi (Chain Administration - `ADM`)
 Base Path: `/api/admin`
 
-#### 7.1 `GET /api/admin/dashboard` — KPI toàn chuỗi
+#### 7.1 `GET /api/admin/dashboard` - KPI toàn chuỗi
 - **Quyền truy cập:** `ROLE_ADMIN`
 - **Nguồn truy vết:** `UC29`, `ADM01`, `REQ-029`, `REQ-031`
 - **Responses:**
@@ -613,7 +613,7 @@ Base Path: `/api/admin`
 
 ---
 
-#### 7.2 `POST /api/admin/branches` — Thêm chi nhánh mới
+#### 7.2 `POST /api/admin/branches` - Thêm chi nhánh mới
 - **Quyền truy cập:** `ROLE_ADMIN`
 - **Nguồn truy vết:** `UC27`, `ADM02`, `REQ-029`
 - **Request Body:**
@@ -635,7 +635,7 @@ Base Path: `/api/admin`
 
 ---
 
-#### 7.3 `PUT /api/admin/accounts/{id}/role` — Phân quyền tài khoản
+#### 7.3 `PUT /api/admin/accounts/{id}/role` - Phân quyền tài khoản
 - **Quyền truy cập:** `ROLE_ADMIN`
 - **Nguồn truy vết:** `UC28`, `ADM03`, `REQ-030`
 - **Request Body:**
@@ -650,7 +650,7 @@ Base Path: `/api/admin`
 
 ---
 
-#### 7.4 `PUT /api/admin/reviews/{id}/status` — Duyệt / Ẩn đánh giá của khách
+#### 7.4 `PUT /api/admin/reviews/{id}/status` - Duyệt / Ẩn đánh giá của khách
 - **Quyền truy cập:** `ROLE_ADMIN`
 - **Nguồn truy vết:** `UC08`, `ADM06`, `REQ-033`
 - **Request Body:** `{ "status": "APPROVED" }` (hoặc `"HIDDEN"`)
@@ -659,10 +659,10 @@ Base Path: `/api/admin`
 
 ---
 
-### Group 8: Tải Lên Đa Phương Tiện (Cloudinary Media Storage — `UPLOAD`)
+### Group 8: Tải Lên Đa Phương Tiện (Cloudinary Media Storage - `UPLOAD`)
 Base Path: `/api/upload`
 
-#### 8.1 `POST /api/upload/image` — Tải lên hình ảnh đơn lẻ
+#### 8.1 `POST /api/upload/image` - Tải lên hình ảnh đơn lẻ
 - **Quyền truy cập:** Authenticated (`ROLE_ADMIN`, `ROLE_MANAGER`, `ROLE_CUSTOMER`)
 - **Nguồn truy vết:** `UC30`, `REQ-041`
 - **Content-Type:** `multipart/form-data`
@@ -699,7 +699,7 @@ Hệ thống sử dụng **WebSocket STOMP** với thư viện client `SockJS` �
 
 ### 3.2 Kênh Đăng Ký Lắng Nghe (Subscribe Topics)
 
-#### Topic 1: `/topic/branch/{branchId}/rooms` — Trạng thái phòng Realtime
+#### Topic 1: `/topic/branch/{branchId}/rooms` - Trạng thái phòng Realtime
 - **Đối tượng lắng nghe:** Lễ tân và Quản lý tại chi nhánh `branchId`.
 - **Payload nhận về (JSON):**
 ```json
@@ -718,7 +718,7 @@ Hệ thống sử dụng **WebSocket STOMP** với thư viện client `SockJS` �
 
 ---
 
-#### Topic 2: `/topic/branch/{branchId}/notifications` — Đơn đặt phòng mới
+#### Topic 2: `/topic/branch/{branchId}/notifications` - Đơn đặt phòng mới
 - **Đối tượng lắng nghe:** Nhân viên lễ tân chi nhánh.
 - **Payload nhận về (JSON):**
 ```json
@@ -737,7 +737,7 @@ Hệ thống sử dụng **WebSocket STOMP** với thư viện client `SockJS` �
 
 ---
 
-#### Queue 3: `/user/queue/notifications` — Thông báo cá nhân
+#### Queue 3: `/user/queue/notifications` - Thông báo cá nhân
 - **Đối tượng lắng nghe:** Người dùng cá nhân đang đăng nhập (nhận thông báo: hoàn cọc, xác nhận đặt phòng thành công).
 
 ---
