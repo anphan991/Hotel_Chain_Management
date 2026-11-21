@@ -1,4 +1,4 @@
-# Personas — Website Quản Lý Chuỗi Khách Sạn UTEHotel
+# Personas - Website Quản Lý Chuỗi Khách Sạn UTEHotel
 
 Tài liệu mô tả các nhóm người dùng chính của hệ thống quản lý chuỗi khách sạn UTEHotel, dùng cho phân tích yêu cầu, thiết kế kiến trúc và hiện thực hóa tính năng hệ thống (Spring Boot, Thymeleaf, Bootstrap, JPA, JWT, WebSocket, Cloudinary).
 
@@ -6,7 +6,7 @@ Tài liệu mô tả các nhóm người dùng chính của hệ thống quản 
 
 ## 1. Khách vãng lai (Guest)
 
-### Persona A — Nam (Khách du lịch tự do trẻ tuổi)
+### Persona A - Nam (Khách du lịch tự do trẻ tuổi)
 
 - **Tên:** Nguyễn Hải Nam
 - **Tuổi:** 24
@@ -24,7 +24,7 @@ Tài liệu mô tả các nhóm người dùng chính của hệ thống quản 
   - Web tải chậm, hình ảnh bị vỡ nét hoặc dung lượng quá nặng làm đơ trình duyệt điện thoại.
   - Thông tin phòng không rõ ràng, phòng hiển thị trên web nhưng thực tế đã hết chỗ.
 
-### Persona B — Hương (Người tìm phòng cho gia đình / Chuyến đi công tác)
+### Persona B - Hương (Người tìm phòng cho gia đình / Chuyến đi công tác)
 
 - **Tên:** Lê Thu Hương
 - **Tuổi:** 35
@@ -45,7 +45,7 @@ Tài liệu mô tả các nhóm người dùng chính của hệ thống quản 
 
 ## 2. Người dùng Web (User / Customer)
 
-### Persona C — Tuấn (Doanh nhân / Khách công tác thường xuyên)
+### Persona C - Tuấn (Doanh nhân / Khách công tác thường xuyên)
 
 - **Tên:** Trần Anh Tuấn
 - **Tuổi:** 32
@@ -64,7 +64,7 @@ Tài liệu mô tả các nhóm người dùng chính của hệ thống quản 
   - Không tải được hóa đơn chi tiết tách rõ tiền phòng và phí dịch vụ.
   - Hệ thống không tự động tính ưu đãi giảm giá theo cấp bậc thành viên khi đặt phòng.
 
-### Persona D — Mai (Khách du lịch nghỉ dưỡng gia đình)
+### Persona D - Mai (Khách du lịch nghỉ dưỡng gia đình)
 
 - **Tên:** Phạm Phương Mai
 - **Tuổi:** 29
@@ -86,7 +86,7 @@ Tài liệu mô tả các nhóm người dùng chính của hệ thống quản 
 
 ## 3. Người quản lý chi nhánh (Manager)
 
-### Persona E — Hoàng (Quản lý chi nhánh khách sạn)
+### Persona E - Hoàng (Quản lý chi nhánh khách sạn)
 
 - **Tên:** Lê Huy Hoàng
 - **Tuổi:** 38
@@ -108,9 +108,9 @@ Tài liệu mô tả các nhóm người dùng chính của hệ thống quản 
 
 ---
 
-## 4. Chủ quản lý toàn bộ khách sạn (Admin) — Duy nhất 1 Persona
+## 4. Chủ quản lý toàn bộ khách sạn (Admin) - Duy nhất 1 Persona
 
-### Persona F — Tuấn (Chủ chuỗi / Tổng quản trị viên hệ thống UTEHotel)
+### Persona F - Tuấn (Chủ chuỗi / Tổng quản trị viên hệ thống UTEHotel)
 
 - **Tên:** Đặng Minh Tuấn
 - **Tuổi:** 46

@@ -1,4 +1,4 @@
-# Entities / Class Model — Website Quản Lý Chuỗi Khách Sạn UTEHotel
+# Entities / Class Model - Website Quản Lý Chuỗi Khách Sạn UTEHotel
 
 Các thực thể (entity/class) nghiệp vụ được xác định bằng kỹ thuật **"gạch chân danh từ"** từ `USE_CASES.md` và `UC_SPECIFICATIONS.md`, sau đó loại bỏ các danh từ không phải thực thể (giao diện, nút bấm, "hệ thống", trang web, mã QR, token...) và nhóm các danh từ đồng nghĩa.
 
@@ -62,7 +62,7 @@ Các thực thể (entity/class) nghiệp vụ được xác định bằng kỹ
 
 ## 2. Bảng Quan Hệ (Relationships)
 
-| Thực thể xuất phát | — | Thực thể đích | Bội số (Cardinality) | Mô tả quan hệ nghiệp vụ |
+| Thực thể xuất phát | - | Thực thể đích | Bội số (Cardinality) | Mô tả quan hệ nghiệp vụ |
 |---|---|---|---|---|
 | **HotelBranch** | → | **Account** | 1 – 0..* | Một chi nhánh có nhiều nhân viên trực thuộc (Lễ tân, Buồng phòng, Quản lý) |
 | **HotelBranch** | → | **RoomType** | 1 – 1..* | Một chi nhánh sở hữu nhiều hạng phòng kinh doanh |

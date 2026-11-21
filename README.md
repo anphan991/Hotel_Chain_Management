@@ -1,6 +1,6 @@
-# 🏨 UTEHotel — Hệ Thống Quản Lý Chuỗi Khách Sạn
+# 🏨 UTEHotel - Hệ Thống Quản Lý Chuỗi Khách Sạn
 
-> **Đề tài môn học:** Lập trình Web & Kỹ nghệ Phần mềm (WEPR / CNPM) — Trường Đại học Sư phạm Kỹ thuật TP.HCM (HCMUTE).  
+> **Đề tài môn học:** Lập trình Web & Kỹ nghệ Phần mềm (WEPR / CNPM) - Trường Đại học Sư phạm Kỹ thuật TP.HCM (HCMUTE).  
 > **Kiến trúc:** Monolith Spring Boot 3-Tier (Server-Side Rendering với Thymeleaf) kết hợp REST API AJAX, WebSocket STOMP và Cloud Services.
 
 ---
@@ -72,9 +72,9 @@ Toàn bộ hệ thống tài liệu phân tích, thiết kế, kiến trúc và 
 
 ### 3. Kế Hoạch Dự Án & Quản Lý Nhóm (Project Management & Sprints)
 - [docs/ROLES.md](docs/ROLES.md): Ma trận phân công trách nhiệm (RACI Matrix) và phạm vi thư mục code độc lập cho 4 thành viên A, B, C, D.
-- [docs/SPRINT_1.md](docs/SPRINT_1.md): Kế hoạch Sprint 1 (Tuần 1 & 2) — Nền tảng cơ sở, Xác thực & Khám phá phòng.
-- [docs/SPRINT_2.md](docs/SPRINT_2.md): Kế hoạch Sprint 2 (Tuần 3 & 4) — Luồng giao dịch cốt lõi, Cọc PayOS, Check-in/out & Chatbot AI.
-- [docs/SPRINT_3.md](docs/SPRINT_3.md): Kế hoạch Sprint 3 (Tuần 5 & 6) — Realtime WebSocket STOMP, Báo cáo Chart.js & Đóng gói nghiệm thu.
+- [docs/SPRINT_1.md](docs/SPRINT_1.md): Kế hoạch Sprint 1 (Tuần 1 & 2) - Nền tảng cơ sở, Xác thực & Khám phá phòng.
+- [docs/SPRINT_2.md](docs/SPRINT_2.md): Kế hoạch Sprint 2 (Tuần 3 & 4) - Luồng giao dịch cốt lõi, Cọc PayOS, Check-in/out & Chatbot AI.
+- [docs/SPRINT_3.md](docs/SPRINT_3.md): Kế hoạch Sprint 3 (Tuần 5 & 6) - Realtime WebSocket STOMP, Báo cáo Chart.js & Đóng gói nghiệm thu.
 
 ### 4. Hướng Dẫn Kỹ Thuật & Phát Triển (Technical Guides)
 - [docs/SETUP.md](docs/SETUP.md): Hướng dẫn thiết lập môi trường phát triển (Java 17, Docker, Cloudinary, PayOS).

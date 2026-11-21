@@ -37,7 +37,7 @@
 
 ---
 
-### 👤 THÀNH VIÊN A — Tech Lead / Security, Core Backend & Quản Trị Chuỗi (Admin)
+### 👤 THÀNH VIÊN A - Tech Lead / Security, Core Backend & Quản Trị Chuỗi (Admin)
 
 #### 1. Trách nhiệm chính:
 - Thiết lập khung dự án, cấu hình kết nối đa Database (PostgreSQL / MySQL / SQL Server) qua Spring Profiles.
@@ -67,7 +67,7 @@ src/main/resources/templates/
 
 ---
 
-### 👤 THÀNH VIÊN B — Customer Experience, Public Portal & Luồng Đặt Phòng / PayOS
+### 👤 THÀNH VIÊN B - Customer Experience, Public Portal & Luồng Đặt Phòng / PayOS
 
 #### 1. Trách nhiệm chính:
 - Xây dựng giao diện công khai cho **Guest**: Trang chủ đẹp mắt, giới thiệu chuỗi, các chi nhánh nổi bật.
@@ -98,7 +98,7 @@ src/main/resources/templates/
 
 ---
 
-### 👤 THÀNH VIÊN C — Front Office / Nghiệp Vụ Lễ Tân Máy Tính & Realtime WebSocket
+### 👤 THÀNH VIÊN C - Front Office / Nghiệp Vụ Lễ Tân Máy Tính & Realtime WebSocket
 
 #### 1. Trách nhiệm chính:
 - Thiết kế giao diện máy tính để bàn (Desktop Web App) chuyên dụng cho **Lễ tân (`Receptionist`)** và Buồng phòng: thanh tác vụ nhanh, bố cục tối ưu thao tác chuột và bàn phím.
@@ -132,7 +132,7 @@ src/main/resources/static/js/
 
 ---
 
-### 👤 THÀNH VIÊN D — Branch Management (Quản Lý Chi Nhánh) & Trợ Lý Ảo Chatbot AI
+### 👤 THÀNH VIÊN D - Branch Management (Quản Lý Chi Nhánh) & Trợ Lý Ảo Chatbot AI
 
 #### 1. Trách nhiệm chính:
 - Xây dựng toàn bộ phân hệ **Quản lý Chi nhánh (`Manager`)**:

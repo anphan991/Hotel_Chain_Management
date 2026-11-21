@@ -144,7 +144,7 @@ Hoàn thiện Dashboard Admin toàn chuỗi, kiểm duyệt nội dung, tối ư
 ##### Task A3.1: Dashboard Thống Kê Chuỗi & So Sánh Chi Nhánh (Ngày 29 – Ngày 33)
 - **Thư mục làm việc:** `src/main/resources/templates/admin/`
 - **Các bước thực hiện:**
-  1. Viết `AdminReportController.java` (`/admin/reports` — `ADM05`).
+  1. Viết `AdminReportController.java` (`/admin/reports` - `ADM05`).
   2. Bảng xếp hạng doanh thu giữa các chi nhánh: Chi nhánh nào kinh doanh tốt nhất, tỷ lệ đặt phòng trực tuyến vs. trực tiếp.
   3. Màn hình Kiểm duyệt đánh giá của khách hàng (`ADM06`): Cho phép Admin xem các nhận xét mới gửi, bấm "Phê duyệt" để công khai lên trang chủ hoặc "Ẩn" nếu chứa từ ngữ vi phạm.
 

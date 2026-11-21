@@ -1,4 +1,4 @@
-# Biểu Đồ Tuần Tự (Sequence Diagrams) — Website Quản Lý Chuỗi Khách Sạn UTEHotel
+# Biểu Đồ Tuần Tự (Sequence Diagrams) - Website Quản Lý Chuỗi Khách Sạn UTEHotel
 
 Tài liệu đặc tả **Biểu đồ Tuần tự (Sequence Diagram)** cho toàn bộ **31 Use Cases** của hệ thống chuỗi khách sạn **UTEHotel**, bám sát theo định dạng phần *Biểu đồ Tuần tự (Sequence Diagram)* trong tài liệu mẫu chuẩn môn học `docs/example/KhaoSat_PhanTichHeThong.docx`. 
 
@@ -53,7 +53,7 @@ cùng các dịch vụ ngoại vi: `PayOS Gateway`, `Cloudinary Storage`, `Email
 
 ## Nhóm 1: Xác Thực & Quản Lý Tài Khoản
 
-### UC01 — Sequence Diagram Đăng ký tài khoản (Sign up)
+### UC01 - Sequence Diagram Đăng ký tài khoản (Sign up)
 Khách vãng lai gửi biểu mẫu đăng ký, hệ thống kiểm tra trùng lặp, mã hóa mật khẩu, lưu tài khoản và kích hoạt gửi email chào mừng.
 
 ```mermaid
@@ -94,7 +94,7 @@ sequenceDiagram
 
 ---
 
-### UC02 — Sequence Diagram Đăng nhập (Sign in)
+### UC02 - Sequence Diagram Đăng nhập (Sign in)
 Xác thực thông tin tài khoản bằng Spring Security, sinh mã JWT token, thiết lập HttpOnly Cookie và phân quyền điều hướng người dùng.
 
 ```mermaid
@@ -128,7 +128,7 @@ sequenceDiagram
 
 ---
 
-### UC03 — Sequence Diagram Đăng xuất (Sign out)
+### UC03 - Sequence Diagram Đăng xuất (Sign out)
 Hủy phiên làm việc, thu hồi token JWT và xóa bỏ Cookie xác thực trên trình duyệt.
 
 ```mermaid
@@ -149,7 +149,7 @@ sequenceDiagram
 
 ---
 
-### UC04 — Sequence Diagram Quản lý thông tin cá nhân & Đổi mật khẩu (Profile & Password)
+### UC04 - Sequence Diagram Quản lý thông tin cá nhân & Đổi mật khẩu (Profile & Password)
 Xem và cập nhật thông tin cá nhân (CCCD, SĐT, Địa chỉ, Avatar) hoặc thực hiện đổi mật khẩu bảo mật.
 
 ```mermaid
@@ -182,7 +182,7 @@ sequenceDiagram
 
 ## Nhóm 2: Khám Phá, Tìm Kiếm & Đánh Giá Công Khai
 
-### UC05 — Sequence Diagram Tìm kiếm và lọc phòng trống (Search & Filter Rooms)
+### UC05 - Sequence Diagram Tìm kiếm và lọc phòng trống (Search & Filter Rooms)
 Khách hàng chọn chi nhánh và khoảng ngày nhận/trả phòng, hệ thống loại trừ các phòng đã có người đặt và trả về danh sách kèm giá theo mùa vụ.
 
 ```mermaid
@@ -216,7 +216,7 @@ sequenceDiagram
 
 ---
 
-### UC06 — Sequence Diagram Xem thông tin chi nhánh (View Branch Details)
+### UC06 - Sequence Diagram Xem thông tin chi nhánh (View Branch Details)
 Tra cứu danh sách khách sạn chi nhánh và xem thông tin chi tiết mặt tiền, hotline, vị trí địa lý của từng chi nhánh.
 
 ```mermaid
@@ -242,7 +242,7 @@ sequenceDiagram
 
 ---
 
-### UC07 — Sequence Diagram Xem chi tiết hạng phòng & tiện nghi (View Room Type Details)
+### UC07 - Sequence Diagram Xem chi tiết hạng phòng & tiện nghi (View Room Type Details)
 Xem bộ ảnh slider Cloudinary, danh sách tiện nghi và thông số kỹ thuật của một hạng phòng.
 
 ```mermaid
@@ -268,7 +268,7 @@ sequenceDiagram
 
 ---
 
-### UC08 — Sequence Diagram Xem đánh giá của khách hàng (View Reviews & Ratings)
+### UC08 - Sequence Diagram Xem đánh giá của khách hàng (View Reviews & Ratings)
 Tải danh sách đánh giá sao và bình luận thực tế đã được kiểm duyệt của khách lưu trú trước đó.
 
 ```mermaid
@@ -294,7 +294,7 @@ sequenceDiagram
 
 ---
 
-### UC14 — Sequence Diagram Đăng ký nhận bản tin khuyến mãi (Subscribe Newsletter)
+### UC14 - Sequence Diagram Đăng ký nhận bản tin khuyến mãi (Subscribe Newsletter)
 Khách hàng nhập email ở chân trang web để nhận thông báo ưu đãi và voucher giảm giá.
 
 ```mermaid
@@ -320,7 +320,7 @@ sequenceDiagram
 
 ## Nhóm 3: Đặt Phòng, Thanh Toán & Cổng Khách Hàng
 
-### UC09 — Sequence Diagram Đặt phòng trực tuyến (Online Room Booking)
+### UC09 - Sequence Diagram Đặt phòng trực tuyến (Online Room Booking)
 Khách hàng điền thông tin lưu trú, hệ thống giữ phòng tạm 15 phút, tính toán tiền cọc 50% và tạo đơn ở trạng thái chờ thanh toán.
 
 ```mermaid
@@ -352,7 +352,7 @@ sequenceDiagram
 
 ---
 
-### UC10 — Sequence Diagram Thanh toán đặt cọc trực tuyến PayOS (Online Deposit Payment)
+### UC10 - Sequence Diagram Thanh toán đặt cọc trực tuyến PayOS (Online Deposit Payment)
 Khách quét mã QR VietQR PayOS, PayOS gửi Webhook xác nhận tự động, hệ thống nâng trạng thái đơn sang `CONFIRMED` và gửi email.
 
 ```mermaid
@@ -391,7 +391,7 @@ sequenceDiagram
 
 ---
 
-### UC11 — Sequence Diagram Quản lý lịch sử đặt phòng (Manage Booking History)
+### UC11 - Sequence Diagram Quản lý lịch sử đặt phòng (Manage Booking History)
 Khách hàng thành viên xem danh sách các chuyến đi đã đặt theo các tab trạng thái (Sắp tới, Đang ở, Đã hoàn tất, Đã hủy).
 
 ```mermaid
@@ -417,7 +417,7 @@ sequenceDiagram
 
 ---
 
-### UC12 — Sequence Diagram Hủy đơn đặt phòng & Hoàn cọc (Cancel Booking & Refund)
+### UC12 - Sequence Diagram Hủy đơn đặt phòng & Hoàn cọc (Cancel Booking & Refund)
 Khách hàng hủy đơn, hệ thống kiểm tra điều kiện trước 48 giờ để quyết định chính sách hoàn tiền cọc tự động.
 
 ```mermaid
@@ -457,7 +457,7 @@ sequenceDiagram
 
 ---
 
-### UC13 — Sequence Diagram Tra cứu thông tin đơn đặt phòng (Lookup Booking by Code)
+### UC13 - Sequence Diagram Tra cứu thông tin đơn đặt phòng (Lookup Booking by Code)
 Khách vãng lai tra cứu tình trạng phòng và hóa đơn nhanh bằng mã đặt phòng và số điện thoại.
 
 ```mermaid
@@ -489,7 +489,7 @@ sequenceDiagram
 
 ---
 
-### UC15 — Sequence Diagram Đánh giá và nhận xét sau lưu trú (Post Stay Review)
+### UC15 - Sequence Diagram Đánh giá và nhận xét sau lưu trú (Post Stay Review)
 Khách hàng gửi nhận xét, chấm điểm sao và tải ảnh sau khi hoàn tất thủ tục check-out.
 
 ```mermaid
@@ -524,7 +524,7 @@ sequenceDiagram
 
 ---
 
-### UC16 — Sequence Diagram Quản lý danh sách phòng yêu thích (Wishlist Management)
+### UC16 - Sequence Diagram Quản lý danh sách phòng yêu thích (Wishlist Management)
 Khách hàng bấm icon Trái tim để thêm hoặc xóa phòng khỏi danh sách yêu thích cá nhân.
 
 ```mermaid
@@ -562,7 +562,7 @@ sequenceDiagram
 
 ## Nhóm 4: Vận Hành Lễ Tân & Buồng Phòng (Front Office Operations)
 
-### UC17 — Sequence Diagram Quản lý sơ đồ phòng thời gian thực (Realtime Room Grid - WebSocket)
+### UC17 - Sequence Diagram Quản lý sơ đồ phòng thời gian thực (Realtime Room Grid - WebSocket)
 Lễ tân mở sơ đồ phòng trực quan, khi có biến động phòng (check-in/out, dọn dẹp), WebSocket STOMP phát sóng đổi màu tức thì.
 
 ```mermaid
@@ -594,7 +594,7 @@ sequenceDiagram
 
 ---
 
-### UC21 — Sequence Diagram Đặt phòng trực tiếp tại quầy (Walk-in Booking)
+### UC21 - Sequence Diagram Đặt phòng trực tiếp tại quầy (Walk-in Booking)
 Khách vãng lai đến quầy, Lễ tân kiểm tra phòng trống ngay, lập phiếu đặt tại chỗ và thu tiền cọc mặt tiền.
 
 ```mermaid
@@ -621,7 +621,7 @@ sequenceDiagram
 
 ---
 
-### UC22 — Sequence Diagram Check-in nhận phòng (Check-in Procedure)
+### UC22 - Sequence Diagram Check-in nhận phòng (Check-in Procedure)
 Lễ tân đối chiếu số CCCD, gán số phòng vật lý cụ thể, cập nhật trạng thái phòng sang `OCCUPIED` và giao thẻ phòng cho khách.
 
 ```mermaid
@@ -652,7 +652,7 @@ sequenceDiagram
 
 ---
 
-### UC23 — Sequence Diagram Ghi nhận sử dụng dịch vụ tại phòng (Record Service Usage)
+### UC23 - Sequence Diagram Ghi nhận sử dụng dịch vụ tại phòng (Record Service Usage)
 Lễ tân hoặc buồng phòng tick chọn các dịch vụ minibar, giặt là phát sinh tại phòng, hệ thống tự động cộng dồn vào hóa đơn.
 
 ```mermaid
@@ -680,7 +680,7 @@ sequenceDiagram
 
 ---
 
-### UC24 — Sequence Diagram Check-out và xuất hóa đơn thanh toán (Check-out & Invoice Billing)
+### UC24 - Sequence Diagram Check-out và xuất hóa đơn thanh toán (Check-out & Invoice Billing)
 Tổng kết chi phí phòng + dịch vụ, trừ tiền cọc, thu phần tiền còn lại, in hóa đơn VAT và đổi phòng về trạng thái dọn dẹp.
 
 ```mermaid
@@ -718,7 +718,7 @@ sequenceDiagram
 
 ## Nhóm 5: Quản Lý Chi Nhánh (Branch Management)
 
-### UC18 — Sequence Diagram Quản lý danh mục phòng và hạng phòng (Manage Rooms & Room Types)
+### UC18 - Sequence Diagram Quản lý danh mục phòng và hạng phòng (Manage Rooms & Room Types)
 Quản lý chi nhánh thêm mới hạng phòng, thiết lập sức chứa, giá gốc và gắn danh sách tiện nghi.
 
 ```mermaid
@@ -748,7 +748,7 @@ sequenceDiagram
 
 ---
 
-### UC19 — Sequence Diagram Quản lý bảng giá phòng theo thời điểm (Manage Seasonal Price Lists)
+### UC19 - Sequence Diagram Quản lý bảng giá phòng theo thời điểm (Manage Seasonal Price Lists)
 Thiết lập bảng giá mùa cao điểm, ngày lễ Tết áp dụng trong một khoảng thời gian cố định.
 
 ```mermaid
@@ -773,7 +773,7 @@ sequenceDiagram
 
 ---
 
-### UC20 — Sequence Diagram Quản lý danh mục dịch vụ chi nhánh (Manage Hotel Services)
+### UC20 - Sequence Diagram Quản lý danh mục dịch vụ chi nhánh (Manage Hotel Services)
 Quản lý bảng giá các dịch vụ ăn uống, giặt ủi, spa tính phí tại khách sạn chi nhánh.
 
 ```mermaid
@@ -797,7 +797,7 @@ sequenceDiagram
 
 ---
 
-### UC25 — Sequence Diagram Quản lý nhân viên chi nhánh (Manage Branch Staff)
+### UC25 - Sequence Diagram Quản lý nhân viên chi nhánh (Manage Branch Staff)
 Cấp tài khoản nội bộ và phân quyền cho Lễ tân, Buồng phòng tại chi nhánh.
 
 ```mermaid
@@ -822,7 +822,7 @@ sequenceDiagram
 
 ---
 
-### UC26 — Sequence Diagram Xem báo cáo thống kê chi nhánh (Branch Reports & Analytics)
+### UC26 - Sequence Diagram Xem báo cáo thống kê chi nhánh (Branch Reports & Analytics)
 Xem thống kê doanh thu, tỷ lệ lấp đầy phòng dạng biểu đồ Chart.js theo tháng.
 
 ```mermaid
@@ -849,7 +849,7 @@ sequenceDiagram
 
 ## Nhóm 6: Quản Trị Hệ Thống Toàn Chuỗi (Admin)
 
-### UC27 — Sequence Diagram Quản lý chuỗi chi nhánh khách sạn (Manage Chain Branches)
+### UC27 - Sequence Diagram Quản lý chuỗi chi nhánh khách sạn (Manage Chain Branches)
 Admin thêm mới hoặc chỉnh sửa thông tin chi nhánh khách sạn trên toàn quốc.
 
 ```mermaid
@@ -873,7 +873,7 @@ sequenceDiagram
 
 ---
 
-### UC28 — Sequence Diagram Quản lý toàn bộ tài khoản và phân quyền (Account & RBAC Management)
+### UC28 - Sequence Diagram Quản lý toàn bộ tài khoản và phân quyền (Account & RBAC Management)
 Admin quản lý danh sách tài khoản người dùng, phân vai trò quản lý chi nhánh và khóa tài khoản vi phạm.
 
 ```mermaid
@@ -897,7 +897,7 @@ sequenceDiagram
 
 ---
 
-### UC29 — Sequence Diagram Xem báo cáo doanh thu toàn chuỗi (Chain Revenue & Performance Reports)
+### UC29 - Sequence Diagram Xem báo cáo doanh thu toàn chuỗi (Chain Revenue & Performance Reports)
 Admin xem KPI tổng thể toàn chuỗi và biểu đồ so sánh hiệu quả kinh doanh giữa các khách sạn chi nhánh.
 
 ```mermaid
@@ -923,7 +923,7 @@ sequenceDiagram
 
 ## Nhóm 7: Dịch Vụ Kỹ Thuật Bổ Trợ (Included Technical Services)
 
-### UC30 — Sequence Diagram Tải lên hình ảnh lên Cloud Storage (Upload Image to Cloudinary)
+### UC30 - Sequence Diagram Tải lên hình ảnh lên Cloud Storage (Upload Image to Cloudinary)
 Tải ảnh phòng, ảnh chi nhánh hoặc ảnh nhận xét lên dịch vụ đám mây Cloudinary CDN và nhận về URL an toàn.
 
 ```mermaid
@@ -948,7 +948,7 @@ sequenceDiagram
 
 ---
 
-### UC31 — Sequence Diagram Gửi email thông báo tự động (Send Notification Email)
+### UC31 - Sequence Diagram Gửi email thông báo tự động (Send Notification Email)
 Hệ thống tự động kích hoạt gửi email xác nhận đặt phòng, mã OTP hoặc thông báo hủy phòng.
 
 ```mermaid

@@ -1,4 +1,4 @@
-# UI Specification — Website Quản Lý Chuỗi Khách Sạn UTEHotel (Spring Boot + Thymeleaf + Bootstrap 5)
+# UI Specification - Website Quản Lý Chuỗi Khách Sạn UTEHotel (Spring Boot + Thymeleaf + Bootstrap 5)
 
 Tài liệu đặc tả giao diện người dùng cho hệ thống quản lý chuỗi khách sạn **UTEHotel**. Các mã màn hình được đặt theo **nhóm chức năng** bằng các **tiền tố viết tắt tiếng Anh (English Abbreviations)** kết hợp số thứ tự, phục vụ truy vết chính xác đến `requirements.md`, `USE_CASES.md`, `UC_SPECIFICATIONS.md` và `ENTITY.md`.
 
@@ -32,7 +32,7 @@ Các màn hình được phân loại theo **5 dạng màn hình chuẩn kỹ ng
 
 ---
 
-### 2.1 Nhóm Xác thực & Tài khoản (Prefix `AUTH` — Authentication & Account)
+### 2.1 Nhóm Xác thực & Tài khoản (Prefix `AUTH` - Authentication & Account)
 
 | Mã màn hình | Tên màn hình | Loại màn hình | Actor sử dụng | Mô tả chức năng ngắn gọn | Nguồn truy vết |
 |---|---|---|---|---|---|
@@ -43,7 +43,7 @@ Các màn hình được phân loại theo **5 dạng màn hình chuẩn kỹ ng
 
 ---
 
-### 2.2 Nhóm Khám phá & Tra cứu công khai (Prefix `PUB` — Public Browsing & Search)
+### 2.2 Nhóm Khám phá & Tra cứu công khai (Prefix `PUB` - Public Browsing & Search)
 
 | Mã màn hình | Tên màn hình | Loại màn hình | Actor sử dụng | Mô tả chức năng ngắn gọn | Nguồn truy vết |
 |---|---|---|---|---|---|
@@ -56,7 +56,7 @@ Các màn hình được phân loại theo **5 dạng màn hình chuẩn kỹ ng
 
 ---
 
-### 2.3 Nhóm Đặt phòng & Thanh toán (Prefix `BK` — Booking & Payment Flow)
+### 2.3 Nhóm Đặt phòng & Thanh toán (Prefix `BK` - Booking & Payment Flow)
 
 | Mã màn hình | Tên màn hình | Loại màn hình | Actor sử dụng | Mô tả chức năng ngắn gọn | Nguồn truy vết |
 |---|---|---|---|---|---|
@@ -67,7 +67,7 @@ Các màn hình được phân loại theo **5 dạng màn hình chuẩn kỹ ng
 
 ---
 
-### 2.4 Nhóm Cổng Khách hàng (Prefix `CUST` — Customer Portal)
+### 2.4 Nhóm Cổng Khách hàng (Prefix `CUST` - Customer Portal)
 
 | Mã màn hình | Tên màn hình | Loại màn hình | Actor sử dụng | Mô tả chức năng ngắn gọn | Nguồn truy vết |
 |---|---|---|---|---|---|
@@ -78,7 +78,7 @@ Các màn hình được phân loại theo **5 dạng màn hình chuẩn kỹ ng
 
 ---
 
-### 2.5 Nhóm Vận hành Lễ tân & Buồng phòng (Prefix `FO` — Front Office Operations)
+### 2.5 Nhóm Vận hành Lễ tân & Buồng phòng (Prefix `FO` - Front Office Operations)
 
 | Mã màn hình | Tên màn hình | Loại màn hình | Actor sử dụng | Mô tả chức năng ngắn gọn | Nguồn truy vết |
 |---|---|---|---|---|---|
@@ -91,7 +91,7 @@ Các màn hình được phân loại theo **5 dạng màn hình chuẩn kỹ ng
 
 ---
 
-### 2.6 Nhóm Quản lý Chi nhánh (Prefix `MGR` — Branch Management)
+### 2.6 Nhóm Quản lý Chi nhánh (Prefix `MGR` - Branch Management)
 
 | Mã màn hình | Tên màn hình | Loại màn hình | Actor sử dụng | Mô tả chức năng ngắn gọn | Nguồn truy vết |
 |---|---|---|---|---|---|
@@ -104,7 +104,7 @@ Các màn hình được phân loại theo **5 dạng màn hình chuẩn kỹ ng
 
 ---
 
-### 2.7 Nhóm Quản trị Toàn chuỗi (Prefix `ADM` — Chain Administration)
+### 2.7 Nhóm Quản trị Toàn chuỗi (Prefix `ADM` - Chain Administration)
 
 | Mã màn hình | Tên màn hình | Loại màn hình | Actor sử dụng | Mô tả chức năng ngắn gọn | Nguồn truy vết |
 |---|---|---|---|---|---|
@@ -117,7 +117,7 @@ Các màn hình được phân loại theo **5 dạng màn hình chuẩn kỹ ng
 
 ---
 
-### 2.8 Nhóm Hệ thống & Điều hướng (Prefix `SYS` — System & Navigation)
+### 2.8 Nhóm Hệ thống & Điều hướng (Prefix `SYS` - System & Navigation)
 
 | Mã màn hình | Tên màn hình | Loại màn hình | Actor sử dụng | Mô tả chức năng ngắn gọn | Nguồn truy vết |
 |---|---|---|---|---|---|
@@ -126,7 +126,7 @@ Các màn hình được phân loại theo **5 dạng màn hình chuẩn kỹ ng
 
 ---
 
-## 3. Sơ đồ Luồng Màn hình (Screen Flow Diagram) — Mermaid
+## 3. Sơ đồ Luồng Màn hình (Screen Flow Diagram) - Mermaid
 
 ```mermaid
 flowchart TD
@@ -266,20 +266,20 @@ flowchart TD
 
 Dựa trên bảng đánh giá Heuristic, nhóm phát triển ưu tiên triển khai các giải pháp thiết kế giao diện theo 4 mức độ cấp thiết:
 
-1. **Ưu tiên 1 — Cấp thiết ngăn chặn sự cố (Severity 4 - Critical):**
+1. **Ưu tiên 1 - Cấp thiết ngăn chặn sự cố (Severity 4 - Critical):**
    - **#5 Error Prevention:** Chặn hoàn toàn lỗi chọn ngày sai trên bộ lịch; khóa tạm phòng 15 phút khi bước vào thanh toán cọc `BK02` để chống xung đột đặt trùng phòng (Overbooking).
    - **#1 Visibility of System Status:** Xây dựng cơ chế cập nhật Realtime qua WebSocket STOMP trên Sơ đồ phòng `FO01` và bộ đếm ngược thời gian thanh toán `BK02`.
 
-2. **Ưu tiên 2 — Tối ưu hóa vận hành & trải nghiệm giao dịch (Severity 3 - Major):**
+2. **Ưu tiên 2 - Tối ưu hóa vận hành & trải nghiệm giao dịch (Severity 3 - Major):**
    - **#4 Consistency and Standards:** Chuẩn hóa toàn bộ bảng màu trạng thái phòng trên giao diện lễ tân `FO01` đồng bộ với CSS Design Tokens Bootstrap 5.
    - **#2 Match Real World:** Hoàn thiện bố cục sơ đồ phòng theo Ma trận Tầng trực quan thay vì danh sách bảng phẳng.
    - **#7 Efficiency of Use:** Thao tác click nhanh đổi trạng thái phòng và gán dịch vụ phát sinh trên màn hình lễ tân `FO01` / `FO04`.
    - **#9 Error Recovery:** Xây dựng trang báo lỗi thân thiện `SYS01` và các hộp thông báo lỗi chi tiết, giữ nguyên dữ liệu đã nhập.
 
-3. **Ưu tiên 3 — Nâng cao độ tiện dụng & Giữ chân khách hàng (Severity 2 - Minor):**
+3. **Ưu tiên 3 - Nâng cao độ tiện dụng & Giữ chân khách hàng (Severity 2 - Minor):**
    - **#6 Recognition Over Recall:** Tự động điền dữ liệu người đặt từ tài khoản khách hàng; hỗ trợ lưu danh sách phòng yêu thích `CUST03`.
    - **#8 Aesthetic Design:** Thiết kế responsive chuẩn Bootstrap 5 cho màn hình đặt phòng `BK01` và tối ưu tải ảnh qua CDN Cloudinary.
    - **#3 User Control:** Cung cấp Breadcrumbs điều hướng và hộp thoại xác nhận hủy phòng rõ ràng trên `CUST02`.
 
-4. **Ưu tiên 4 — Hoàn thiện tài liệu & Hỗ trợ người dùng (Severity 1 - Low):**
+4. **Ưu tiên 4 - Hoàn thiện tài liệu & Hỗ trợ người dùng (Severity 1 - Low):**
    - **#10 Help and Documentation:** Bổ sung Tooltip giải thích chính sách hủy cọc và tiêu chuẩn xếp hạng thành viên VIP.
