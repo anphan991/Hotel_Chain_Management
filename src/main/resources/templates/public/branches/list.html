@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Destinations - UTEHotel Collection</title>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <!-- EDITORIAL BANNER -->
+    <section class="page-banner-editorial text-white py-5">
+        <div class="container py-3">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-2 small">
+                    <li class="breadcrumb-item"><a th:href="@{/}" class="text-white-50 text-decoration-none">Home</a></li>
+                    <li class="breadcrumb-item active text-white" aria-current="page">Destinations</li>
+                </ol>
+            </nav>
+            <div class="ute-kicker-light mb-2">Vietnam Portfolio Directory</div>
+            <h1 class="font-serif fw-normal mb-2">Các Điểm Đến Của UTEHotel Collection</h1>
+            <p class="text-white-50 mb-0" style="max-width: 660px;">
+                Chọn điểm dừng chân theo thành phố hoặc dòng không gian kiến trúc cho kỳ nghỉ dưỡng cùng lịch trình công tác của bạn.
+            </p>
+        </div>
+    </section>
+
+    <section class="py-5">
+        <div class="container">
+            <!-- BỘ LỌC THÀNH PHỐ VÀ BRAND COLLECTIONS -->
+            <div class="bg-white border p-3 p-lg-4 mb-5" style="border-color: var(--ute-border) !important;">
+                <div class="row g-3 align-items-center">
+                    <div class="col-lg-6">
+                        <div class="ute-kicker-sage mb-2">Filter by City</div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a th:href="@{/branches(collection=${selectedCollection})}"
+                               class="btn btn-sm"
+                               th:classappend="${selectedCity == null or selectedCity == '' ? 'btn-ute-primary' : 'btn-ute-outline'}">
+                                All Cities
+                            </a>
+                            <a th:each="c : ${availableCities}"
+                               th:href="@{/branches(city=${c}, collection=${selectedCollection})}"
+                               class="btn btn-sm"
+                               th:classappend="${selectedCity != null and selectedCity.equalsIgnoreCase(c) ? 'btn-ute-primary' : 'btn-ute-outline'}"
+                               th:text="${c}">
+                                Hà Nội
+                            </a>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="ute-kicker-sage mb-2">Filter by Collection</div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a th:href="@{/branches(city=${selectedCity})}"
+                               class="btn btn-sm"
+                               th:classappend="${selectedCollection == null or selectedCollection == '' ? 'btn-ute-forest' : 'btn-ute-outline'}">
+                                All Collections
+                            </a>
+                            <a th:href="@{/branches(city=${selectedCity}, collection='sanctuary')}"
+                               class="btn btn-sm"
+                               th:classappend="${selectedCollection == 'sanctuary' ? 'btn-ute-forest' : 'btn-ute-outline'}">
+                                Sanctuary Resorts
+                            </a>
+                            <a th:href="@{/branches(city=${selectedCity}, collection='heritage')}"
+                               class="btn btn-sm"
+                               th:classappend="${selectedCollection == 'heritage' ? 'btn-ute-forest' : 'btn-ute-outline'}">
+                                Heritage Collection
+                            </a>
+                            <a th:href="@{/branches(city=${selectedCity}, collection='residence')}"
+                               class="btn btn-sm"
+                               th:classappend="${selectedCollection == 'residence' ? 'btn-ute-forest' : 'btn-ute-outline'}">
+                                City Residences
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KHI KHÔNG TÌM THẤY CHI NHÁNH -->
+            <div th:if="${#lists.isEmpty(branches)}" class="bg-white border p-5 text-center" style="border-color: var(--ute-border) !important;">
+                <h5 class="font-serif mb-2">Không tìm thấy chi nhánh phù hợp bộ lọc</h5>
+                <p class="text-muted small mb-4">Vui lòng đặt lại bộ lọc để xem toàn bộ điểm đến thuộc UTEHotel Collection.</p>
+                <a th:href="@{/branches}" class="btn btn-ute-primary btn-sm">Reset Filters</a>
+            </div>
+
+            <!-- DANH SÁCH CHI NHÁNH -->
+            <div class="row g-4">
+                <div class="col-lg-4 col-md-6" th:each="branch : ${branches}">
+                    <div class="ute-card h-100 d-flex flex-column overflow-hidden">
+                        <div class="ute-img-zoom-wrap">
+                            <img th:src="${branch.imageUrl}"
+                                 class="w-100" style="height: 250px; object-fit: cover;"
+                                 th:alt="${branch.branchName}">
+                            <span class="ute-collection-pill position-absolute top-0 start-0 m-3"
+                                  th:text="${branch.collectionName}">Heritage Collection</span>
+                            <span class="ute-collection-pill position-absolute bottom-0 end-0 m-3">
+                                <i class="bi bi-geo-alt me-1"></i><span th:text="${branch.city}">Hà Nội</span>
+                            </span>
+                        </div>
+                        <div class="p-4 d-flex flex-column flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-center small text-muted mb-1">
+                                <span th:text="${branch.branchCode}">CN-HANOI</span>
+                                <span><i class="bi bi-star-fill text-warning me-1"></i><span th:text="${branch.starRating}">5</span> Stars</span>
+                            </div>
+                            <h4 class="font-serif fw-normal mb-2" th:text="${branch.branchName}">UTEHotel Heritage Hà Nội</h4>
+                            <p class="text-secondary small mb-1">
+                                <i class="bi bi-pin-map me-1"></i><span th:text="${branch.address}">Địa chỉ</span>
+                            </p>
+                            <p class="text-secondary small mb-3">
+                                <i class="bi bi-telephone me-1"></i>Hotline: <strong th:text="${branch.phone}">024-38221133</strong>
+                            </p>
+                            <p class="text-muted small flex-grow-1 mb-3" style="line-height: 1.65;" th:text="${branch.description}">Mô tả chi nhánh...</p>
+
+                            <div class="p-3 mb-3 d-flex justify-content-between align-items-center small" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
+                                <span>
+                                    <strong th:text="${branch.roomTypeCount}">3</strong> room types ·
+                                    <span th:text="${branch.totalPhysicalRooms}">5</span> rooms
+                                </span>
+                                <span th:if="${branch.startingPrice != null and branch.startingPrice > 0}">
+                                    From <strong th:text="${#numbers.formatDecimal(branch.startingPrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">800,000 đ</strong>
+                                </span>
+                            </div>
+
+                            <div class="d-flex gap-2 mt-auto">
+                                <a th:href="@{/branches/{id}(id=${branch.id})}" class="btn btn-ute-outline btn-sm flex-grow-1 text-center">
+                                    Overview
+                                </a>
+                                <a th:href="@{/rooms(branchId=${branch.id})}" class="btn btn-ute-primary btn-sm flex-grow-1 text-center">
+                                    Check Rooms
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</div>
+</body>
+</html>

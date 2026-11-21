@@ -2,48 +2,79 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head></head>
 <body>
-<footer th:fragment="footer" class="bg-dark text-light pt-5 pb-3 mt-5">
+<footer th:fragment="footer" class="ute-footer pt-5 pb-4 mt-5">
     <div class="container">
-        <div class="row g-4">
+        <!-- PUB06: Newsletter -->
+        <div id="newsletter" class="p-4 p-lg-5 mb-5 border border-secondary border-opacity-25" style="background-color: #191D1A;">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-6">
+                    <div class="ute-kicker-light mb-2">UTEHotel Newsletter</div>
+                    <h4 class="font-serif text-white mb-2">Nhận đặc quyền lưu trú cùng Season Offers</h4>
+                    <p class="small mb-0 text-white-50">
+                        Cập nhật lịch trình Wellness Retreats, ưu đãi đặt phòng sớm cùng Member Rate lên đến 15%.
+                    </p>
+                </div>
+                <div class="col-lg-6">
+                    <form id="newsletterForm" class="row g-2">
+                        <div class="col-sm-8">
+                            <input type="email" id="newsletterEmail" name="email" required
+                                   class="form-control bg-transparent text-white border-secondary py-2"
+                                   placeholder="Email của bạn">
+                        </div>
+                        <div class="col-sm-4">
+                            <button type="submit" class="btn btn-ute-bronze w-100 py-2">
+                                Subscribe
+                            </button>
+                        </div>
+                    </form>
+                    <div id="newsletterFeedback" class="small mt-2 d-none"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 pb-4">
             <div class="col-lg-4 col-md-6">
-                <h5 class="text-warning fw-bold mb-3"><i class="bi bi-buildings me-2"></i>GRAND LUXURY HOTELS</h5>
-                <p class="text-secondary small">
-                    Hệ thống chuỗi khách sạn nghỉ dưỡng cao cấp đạt chuẩn 5 sao quốc tế, mang đến trải nghiệm lưu trú đẳng cấp tại các thành phố trọng điểm Việt Nam.
+                <div class="font-serif text-white fs-4 mb-2" style="letter-spacing: 0.12em;">UTEHOTEL</div>
+                <p class="small text-white-50 mb-3" style="line-height: 1.75;">
+                    Chuỗi Sanctuary Resorts, Heritage Boutique Hotels cùng City Residences chú trọng trải nghiệm Wellness, kiến trúc bản địa và phát triển bền vững tại Việt Nam.
                 </p>
-                <div class="d-flex gap-3 text-secondary fs-5">
-                    <a href="#" class="text-light"><i class="bi bi-facebook"></i></a>
-                    <a href="#" class="text-light"><i class="bi bi-instagram"></i></a>
-                    <a href="#" class="text-light"><i class="bi bi-youtube"></i></a>
+                <div class="d-flex gap-3 fs-5">
+                    <a href="#" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
+                    <a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
+                    <a href="#" aria-label="YouTube"><i class="bi bi-youtube"></i></a>
                 </div>
             </div>
             <div class="col-lg-2 col-md-6">
-                <h6 class="text-uppercase fw-bold mb-3 text-white">Chi Nhánh</h6>
-                <ul class="list-unstyled text-secondary small">
-                    <li class="mb-2"><i class="bi bi-geo-alt-fill me-1 text-warning"></i>Hà Nội (Hoàn Kiếm)</li>
-                    <li class="mb-2"><i class="bi bi-geo-alt-fill me-1 text-warning"></i>Đà Nẵng (Mỹ Khê)</li>
-                    <li class="mb-2"><i class="bi bi-geo-alt-fill me-1 text-warning"></i>TP. Hồ Chí Minh (Quận 1)</li>
+                <div class="ute-kicker-light mb-3">Destinations</div>
+                <ul class="list-unstyled small">
+                    <li class="mb-2"><a th:href="@{/branches(city='Hà Nội')}">Hà Nội · Heritage</a></li>
+                    <li class="mb-2"><a th:href="@{/branches(city='Đà Nẵng')}">Đà Nẵng · Sanctuary</a></li>
+                    <li class="mb-2"><a th:href="@{/branches(city='TP. Hồ Chí Minh')}">Sài Gòn · Riverside</a></li>
+                    <li class="mb-2"><a th:href="@{/rooms}">Availability Search</a></li>
                 </ul>
             </div>
             <div class="col-lg-3 col-md-6">
-                <h6 class="text-uppercase fw-bold mb-3 text-white">Chính Sách</h6>
-                <ul class="list-unstyled text-secondary small">
-                    <li class="mb-2"><a href="#" class="text-secondary text-decoration-none">Chính sách đặt phòng & hủy cọc</a></li>
-                    <li class="mb-2"><a href="#" class="text-secondary text-decoration-none">Quy định nhận & trả phòng</a></li>
-                    <li class="mb-2"><a href="#" class="text-secondary text-decoration-none">Bảo mật thông tin khách hàng</a></li>
+                <div class="ute-kicker-light mb-3">Stay Standards</div>
+                <ul class="list-unstyled small text-white-50">
+                    <li class="mb-2">Check-in từ 14:00 · Check-out trước 12:00</li>
+                    <li class="mb-2">Free Cancellation hoàn cọc trước 48 giờ</li>
+                    <li class="mb-2">Hội viên VIP: Silver, Gold, Platinum</li>
                 </ul>
             </div>
             <div class="col-lg-3 col-md-6">
-                <h6 class="text-uppercase fw-bold mb-3 text-white">Tổng Đài Hỗ Trợ</h6>
-                <p class="text-secondary small mb-1"><i class="bi bi-telephone-fill me-2 text-warning"></i>Hotline 24/7: <strong>1900 6868</strong></p>
-                <p class="text-secondary small mb-3"><i class="bi bi-envelope-fill me-2 text-warning"></i>Email: contact@grandluxury.vn</p>
-                <span class="badge bg-success-subtle text-success border border-success px-3 py-2">
-                    <i class="bi bi-shield-check me-1"></i>Hệ thống đặt phòng bảo mật
-                </span>
+                <div class="ute-kicker-light mb-3">Concierge 24/7</div>
+                <p class="small mb-1 text-white-50"><i class="bi bi-telephone me-2 text-warning"></i>Hotline: <strong class="text-white">1900 6868</strong></p>
+                <p class="small mb-3 text-white-50"><i class="bi bi-envelope me-2 text-warning"></i>concierge@utehotel.vn</p>
+                <div class="d-inline-block border border-secondary border-opacity-50 px-3 py-2 small text-white-50">
+                    <i class="bi bi-shield-check me-1 text-warning"></i>Best Rate Guarantee
+                </div>
             </div>
         </div>
-        <hr class="border-secondary my-4">
-        <div class="text-center text-secondary small">
-            &copy; 2026 Grand Luxury Hotels Chain. Phát triển bằng Spring Boot + Thymeleaf + Bootstrap 5 + JPA + MySQL.
+
+        <hr class="border-secondary border-opacity-25 my-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center small text-white-50">
+            <span>© 2026 UTEHotel Collection. All Rights Reserved.</span>
+            <span>Spring Boot · Thymeleaf · Bootstrap 5 · JPA · PostgreSQL</span>
         </div>
     </div>
 </footer>

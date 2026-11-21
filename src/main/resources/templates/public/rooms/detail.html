@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${roomType.typeName + ' - ' + roomType.branchName}">Room Details</title>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <!-- BREADCRUMB AND HEADER (PUB03 / UC07) -->
+    <section class="bg-white border-bottom py-4" style="border-color: var(--ute-border) !important;">
+        <div class="container">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-2 small">
+                    <li class="breadcrumb-item"><a th:href="@{/}" class="text-decoration-none text-muted">Home</a></li>
+                    <li class="breadcrumb-item">
+                        <a th:href="@{/branches/{id}(id=${roomType.branchId})}" class="text-decoration-none text-muted"
+                           th:text="${roomType.branchName}">Branch</a>
+                    </li>
+                    <li class="breadcrumb-item">
+                        <a th:href="@{/rooms(branchId=${roomType.branchId}, checkIn=${checkIn}, checkOut=${checkOut})}"
+                           class="text-decoration-none text-muted">Rooms</a>
+                    </li>
+                    <li class="breadcrumb-item active text-dark" aria-current="page" th:text="${roomType.typeName}">Room Details</li>
+                </ol>
+            </nav>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+                <div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <span class="ute-collection-pill" th:text="${roomType.typeCode}">HN-DLX</span>
+                        <span class="ute-collection-pill">
+                            <i class="bi bi-star-fill text-warning me-1"></i><span th:text="${roomType.branchStarRating}">5</span> Stars
+                        </span>
+                        <span class="ute-collection-pill"
+                              th:style="${roomType.availableRoomCount > 0 ? 'background-color: rgba(36, 56, 44, 0.92);' : 'background-color: rgba(153, 27, 27, 0.9);'}"
+                              th:text="${roomType.availableRoomCount > 0 ? (roomType.availableRoomCount + ' Available') : 'Sold Out'}">
+                            2 Available
+                        </span>
+                    </div>
+                    <h1 class="h2 font-serif fw-normal mb-1" th:text="${roomType.typeName}">Deluxe Old Quarter View</h1>
+                    <p class="text-muted small mb-0">
+                        <i class="bi bi-geo-alt me-1" style="color: var(--ute-forest);"></i>
+                        <a th:href="@{/branches/{id}(id=${roomType.branchId})}" class="text-decoration-none fw-semibold text-dark"
+                           th:text="${roomType.branchName}">UTEHotel Heritage Hà Nội</a>
+                        <span> · </span>
+                        <span th:text="${roomType.branchAddress + ', ' + roomType.branchCity}">Address</span>
+                    </p>
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <a href="#reviews" class="btn btn-ute-outline btn-sm">
+                        <i class="bi bi-star-fill text-warning me-1"></i>
+                        <strong th:text="${roomType.averageRating}">5.0</strong>/5
+                        (<span th:text="${roomType.reviewCount}">2</span> reviews)
+                    </a>
+                    <button type="button" id="wishlistBtn" class="btn btn-ute-outline btn-sm"
+                            th:attr="data-room-name=${roomType.typeName}">
+                        <i class="bi bi-heart me-1" id="wishlistIcon"></i>Wishlist
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-4">
+        <div class="container">
+            <div class="row g-4">
+
+                <!-- CỘT TRÁI -->
+                <div class="col-lg-8">
+
+                    <!-- SLIDER GALLERY -->
+                    <div class="ute-card overflow-hidden mb-4">
+                        <div id="roomGalleryCarousel" class="carousel slide" data-bs-ride="carousel">
+                            <div class="carousel-indicators">
+                                <button th:each="img, iter : ${roomType.images}"
+                                        type="button"
+                                        data-bs-target="#roomGalleryCarousel"
+                                        th:attr="data-bs-slide-to=${iter.index}"
+                                        th:classappend="${iter.first ? 'active' : ''}"
+                                        th:aria-label="${'Slide ' + (iter.index + 1)}"></button>
+                            </div>
+                            <div class="carousel-inner">
+                                <div th:each="img, iter : ${roomType.images}"
+                                     class="carousel-item"
+                                     th:classappend="${iter.first ? 'active' : ''}">
+                                    <img th:src="${img.imageUrl}" class="d-block w-100 room-gallery-main" th:alt="${img.caption}">
+                                    <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 px-3 py-1 rounded-1">
+                                        <small th:text="${img.caption}">Living Space</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <button class="carousel-control-prev" type="button" data-bs-target="#roomGalleryCarousel" data-bs-slide="prev">
+                                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                                <span class="visually-hidden">Prev</span>
+                            </button>
+                            <button class="carousel-control-next" type="button" data-bs-target="#roomGalleryCarousel" data-bs-slide="next">
+                                <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                                <span class="visually-hidden">Next</span>
+                            </button>
+                        </div>
+
+                        <div class="p-3 bg-white d-flex gap-2 overflow-auto">
+                            <img th:each="img, iter : ${roomType.images}"
+                                 th:src="${img.imageUrl}"
+                                 th:alt="${img.caption}"
+                                 class="room-thumb"
+                                 style="width: 120px;"
+                                 data-bs-target="#roomGalleryCarousel"
+                                 th:attr="data-bs-slide-to=${iter.index}">
+                        </div>
+                    </div>
+
+                    <!-- ROOM SPECS -->
+                    <div class="bg-white border p-4 mb-4" style="border-color: var(--ute-border) !important;">
+                        <div class="ute-kicker-sage mb-1">Room Specifications</div>
+                        <h4 class="font-serif fw-normal mb-3">Không Gian và Thông Số Hạng Phòng</h4>
+                        <div class="row g-3 mb-4 text-center">
+                            <div class="col-6 col-md-3">
+                                <div class="p-3 h-100" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
+                                    <i class="bi bi-arrows-fullscreen fs-4 d-block mb-1" style="color: var(--ute-forest);"></i>
+                                    <div class="text-muted small">Room Size</div>
+                                    <div class="fw-semibold" th:text="${roomType.areaM2 + ' m²'}">38 m²</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="p-3 h-100" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
+                                    <i class="bi bi-people fs-4 d-block mb-1" style="color: var(--ute-forest);"></i>
+                                    <div class="text-muted small">Max Occupancy</div>
+                                    <div class="fw-semibold" th:text="${roomType.maxCapacity + ' Guests'}">2 Guests</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="p-3 h-100" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
+                                    <i class="bi bi-lamp fs-4 d-block mb-1" style="color: var(--ute-forest);"></i>
+                                    <div class="text-muted small">Bed Config</div>
+                                    <div class="fw-semibold" th:text="${roomType.numBeds + ' Bed'}">1 Bed</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="p-3 h-100" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
+                                    <i class="bi bi-door-open fs-4 d-block mb-1" style="color: var(--ute-forest);"></i>
+                                    <div class="text-muted small">Availability</div>
+                                    <div class="fw-semibold" style="color: var(--ute-forest);" th:text="${roomType.availableRoomCount + '/' + roomType.totalRoomCount + ' Ready'}">2/2 Ready</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <p class="text-secondary mb-0" style="line-height: 1.8;" th:text="${roomType.description}">
+                            Mô tả chi tiết về hạng phòng...
+                        </p>
+                    </div>
+
+                    <!-- AMENITIES -->
+                    <div class="bg-white border p-4 mb-4" style="border-color: var(--ute-border) !important;">
+                        <div class="ute-kicker-sage mb-1">In-Room Highlights</div>
+                        <h4 class="font-serif fw-normal mb-3">Amenities Tiêu Chuẩn</h4>
+                        <div class="row g-3">
+                            <div class="col-md-6" th:each="am : ${roomType.amenities}">
+                                <div class="d-flex align-items-center p-3" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
+                                    <div class="bg-white border rounded-circle d-flex align-items-center justify-content-center me-3 fs-5"
+                                         style="width: 44px; height: 44px; flex-shrink: 0; color: var(--ute-forest);">
+                                        <i th:class="${'bi ' + am.iconClass}"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-semibold text-dark small" th:text="${am.amenityName}">High-speed Wi-Fi</div>
+                                        <div class="text-muted small" th:text="${am.description}">Internet cáp quang</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SEASONAL RATES -->
+                    <div class="bg-white border p-4 mb-4" style="border-color: var(--ute-border) !important;" th:if="${not #lists.isEmpty(roomType.seasonalPrices)}">
+                        <div class="ute-kicker-sage mb-1">Rate Schedule</div>
+                        <h5 class="font-serif fw-normal mb-3">Seasonal Rates (Giá theo mùa vụ)</h5>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0 small">
+                                <thead style="background-color: var(--ute-ivory);">
+                                <tr>
+                                    <th>Season Name</th>
+                                    <th>Start Date</th>
+                                    <th>End Date</th>
+                                    <th class="text-end">Nightly Rate</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="sp : ${roomType.seasonalPrices}">
+                                    <td class="fw-semibold" th:text="${sp.priceName}">Festive Season</td>
+                                    <td th:text="${sp.startDate}">2026-12-20</td>
+                                    <td th:text="${sp.endDate}">2026-12-31</td>
+                                    <td class="text-end fw-bold text-dark"
+                                        th:text="${#numbers.formatDecimal(sp.price, 0, 'COMMA', 0, 'POINT') + ' đ/night'}">1,450,000 đ/night</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- GUEST REVIEWS (PUB05 / UC08) -->
+                    <div id="reviews" class="bg-white border p-4 mb-4" style="border-color: var(--ute-border) !important;">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+                            <div>
+                                <div class="ute-kicker-sage mb-1">Verified Stay Feedback</div>
+                                <h4 class="font-serif fw-normal mb-0">Guest Reviews</h4>
+                            </div>
+                            <span class="ute-collection-pill">
+                                <span th:text="${roomType.reviewCount}">2</span> Verified Reviews
+                            </span>
+                        </div>
+
+                        <div class="row g-4 align-items-center p-3 mb-4" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
+                            <div class="col-md-4 text-center border-end" style="border-color: var(--ute-border) !important;">
+                                <div class="font-serif display-4 text-dark" th:text="${roomType.averageRating}">5.0</div>
+                                <div class="text-warning fs-6 mb-1">
+                                    <i class="bi bi-star-fill" th:each="s : ${#numbers.sequence(1, 5)}"></i>
+                                </div>
+                                <div class="text-muted small">Based on <strong th:text="${roomType.reviewCount}">2</strong> reviews</div>
+                            </div>
+                            <div class="col-md-8">
+                                <div class="d-flex align-items-center mb-2 small" th:each="star : ${#numbers.sequence(5, 1, -1)}">
+                                    <span class="fw-semibold" style="width: 55px;"><span th:text="${star}">5</span> <i class="bi bi-star-fill text-warning"></i></span>
+                                    <div class="progress flex-grow-1 mx-2 rounded-0" style="height: 6px;">
+                                        <div class="progress-bar" role="progressbar"
+                                             th:style="${'background-color: var(--ute-forest); width: ' + roomType.ratingPercentages.get(star) + '%'}"
+                                             th:aria-valuenow="${roomType.ratingPercentages.get(star)}" aria-valuemin="0" aria-valuemax="100"></div>
+                                    </div>
+                                    <span class="text-muted text-end" style="width: 40px;" th:text="${roomType.ratingCounts.get(star)}">1</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2 mb-4">
+                            <a th:href="@{/rooms/{id}#reviews(id=${roomType.id}, checkIn=${checkIn}, checkOut=${checkOut})}"
+                               class="btn btn-sm"
+                               th:classappend="${selectedRating == null and hasImages == null ? 'btn-ute-primary' : 'btn-ute-outline'}">
+                                All Reviews
+                            </a>
+                            <a th:each="star : ${#numbers.sequence(5, 1, -1)}"
+                               th:href="@{/rooms/{id}#reviews(id=${roomType.id}, checkIn=${checkIn}, checkOut=${checkOut}, rating=${star})}"
+                               class="btn btn-sm"
+                               th:classappend="${selectedRating != null and selectedRating == star ? 'btn-ute-forest' : 'btn-ute-outline'}">
+                                <span th:text="${star}">5</span> <i class="bi bi-star-fill text-warning"></i>
+                            </a>
+                            <a th:href="@{/rooms/{id}#reviews(id=${roomType.id}, checkIn=${checkIn}, checkOut=${checkOut}, hasImages=true)}"
+                               class="btn btn-sm"
+                               th:classappend="${hasImages != null and hasImages ? 'btn-ute-forest' : 'btn-ute-outline'}">
+                                <i class="bi bi-camera me-1"></i>With Photos
+                            </a>
+                        </div>
+
+                        <div th:if="${#lists.isEmpty(reviews)}" class="text-center py-4 text-muted">
+                            <i class="bi bi-chat-dots fs-2 d-block mb-2"></i>
+                            <p class="mb-0 small">Chưa có đánh giá nào cho loại phòng này theo bộ lọc đã chọn.</p>
+                        </div>
+
+                        <div class="border-bottom pb-3 mb-3" style="border-color: var(--ute-border) !important;" th:each="rev : ${reviews}">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div class="d-flex align-items-center">
+                                    <div class="avatar-circle me-3" th:text="${rev.customerInitials}">HK</div>
+                                    <div>
+                                        <div class="fw-semibold text-dark">
+                                            <span th:text="${rev.customerName}">Hoàng Văn Khách</span>
+                                            <span class="ute-member-badge ms-2" th:text="${rev.customerVipLabel}">Gold Member</span>
+                                        </div>
+                                        <div class="text-muted small" th:if="${rev.createdAt != null}"
+                                             th:text="${#temporals.format(rev.createdAt, 'dd/MM/yyyy HH:mm')}">15/11/2026</div>
+                                    </div>
+                                </div>
+                                <div class="text-warning small">
+                                    <i class="bi bi-star-fill" th:each="i : ${#numbers.sequence(1, rev.ratingStars)}"></i>
+                                </div>
+                            </div>
+                            <p class="text-secondary small mb-2" style="line-height: 1.65;" th:text="${rev.commentText}">Nội dung nhận xét...</p>
+                            <div class="d-flex flex-wrap gap-2" th:if="${not #lists.isEmpty(rev.imageUrls)}">
+                                <img th:each="imgUrl : ${rev.imageUrls}"
+                                     th:src="${imgUrl}"
+                                     class="border"
+                                     style="width: 110px; height: 80px; object-fit: cover;"
+                                     alt="Guest stay photo">
+                            </div>
+                        </div>
+
+                        <nav th:if="${reviewsPage.totalPages > 1}" aria-label="Reviews pagination">
+                            <ul class="pagination pagination-sm justify-content-center mb-0">
+                                <li class="page-item"
+                                    th:each="rp : ${#numbers.sequence(0, reviewsPage.totalPages - 1)}"
+                                    th:classappend="${rp == reviewsPage.number ? 'active' : ''}">
+                                    <a class="page-link"
+                                       th:href="@{/rooms/{id}#reviews(id=${roomType.id}, checkIn=${checkIn}, checkOut=${checkOut}, rating=${selectedRating}, hasImages=${hasImages}, reviewPage=${rp})}"
+                                       th:text="${rp + 1}">1</a>
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
+
+                </div>
+
+                <!-- CỘT PHẢI: RESERVATION SUMMARY (Task B1.3 Step 4) -->
+                <div class="col-lg-4">
+                    <div class="bg-white border shadow-sm p-4 sticky-booking-sidebar"
+                         style="border-color: var(--ute-border) !important;"
+                         id="bookingSummaryCard"
+                         th:attr="data-nightly-price=${roomType.effectivePrice}">
+
+                        <div class="ute-kicker-sage mb-1">Reservation Summary</div>
+                        <div class="d-flex justify-content-between align-items-baseline pb-3 mb-3 border-bottom" style="border-color: var(--ute-border) !important;">
+                            <div>
+                                <div th:if="${roomType.hasSeasonalPrice}" class="text-muted text-decoration-line-through small"
+                                     th:text="${#numbers.formatDecimal(roomType.basePrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">1,400,000 đ</div>
+                                <span class="fs-3 fw-bold text-dark"
+                                      th:text="${#numbers.formatDecimal(roomType.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                                    1,400,000 đ
+                                </span>
+                                <span class="text-muted small">/ night</span>
+                            </div>
+                            <span th:if="${roomType.hasSeasonalPrice}" class="ute-member-badge"
+                                  th:text="${roomType.seasonalPriceName}">Seasonal Rate</span>
+                        </div>
+
+                        <div th:if="${dateError != null}" class="alert alert-danger py-2 small rounded-1">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i><span th:text="${dateError}">Lỗi ngày</span>
+                        </div>
+
+                        <form th:action="@{/rooms/{id}(id=${roomType.id})}" method="get" id="stickyBookingForm">
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold text-muted mb-1">Check-in</label>
+                                    <input type="date" name="checkIn" id="detailCheckIn" class="form-control"
+                                           th:min="${minDate}" th:value="${checkIn}" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold text-muted mb-1">Check-out</label>
+                                    <input type="date" name="checkOut" id="detailCheckOut" class="form-control"
+                                           th:min="${checkOut}" th:value="${checkOut}" required>
+                                </div>
+                            </div>
+
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold text-muted mb-1">Rooms</label>
+                                    <select name="quantity" id="detailQuantity" class="form-select">
+                                        <option th:each="q : ${#numbers.sequence(1, roomType.availableRoomCount > 0 ? roomType.availableRoomCount : 1)}"
+                                                th:value="${q}"
+                                                th:selected="${quantity == q}"
+                                                th:text="${q + ' Room'}">1 Room</option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold text-muted mb-1">Guests</label>
+                                    <select name="numGuests" id="detailNumGuests" class="form-select">
+                                        <option th:each="g : ${#numbers.sequence(1, roomType.maxCapacity)}"
+                                                th:value="${g}"
+                                                th:selected="${numGuests == g}"
+                                                th:text="${g + ' Guests'}">2 Guests</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Bảng tính tiền tạm tính Realtime -->
+                            <div class="p-3 mb-3 small" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-secondary">
+                                        <span th:text="${#numbers.formatDecimal(roomType.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">1,400,000 đ</span>
+                                        × <strong id="calcNightsText" th:text="${roomType.totalNights}">2</strong> nights
+                                        × <strong id="calcQtyText" th:text="${quantity}">1</strong> room
+                                    </span>
+                                    <strong id="calcTotalText"
+                                            th:text="${#numbers.formatDecimal(roomType.estimatedTotalPrice * quantity, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                                        2,800,000 đ
+                                    </strong>
+                                </div>
+                                <div class="d-flex justify-content-between text-muted mb-2">
+                                    <span>VAT / Service Charge</span>
+                                    <span style="color: var(--ute-forest);">Included</span>
+                                </div>
+                                <hr class="my-2">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fw-semibold text-dark">Estimated Total</span>
+                                    <span class="fs-5 fw-bold text-dark" id="calcGrandTotalText"
+                                          th:text="${#numbers.formatDecimal(roomType.estimatedTotalPrice * quantity, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                                        2,800,000 đ
+                                    </span>
+                                </div>
+                                <div class="d-flex justify-content-between text-muted mt-1">
+                                    <span>Required Deposit (30%)</span>
+                                    <strong style="color: var(--ute-bronze-dark);" id="calcDepositText"
+                                            th:text="${#numbers.formatDecimal(roomType.requiredDeposit * quantity, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                                        840,000 đ
+                                    </strong>
+                                </div>
+                            </div>
+
+                            <div class="d-grid gap-2">
+                                <a th:if="${roomType.availableRoomCount > 0}"
+                                   id="proceedBookingBtn"
+                                   th:href="@{/booking/checkout(branchId=${roomType.branchId}, roomTypeId=${roomType.id}, checkIn=${checkIn}, checkOut=${checkOut}, quantity=${quantity}, numGuests=${numGuests})}"
+                                   class="btn btn-ute-forest w-100 py-3">
+                                    Reserve Now
+                                </a>
+                                <button th:if="${roomType.availableRoomCount <= 0}"
+                                        type="button" class="btn btn-secondary w-100 py-3 rounded-0" disabled>
+                                    Sold Out for Selected Dates
+                                </button>
+                                <button type="submit" class="btn btn-ute-outline btn-sm w-100">
+                                    Update Stay Dates
+                                </button>
+                            </div>
+                        </form>
+
+                        <div class="mt-3 pt-3 border-top small text-muted" style="border-color: var(--ute-border) !important;">
+                            <div class="mb-1"><i class="bi bi-shield-check me-2" style="color: var(--ute-forest);"></i>Instant Hold Confirmation (15 mins)</div>
+                            <div class="mb-1"><i class="bi bi-clock-history me-2" style="color: var(--ute-forest);"></i>Free Cancellation before 48h</div>
+                            <div><i class="bi bi-telephone me-2" style="color: var(--ute-forest);"></i>Branch Concierge: <strong th:text="${roomType.branchPhone}">024-38221133</strong></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- OTHER ACCOMMODATIONS -->
+            <div class="mt-5" th:if="${not #lists.isEmpty(roomType.relatedRoomTypes)}">
+                <div class="ute-kicker-sage mb-1">More Accommodations</div>
+                <h4 class="font-serif fw-normal mb-3">Các Hạng Phòng Khác Tại <span th:text="${roomType.branchName}">Branch</span></h4>
+                <div class="row g-4">
+                    <div class="col-md-4" th:each="rel : ${roomType.relatedRoomTypes}">
+                        <div class="ute-card h-100 overflow-hidden d-flex flex-column">
+                            <div class="ute-img-zoom-wrap">
+                                <img th:src="${rel.primaryImageUrl}" class="w-100" style="height: 200px; object-fit: cover;" th:alt="${rel.typeName}">
+                            </div>
+                            <div class="p-3 d-flex flex-column flex-grow-1">
+                                <h6 class="font-serif fw-normal fs-5 mb-1" th:text="${rel.typeName}">Standard Heritage Room</h6>
+                                <div class="text-muted small mb-3">
+                                    <span th:text="${rel.areaM2 + ' m²'}">28 m²</span> ·
+                                    <span th:text="${rel.maxCapacity + ' Guests'}">2 Guests</span> ·
+                                    <span style="color: var(--ute-forest);" th:text="${rel.availableRoomCount + ' Available'}">2 Available</span>
+                                </div>
+                                <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top" style="border-color: var(--ute-border) !important;">
+                                    <strong class="text-dark" th:text="${#numbers.formatDecimal(rel.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ/night'}">800,000 đ/night</strong>
+                                    <a th:href="@{/rooms/{id}(id=${rel.id}, checkIn=${checkIn}, checkOut=${checkOut})}"
+                                       class="btn btn-ute-outline btn-sm">Details</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+</div>
+
+<th:block layout:fragment="custom-js">
+<script th:inline="javascript">
+    document.addEventListener('DOMContentLoaded', function () {
+        const card = document.getElementById('bookingSummaryCard');
+        const checkInEl = document.getElementById('detailCheckIn');
+        const checkOutEl = document.getElementById('detailCheckOut');
+        const qtyEl = document.getElementById('detailQuantity');
+        const guestsEl = document.getElementById('detailNumGuests');
+        const proceedBtn = document.getElementById('proceedBookingBtn');
+
+        if (card && checkInEl && checkOutEl && qtyEl) {
+            const nightlyPrice = parseFloat(card.getAttribute('data-nightly-price')) || 0;
+            const branchId = /*[[${roomType.branchId}]]*/ 1;
+            const roomTypeId = /*[[${roomType.id}]]*/ 1;
+
+            function formatVnd(amount) {
+                return Math.round(amount).toLocaleString('en-US') + ' đ';
+            }
+
+            function recalculateSummary() {
+                const inDate = new Date(checkInEl.value);
+                const outDate = new Date(checkOutEl.value);
+                let nights = Math.round((outDate - inDate) / (1000 * 60 * 60 * 24));
+                if (isNaN(nights) || nights < 1) {
+                    nights = 1;
+                }
+                const qty = parseInt(qtyEl.value, 10) || 1;
+                const guests = guestsEl ? (parseInt(guestsEl.value, 10) || 2) : 2;
+                const total = nightlyPrice * nights * qty;
+                const deposit = total * 0.30;
+
+                document.getElementById('calcNightsText').textContent = nights;
+                document.getElementById('calcQtyText').textContent = qty;
+                document.getElementById('calcTotalText').textContent = formatVnd(total);
+                document.getElementById('calcGrandTotalText').textContent = formatVnd(total);
+                document.getElementById('calcDepositText').textContent = formatVnd(deposit);
+
+                if (proceedBtn) {
+                    proceedBtn.href = '/booking/checkout?branchId=' + branchId
+                        + '&roomTypeId=' + roomTypeId
+                        + '&checkIn=' + encodeURIComponent(checkInEl.value)
+                        + '&checkOut=' + encodeURIComponent(checkOutEl.value)
+                        + '&quantity=' + qty
+                        + '&numGuests=' + guests;
+                }
+            }
+
+            checkInEl.addEventListener('change', recalculateSummary);
+            checkOutEl.addEventListener('change', recalculateSummary);
+            qtyEl.addEventListener('change', recalculateSummary);
+            if (guestsEl) {
+                guestsEl.addEventListener('change', recalculateSummary);
+            }
+        }
+
+        const wishlistBtn = document.getElementById('wishlistBtn');
+        const wishlistIcon = document.getElementById('wishlistIcon');
+        if (wishlistBtn && wishlistIcon) {
+            wishlistBtn.addEventListener('click', function () {
+                const active = wishlistIcon.classList.contains('bi-heart-fill');
+                if (active) {
+                    wishlistIcon.classList.remove('bi-heart-fill', 'text-danger');
+                    wishlistIcon.classList.add('bi-heart');
+                } else {
+                    wishlistIcon.classList.remove('bi-heart');
+                    wishlistIcon.classList.add('bi-heart-fill', 'text-danger');
+                }
+            });
+        }
+    });
+</script>
+</th:block>
+</body>
+</html>
