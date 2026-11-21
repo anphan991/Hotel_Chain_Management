@@ -9,6 +9,8 @@ import com.hotel.chain.exception.DuplicateResourceException;
 import com.hotel.chain.security.CustomUserDetails;
 import com.hotel.chain.security.jwt.JwtTokenProvider;
 import com.hotel.chain.service.AuthService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -31,6 +33,7 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/auth")
+@Tag(name = "1. Authentication API", description = "Đăng ký, đăng nhập JWT, đăng xuất và thông tin phiên người dùng")
 public class AuthApiController {
 
     private final AuthenticationManager authenticationManager;

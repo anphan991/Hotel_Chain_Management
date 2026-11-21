@@ -26,6 +26,9 @@ public class BranchDetailDTO {
     private String description;
     private Integer totalPhysicalRooms;
     private BigDecimal startingPrice;
+    private Double latitude;
+    private Double longitude;
+    private String coordinatesLabel;
 
     @Builder.Default
     private List<RoomTypeSearchResultDTO> roomTypes = new ArrayList<>();

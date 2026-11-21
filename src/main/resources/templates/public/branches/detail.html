@@ -3,41 +3,57 @@
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layout/main}">
 <head>
-    <title th:text="${branch.branchName}">Branch Overview</title>
+    <title th:text="${branch.branchName}">Tổng Quan Chi Nhánh</title>
 </head>
 <body>
-<div layout:fragment="content">
+<div layout:fragment="content" x-data="{ showMemberRate: false }">
 
     <!-- EDITORIAL BRANCH HEADER (PUB04 / UC06) -->
     <section class="page-banner-editorial text-white py-5">
         <div class="container py-2">
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-2 small">
-                    <li class="breadcrumb-item"><a th:href="@{/}" class="text-white-50 text-decoration-none">Home</a></li>
-                    <li class="breadcrumb-item"><a th:href="@{/branches}" class="text-white-50 text-decoration-none">Destinations</a></li>
-                    <li class="breadcrumb-item active text-white" aria-current="page" th:text="${branch.branchName}">Branch Detail</li>
+                    <li class="breadcrumb-item"><a th:href="@{/}" class="text-white-50 text-decoration-none">Trang Chủ</a></li>
+                    <li class="breadcrumb-item"><a th:href="@{/branches}" class="text-white-50 text-decoration-none">Điểm Đến</a></li>
+                    <li class="breadcrumb-item active text-white" aria-current="page" th:text="${branch.branchName}">Chi Tiết Chi Nhánh</li>
                 </ol>
             </nav>
             <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                 <span class="ute-collection-pill" th:text="${branch.collectionName}">Sanctuary Resorts</span>
                 <span class="ute-collection-pill">
-                    <i class="bi bi-star-fill text-warning me-1"></i><span th:text="${branch.starRating}">5</span> Stars
+                    <i class="bi bi-star-fill text-warning me-1"></i><span th:text="${branch.starRating}">5</span> Sao
                 </span>
-                <span class="ute-collection-pill" th:text="${branch.city}">Đà Nẵng</span>
+                <span class="ute-collection-pill" th:text="${branch.coordinatesLabel != null ? branch.coordinatesLabel : branch.city}">16.0594° N</span>
             </div>
             <h1 class="font-serif display-5 fw-normal mb-2" th:text="${branch.branchName}">UTEHotel Sanctuary Đà Nẵng</h1>
             <p class="mb-0 text-white-50">
-                <i class="bi bi-pin-map me-2"></i><span th:text="${branch.address + ', ' + branch.city}">Address</span>
+                <i class="bi bi-pin-map me-2"></i><span th:text="${branch.address + ', ' + branch.city}">Địa chỉ</span>
             </p>
         </div>
     </section>
 
     <!-- STICKY SUB-NAVIGATION -->
     <div class="property-subnav d-none d-md-block">
-        <div class="container d-flex gap-4">
-            <a href="#overview">Overview</a>
-            <a href="#accommodations">Rooms / Villas</a>
-            <a href="#location">Location / Contact</a>
+        <div class="container d-flex justify-content-between align-items-center">
+            <div class="d-flex gap-4">
+                <a href="#overview">Tổng Quan</a>
+                <a href="#accommodations">Hạng Phòng - Villa</a>
+                <a href="#location">Vị Trí - Liên Hệ</a>
+            </div>
+            <div class="rate-segmented-pill">
+                <button type="button"
+                        class="rate-segmented-btn"
+                        :class="{ 'is-active': !showMemberRate }"
+                        @click="showMemberRate = false">
+                    Giá Tiêu Chuẩn
+                </button>
+                <button type="button"
+                        class="rate-segmented-btn"
+                        :class="{ 'is-active': showMemberRate }"
+                        @click="showMemberRate = true">
+                    <i class="bi bi-stars me-1"></i>Member Rate -15%
+                </button>
+            </div>
         </div>
     </div>
 
@@ -50,21 +66,21 @@
                              class="w-100" style="height: 380px; object-fit: cover;"
                              th:alt="${branch.branchName}">
                         <div class="p-4">
-                            <div class="ute-kicker-sage mb-1">Sense of Place</div>
-                            <h3 class="font-serif fw-normal mb-3">Kiến Trúc và Không Gian Bản Địa</h3>
+                            <div class="ute-kicker-sage mb-1">Dấu Ấn Bản Địa</div>
+                            <h3 class="font-serif fw-normal mb-3">Kiến Trúc và Không Gian Nghỉ&nbsp;Dưỡng</h3>
                             <p class="text-secondary mb-4" style="line-height: 1.8;" th:text="${branch.description}">
                                 Mô tả chi tiết về cơ sở vật chất...
                             </p>
                             <div class="row g-3">
                                 <div class="col-sm-6">
                                     <div class="p-3" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
-                                        <div class="small text-muted">Concierge Hotline 24/7</div>
+                                        <div class="small text-muted">Hotline Concierge 24/7</div>
                                         <div class="fw-semibold text-dark mt-1"><i class="bi bi-telephone me-2" style="color: var(--ute-forest);"></i><span th:text="${branch.phone}">024-38221133</span></div>
                                     </div>
                                 </div>
                                 <div class="col-sm-6">
                                     <div class="p-3" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
-                                        <div class="small text-muted">Reservation Email</div>
+                                        <div class="small text-muted">Email Đặt Phòng</div>
                                         <div class="fw-semibold text-dark mt-1"><i class="bi bi-envelope me-2" style="color: var(--ute-forest);"></i><span th:text="${branch.email != null ? branch.email : 'concierge@utehotel.vn'}">danang@utehotel.vn</span></div>
                                     </div>
                                 </div>
@@ -75,8 +91,11 @@
 
                 <div id="location" class="col-lg-5">
                     <div class="ute-card p-4 mb-4">
-                        <div class="ute-kicker-sage mb-1">Check Availability</div>
-                        <h5 class="font-serif fw-normal mb-3">Kiểm tra lịch trống tại chi nhánh</h5>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="ute-kicker-sage">Tra Cứu Lịch Trống</span>
+                            <span data-nights-badge class="badge rounded-1" style="background-color: var(--ute-sand); color: var(--ute-forest);">1 Đêm</span>
+                        </div>
+                        <h5 class="font-serif fw-normal mb-3">Kiểm tra phòng trống tại chi&nbsp;nhánh</h5>
                         <div th:if="${dateError != null}" class="alert alert-danger py-2 small rounded-1">
                             <i class="bi bi-exclamation-triangle-fill me-1"></i><span th:text="${dateError}">Lỗi ngày</span>
                         </div>
@@ -93,24 +112,41 @@
                             </div>
                             <div class="col-12">
                                 <button type="submit" class="btn btn-ute-forest w-100">
-                                    Update Rates / Availability
+                                    Cập Nhật Giá và Phòng Trống
                                 </button>
                             </div>
                         </form>
                     </div>
 
-                    <div class="ute-card overflow-hidden">
-                        <div class="p-4 pb-2">
-                            <div class="ute-kicker-sage mb-1">Location Map</div>
-                            <p class="small text-muted mb-0" th:text="${branch.address + ', ' + branch.city}">Địa chỉ</p>
+                    <!-- LEAFLET INTERACTIVE PROPERTY MAP -->
+                    <div id="branchDetailMapCard" class="ute-card overflow-hidden">
+                        <div class="p-3 px-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2 bg-white">
+                            <div>
+                                <div class="ute-kicker-sage mb-1">Bản Đồ Vị Trí Chi Nhánh</div>
+                                <p class="small text-muted mb-0" th:text="${branch.address + ', ' + branch.city}">Địa chỉ</p>
+                            </div>
+                            <div class="d-flex gap-1">
+                                <button type="button" id="branchDetailStyleBtn"
+                                        onclick="window.toggleDetailMapStyle()"
+                                        title="Chuyển nền Đường phố / Vệ tinh"
+                                        class="btn btn-ute-outline btn-sm py-1 px-2">
+                                    <i class="bi bi-layers me-1"></i>Đường Phố
+                                </button>
+                                <button type="button" id="branchDetailFsBtn"
+                                        onclick="window.toggleDetailMapFullscreen()"
+                                        title="Phóng to bản đồ"
+                                        class="btn btn-ute-forest btn-sm py-1 px-2">
+                                    <i class="bi bi-arrows-fullscreen"></i>
+                                </button>
+                                <a th:href="${'https://www.google.com/maps/search/?api=1&query=' + branch.address + ', ' + branch.city}"
+                                   target="_blank"
+                                   title="Mở trên Google Maps"
+                                   class="btn btn-ute-outline btn-sm py-1 px-2">
+                                    <i class="bi bi-box-arrow-up-right"></i>
+                                </a>
+                            </div>
                         </div>
-                        <div class="p-3">
-                            <iframe class="w-100 border-0"
-                                    style="height: 255px;"
-                                    loading="lazy"
-                                    th:src="${'https://www.google.com/maps?q=' + branch.address + ', ' + branch.city + '&output=embed'}">
-                            </iframe>
-                        </div>
+                        <div id="branchDetailLeafletMap" class="ute-map-canvas" style="height: 290px; width: 100%;"></div>
                     </div>
                 </div>
             </div>
@@ -118,12 +154,12 @@
             <!-- DANH SÁCH HẠNG PHÒNG TẠI CHI NHÁNH -->
             <div id="accommodations" class="d-flex flex-wrap justify-content-between align-items-end mb-4">
                 <div>
-                    <div class="ute-kicker mb-1">Rooms, Suites, Villas</div>
+                    <div class="ute-kicker mb-1">Room - Suite - Villa</div>
                     <h3 class="font-serif fw-normal mb-0">Hạng Phòng Tại <span th:text="${branch.branchName}">Chi Nhánh</span></h3>
                 </div>
                 <a th:href="@{/rooms(branchId=${branch.id}, checkIn=${checkIn}, checkOut=${checkOut})}"
                    class="btn btn-ute-outline btn-sm mt-2 mt-md-0">
-                    Advanced Filter
+                    Bộ Lọc Chi Tiết
                 </a>
             </div>
 
@@ -136,13 +172,26 @@
                                  th:alt="${room.typeName}">
                             <span class="ute-collection-pill position-absolute top-0 end-0 m-3"
                                   th:style="${room.availableRoomCount > 0 ? 'background-color: rgba(36, 56, 44, 0.9);' : 'background-color: rgba(153, 27, 27, 0.9);'}"
-                                  th:text="${room.availableRoomCount > 0 ? (room.availableRoomCount + ' Available') : 'Sold Out'}">
-                                2 Available
+                                  th:text="${room.availableRoomCount > 0 ? ('Còn ' + room.availableRoomCount + ' phòng') : 'Hết phòng'}">
+                                Còn 2 phòng
                             </span>
                             <span th:if="${room.hasSeasonalPrice}"
                                   class="ute-collection-pill position-absolute bottom-0 start-0 m-3"
                                   style="background-color: rgba(123, 96, 59, 0.92);"
-                                  th:text="${room.seasonalPriceName}">Festive Season</span>
+                                  th:text="${room.seasonalPriceName}">Giá mùa lễ hội</span>
+
+                            <div class="room-card-actions">
+                                <button type="button"
+                                        class="btn-card-icon"
+                                        title="Lưu vào Wishlist"
+                                        th:attr="data-wishlist-id=${room.id},
+                                                 data-room-name=${room.typeName},
+                                                 data-room-branch=${branch.branchName},
+                                                 data-room-price=${#numbers.formatDecimal(room.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ/đêm'},
+                                                 data-room-image=${room.primaryImageUrl}">
+                                    <i class="bi bi-heart"></i>
+                                </button>
+                            </div>
                         </div>
                         <div class="p-4 d-flex flex-column flex-grow-1">
                             <div class="d-flex justify-content-between align-items-center mb-2">
@@ -150,7 +199,7 @@
                                 <span class="small fw-semibold">
                                     <i class="bi bi-star-fill text-warning me-1"></i>
                                     <span th:text="${room.averageRating}">5.0</span>
-                                    (<span th:text="${room.reviewCount}">2</span> reviews)
+                                    (<span th:text="${room.reviewCount}">2</span> đánh giá)
                                 </span>
                             </div>
 
@@ -163,8 +212,8 @@
 
                             <div class="d-flex flex-wrap gap-3 text-secondary small mb-3">
                                 <span><i class="bi bi-arrows-fullscreen me-1"></i><span th:text="${room.areaM2}">35</span> m²</span>
-                                <span><i class="bi bi-people me-1"></i>Max <span th:text="${room.maxCapacity}">2</span> Guests</span>
-                                <span><i class="bi bi-lamp me-1"></i><span th:text="${room.numBeds}">1</span> Bed</span>
+                                <span><i class="bi bi-people me-1"></i>Tối đa <span th:text="${room.maxCapacity}">2</span> khách</span>
+                                <span><i class="bi bi-lamp me-1"></i><span th:text="${room.numBeds}">1</span> giường</span>
                             </div>
 
                             <p class="text-muted small mb-3" style="line-height: 1.65;" th:text="${room.description}">Mô tả hạng phòng...</p>
@@ -173,12 +222,12 @@
                                 <span th:each="am : ${room.amenities}"
                                       class="badge amenity-badge px-2 py-1 fw-normal">
                                     <i th:class="${'bi ' + am.iconClass + ' me-1'}" style="color: var(--ute-forest);"></i>
-                                    <span th:text="${am.amenityName}">High-speed Wi-Fi</span>
+                                    <span th:text="${am.amenityName}">Wifi tốc độ cao</span>
                                 </span>
                             </div>
 
                             <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center" style="border-color: var(--ute-border) !important;">
-                                <div>
+                                <div x-show="!showMemberRate">
                                     <div th:if="${room.hasSeasonalPrice}" class="text-muted text-decoration-line-through small"
                                          th:text="${#numbers.formatDecimal(room.basePrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">
                                         1,200,000 đ
@@ -187,11 +236,21 @@
                                           th:text="${#numbers.formatDecimal(room.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">
                                         1,400,000 đ
                                     </span>
-                                    <span class="text-muted small">/night</span>
+                                    <span class="text-muted small">/đêm</span>
+                                </div>
+                                <div x-show="showMemberRate" x-cloak style="display: none;">
+                                    <span class="badge rounded-1 mb-1" style="background-color: var(--ute-forest); color: #fff; font-size: 0.68rem;">Member Rate -15%</span>
+                                    <div>
+                                        <span class="fs-5 fw-bold" style="color: var(--ute-forest);"
+                                              th:text="${#numbers.formatDecimal(room.memberPrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                                            1,190,000 đ
+                                        </span>
+                                        <span class="text-muted small">/đêm</span>
+                                    </div>
                                 </div>
                                 <a th:href="@{/rooms/{id}(id=${room.id}, checkIn=${checkIn}, checkOut=${checkOut})}"
                                    class="btn btn-ute-primary btn-sm">
-                                    Details
+                                    Chi Tiết
                                 </a>
                             </div>
                         </div>
@@ -202,5 +261,110 @@
     </section>
 
 </div>
+
+<th:block layout:fragment="custom-js">
+<script th:inline="javascript">
+    document.addEventListener('DOMContentLoaded', function () {
+        const mapEl = document.getElementById('branchDetailLeafletMap');
+        if (!mapEl || typeof L === 'undefined') return;
+
+        const lat = /*[[${branch.latitude != null ? branch.latitude : 16.0594}]]*/ 16.0594;
+        const lng = /*[[${branch.longitude != null ? branch.longitude : 108.2458}]]*/ 108.2458;
+        const branchName = /*[[${branch.branchName}]]*/ 'UTEHotel';
+        const branchAddr = /*[[${branch.address + ', ' + branch.city}]]*/ '';
+        const branchCity = /*[[${branch.city}]]*/ 'Đà Nẵng';
+
+        const map = L.map('branchDetailLeafletMap', {
+            scrollWheelZoom: false,
+            attributionControl: false,
+            maxZoom: 18
+        }).setView([lat, lng], 15);
+        const detailStreetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            maxNativeZoom: 18,
+            maxZoom: 18,
+            attribution: 'Bản đồ Đường phố Esri - Việt Nam'
+        });
+        const detailImageryLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            maxNativeZoom: 17,
+            maxZoom: 18,
+            attribution: 'Ảnh vệ tinh Esri - Việt Nam'
+        });
+
+        let detailUsingStreet = false;
+        detailImageryLayer.addTo(map);
+
+        window.toggleDetailMapStyle = function () {
+            const btn = document.getElementById('branchDetailStyleBtn');
+            if (detailUsingStreet) {
+                map.removeLayer(detailStreetLayer);
+                detailImageryLayer.addTo(map);
+                detailUsingStreet = false;
+                if (btn) btn.innerHTML = '<i class="bi bi-layers me-1"></i>Đường Phố';
+            } else {
+                map.removeLayer(detailImageryLayer);
+                detailStreetLayer.addTo(map);
+                detailUsingStreet = true;
+                if (btn) btn.innerHTML = '<i class="bi bi-layers me-1"></i>Vệ Tinh';
+            }
+        };
+
+        window.toggleDetailMapFullscreen = function () {
+            const card = document.getElementById('branchDetailMapCard');
+            const fsBtn = document.getElementById('branchDetailFsBtn');
+            if (!card) return;
+            const entering = !card.classList.contains('ute-map-card-fullscreen');
+            card.classList.toggle('ute-map-card-fullscreen', entering);
+            document.body.style.overflow = entering ? 'hidden' : '';
+            if (fsBtn) {
+                fsBtn.innerHTML = entering
+                    ? '<i class="bi bi-fullscreen-exit me-1"></i>Thu Nhỏ'
+                    : '<i class="bi bi-arrows-fullscreen"></i>';
+            }
+            setTimeout(function () { map.invalidateSize(); }, 120);
+        };
+
+        document.addEventListener('keydown', function (e) {
+            const card = document.getElementById('branchDetailMapCard');
+            if (e.key === 'Escape' && card && card.classList.contains('ute-map-card-fullscreen')) {
+                window.toggleDetailMapFullscreen();
+            }
+        });
+
+        // Hoàng Sa and Trường Sa labels when user zooms out to Vietnam overview
+        L.marker([16.52, 112.10], {
+            icon: L.divIcon({
+                className: 'custom-pin-wrap',
+                html: '<div class="ute-archipelago-pin"><span class="ute-archipelago-star">★</span><span>Quần đảo Hoàng Sa (Đà Nẵng)</span></div>',
+                iconSize: [200, 28],
+                iconAnchor: [100, 14]
+            })
+        }).addTo(map);
+
+        L.marker([9.80, 113.80], {
+            icon: L.divIcon({
+                className: 'custom-pin-wrap',
+                html: '<div class="ute-archipelago-pin"><span class="ute-archipelago-star">★</span><span>Quần đảo Trường Sa (Khánh Hòa)</span></div>',
+                iconSize: [215, 28],
+                iconAnchor: [107, 14]
+            })
+        }).addTo(map);
+
+        const icon = L.divIcon({
+            className: 'custom-pin-wrap',
+            html:
+                '<div class="ute-map-pin-pill">' +
+                    '<span class="ute-map-pin-num"><i class="bi bi-building"></i></span>' +
+                    '<span>' + branchCity + '</span>' +
+                '</div>',
+            iconSize: [120, 32],
+            iconAnchor: [60, 16]
+        });
+
+        L.marker([lat, lng], { icon: icon })
+            .addTo(map)
+            .bindPopup('<div style="padding:12px;"><strong style="color:#191816;">' + branchName + '</strong><br><small style="color:#5D5850;">' + branchAddr + '</small></div>');
+    });
+</script>
+</th:block>
 </body>
 </html>

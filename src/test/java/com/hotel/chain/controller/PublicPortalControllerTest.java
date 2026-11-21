@@ -47,11 +47,15 @@ class PublicPortalControllerTest {
     }
 
     @Test
-    @DisplayName("UC06 / PUB04: Xem danh sách chi nhánh, lọc bộ sưu tập và chi tiết chi nhánh")
+    @DisplayName("UC06 / PUB04: Xem danh sách chi nhánh, tọa độ bản đồ Leaflet, lọc bộ sưu tập và chi tiết chi nhánh")
     void branchPagesShouldRenderAndReturn404WhenNotFound() throws Exception {
         List<BranchSummaryDTO> branches = roomSearchService.getActiveBranches(null);
         assertThat(branches).isNotEmpty();
-        Long branchId = branches.get(0).getId();
+        BranchSummaryDTO firstBranch = branches.get(0);
+        Long branchId = firstBranch.getId();
+        assertThat(firstBranch.getLatitude()).isNotNull();
+        assertThat(firstBranch.getLongitude()).isNotNull();
+        assertThat(firstBranch.getCoordinatesLabel()).isNotBlank();
 
         mockMvc.perform(get("/branches"))
             .andExpect(status().isOk())
@@ -72,7 +76,7 @@ class PublicPortalControllerTest {
     }
 
     @Test
-    @DisplayName("UC05 / PUB02: Tìm kiếm phòng trống theo ngày, chi nhánh và tính giá mùa vụ")
+    @DisplayName("UC05 / PUB02: Tìm kiếm phòng trống theo ngày, chi nhánh, tính giá mùa vụ và Member Rate (-15%)")
     void searchAvailableRoomsShouldFilterAndCalculateSeasonalPrice() throws Exception {
         List<BranchSummaryDTO> danangBranches = roomSearchService.getActiveBranches("Đà Nẵng");
         assertThat(danangBranches).isNotEmpty();
@@ -97,6 +101,7 @@ class PublicPortalControllerTest {
             .orElseThrow();
         assertThat(supRoom.isHasSeasonalPrice()).isTrue();
         assertThat(supRoom.getEffectivePrice()).isEqualByComparingTo(new BigDecimal("1450000.00"));
+        assertThat(supRoom.getMemberPrice()).isEqualByComparingTo(new BigDecimal("1233000"));
         assertThat(supRoom.getTotalNights()).isEqualTo(2L);
         assertThat(supRoom.getEstimatedTotalPrice()).isEqualByComparingTo(new BigDecimal("2900000.00"));
 
@@ -169,5 +174,13 @@ class PublicPortalControllerTest {
                 .content("{\"email\":\"invalid-email\"}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    @DisplayName("OpenAPI 3 / Swagger specification endpoint hoạt động công khai")
+    void openApiDocsShouldBeAccessiblePublicly() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.info.title").value("UTEHotel Collection REST API"));
     }
 }

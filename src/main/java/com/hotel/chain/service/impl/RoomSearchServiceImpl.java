@@ -10,6 +10,7 @@ import com.hotel.chain.exception.InvalidDateRangeException;
 import com.hotel.chain.exception.ResourceNotFoundException;
 import com.hotel.chain.repository.*;
 import com.hotel.chain.service.RoomSearchService;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -106,6 +107,7 @@ public class RoomSearchServiceImpl implements RoomSearchService {
                 .min(BigDecimal::compareTo)
                 .orElse(BigDecimal.ZERO);
 
+            double[] coords = resolveBranchCoordinates(branch);
             result.add(BranchSummaryDTO.builder()
                 .id(branch.getId())
                 .branchCode(branch.getBranchCode())
@@ -122,6 +124,9 @@ public class RoomSearchServiceImpl implements RoomSearchService {
                 .roomTypeCount(branchRoomTypes.size())
                 .totalPhysicalRooms(branchRooms.size())
                 .startingPrice(minPrice)
+                .latitude(coords[0])
+                .longitude(coords[1])
+                .coordinatesLabel(resolveCoordinatesLabel(branch))
                 .build());
         }
         return result;
@@ -156,6 +161,7 @@ public class RoomSearchServiceImpl implements RoomSearchService {
             .min(BigDecimal::compareTo)
             .orElse(BigDecimal.ZERO);
 
+        double[] coords = resolveBranchCoordinates(branch);
         return BranchDetailDTO.builder()
             .id(branch.getId())
             .branchCode(branch.getBranchCode())
@@ -171,6 +177,9 @@ public class RoomSearchServiceImpl implements RoomSearchService {
             .description(branch.getDescription())
             .totalPhysicalRooms(branchRooms.size())
             .startingPrice(minPrice)
+            .latitude(coords[0])
+            .longitude(coords[1])
+            .coordinatesLabel(resolveCoordinatesLabel(branch))
             .roomTypes(roomTypes)
             .build();
     }
@@ -296,6 +305,7 @@ public class RoomSearchServiceImpl implements RoomSearchService {
             .description(roomType.getDescription())
             .basePrice(roomType.getBasePrice())
             .effectivePrice(priceCalc.effectiveNightlyPrice)
+            .memberPrice(calculateMemberRate(priceCalc.effectiveNightlyPrice))
             .hasSeasonalPrice(priceCalc.hasSeasonalPrice)
             .seasonalPriceName(priceCalc.seasonalPriceName)
             .totalNights(priceCalc.totalNights)
@@ -341,6 +351,7 @@ public class RoomSearchServiceImpl implements RoomSearchService {
     }
 
     @Override
+    @Cacheable("activeAmenities")
     public List<AmenityDTO> getAllActiveAmenities() {
         return amenityRepository.findByIsActiveTrueOrderByIdAsc().stream()
             .map(a -> AmenityDTO.builder()
@@ -489,6 +500,7 @@ public class RoomSearchServiceImpl implements RoomSearchService {
                 .description(rt.getDescription())
                 .basePrice(rt.getBasePrice())
                 .effectivePrice(priceCalc.effectiveNightlyPrice)
+                .memberPrice(calculateMemberRate(priceCalc.effectiveNightlyPrice))
                 .hasSeasonalPrice(priceCalc.hasSeasonalPrice)
                 .seasonalPriceName(priceCalc.seasonalPriceName)
                 .totalNights(priceCalc.totalNights)
@@ -645,6 +657,37 @@ public class RoomSearchServiceImpl implements RoomSearchService {
             .imageUrls(parsedImages)
             .createdAt(review.getCreatedAt())
             .build();
+    }
+
+    private BigDecimal calculateMemberRate(BigDecimal effectivePrice) {
+        if (effectivePrice == null) {
+            return BigDecimal.ZERO;
+        }
+        return effectivePrice.multiply(new BigDecimal("0.85"))
+            .divide(new BigDecimal("1000"), 0, RoundingMode.HALF_UP)
+            .multiply(new BigDecimal("1000"));
+    }
+
+    private double[] resolveBranchCoordinates(HotelBranch branch) {
+        String code = branch.getBranchCode() != null ? branch.getBranchCode().toUpperCase() : "";
+        if (code.contains("DANANG") || code.contains("DN")) {
+            return new double[]{16.0594, 108.2458};
+        }
+        if (code.contains("SAIGON") || code.contains("SG") || code.contains("HCM")) {
+            return new double[]{10.7818, 106.7005};
+        }
+        return new double[]{21.0258, 105.8552};
+    }
+
+    private String resolveCoordinatesLabel(HotelBranch branch) {
+        String code = branch.getBranchCode() != null ? branch.getBranchCode().toUpperCase() : "";
+        if (code.contains("DANANG") || code.contains("DN")) {
+            return "16.0594° N - 108.2458° E";
+        }
+        if (code.contains("SAIGON") || code.contains("SG") || code.contains("HCM")) {
+            return "10.7818° N - 106.7005° E";
+        }
+        return "21.0258° N - 105.8552° E";
     }
 
     private String resolveCollectionName(HotelBranch branch) {
