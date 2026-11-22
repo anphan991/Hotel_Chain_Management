@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle != null ? pageTitle + ' | UTEHotel Front Office' : 'UTEHotel Front Office'}">UTEHotel Front Office</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700&amp;family=Playfair+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/reception.css}">
+    <th:block layout:fragment="custom-css"></th:block>
+</head>
+<body class="reception-body">
+<a class="reception-skip-link" href="#reception-main">Bỏ qua menu và đến nội dung chính</a>
+
+<div class="reception-shell">
+    <aside class="reception-sidebar" id="reception-sidebar" aria-label="Điều hướng Bàn lễ tân">
+        <div class="reception-brand">
+            <span class="reception-brand-mark" aria-hidden="true">UH</span>
+            <span class="reception-brand-copy">
+                <strong>UTEHOTEL</strong>
+                <small>Front Office</small>
+            </span>
+            <button class="reception-icon-button d-lg-none ms-auto"
+                    type="button"
+                    data-reception-sidebar-close
+                    aria-label="Đóng menu">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <div class="reception-branch-card">
+            <span class="reception-branch-icon" aria-hidden="true"><i class="bi bi-building"></i></span>
+            <span class="min-w-0">
+                <small>Chi nhánh hiện tại</small>
+                <strong th:text="${branchName}">UTEHotel Heritage Hà Nội</strong>
+            </span>
+        </div>
+
+        <nav class="reception-nav">
+            <p class="reception-nav-label">Vận hành</p>
+            <a class="reception-nav-item"
+               th:classappend="${activeMenu == 'dashboard'} ? ' active'"
+               th:href="@{/reception/dashboard}">
+                <i class="bi bi-speedometer2" aria-hidden="true"></i>
+                <span>Tổng quan</span>
+            </a>
+            <a class="reception-nav-item"
+               th:classappend="${activeMenu == 'bookings'} ? ' active'"
+               th:href="@{/reception/bookings}">
+                <i class="bi bi-journal-check" aria-hidden="true"></i>
+                <span>Danh sách đơn</span>
+            </a>
+            <a class="reception-nav-item"
+               th:classappend="${activeMenu == 'walk-in'} ? ' active'"
+               th:href="@{/reception/walk-in}">
+                <i class="bi bi-person-plus" aria-hidden="true"></i>
+                <span>Đặt phòng tại quầy</span>
+            </a>
+            <span class="reception-nav-item disabled" aria-disabled="true">
+                <i class="bi bi-grid-3x3-gap" aria-hidden="true"></i>
+                <span>Sơ đồ phòng</span>
+            </span>
+            <span class="reception-nav-item disabled" aria-disabled="true">
+                <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+                <span>Check-in</span>
+            </span>
+            <span class="reception-nav-item disabled" aria-disabled="true">
+                <i class="bi bi-cup-straw" aria-hidden="true"></i>
+                <span>Dịch vụ phòng</span>
+            </span>
+            <span class="reception-nav-item disabled" aria-disabled="true">
+                <i class="bi bi-receipt" aria-hidden="true"></i>
+                <span>Check-out</span>
+            </span>
+        </nav>
+
+        <div class="reception-sidebar-footer">
+            <a class="reception-nav-item" th:href="@{/}">
+                <i class="bi bi-globe2" aria-hidden="true"></i>
+                <span>Trang khách hàng</span>
+            </a>
+        </div>
+    </aside>
+
+    <div class="reception-sidebar-backdrop" data-reception-sidebar-close aria-hidden="true"></div>
+
+    <div class="reception-workspace">
+        <header class="reception-topbar">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+                <button class="reception-icon-button d-lg-none"
+                        type="button"
+                        data-reception-sidebar-open
+                        aria-controls="reception-sidebar"
+                        aria-expanded="false"
+                        aria-label="Mở menu">
+                    <i class="bi bi-list" aria-hidden="true"></i>
+                </button>
+                <div class="reception-page-heading min-w-0">
+                    <span>Bàn lễ tân</span>
+                    <h1 th:text="${pageTitle}">Danh sách đơn đặt phòng</h1>
+                </div>
+            </div>
+
+            <div class="reception-topbar-actions">
+                <div class="reception-clock" aria-live="off">
+                    <i class="bi bi-clock" aria-hidden="true"></i>
+                    <span>
+                        <strong data-reception-clock>--:--:--</strong>
+                        <small data-reception-date>--/--/----</small>
+                    </span>
+                </div>
+                <div class="reception-user">
+                    <span class="reception-user-avatar" aria-hidden="true"><i class="bi bi-person"></i></span>
+                    <span class="reception-user-copy">
+                        <small>Đang trong ca</small>
+                        <strong th:text="${staffName}">Lễ tân</strong>
+                    </span>
+                </div>
+                <form th:action="@{/logout}" method="post">
+                    <button class="btn reception-shift-button" type="submit" title="Đăng xuất để bàn giao ca">
+                        <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+                        <span class="d-none d-xl-inline">Chuyển ca</span>
+                    </button>
+                </form>
+            </div>
+        </header>
+
+        <main class="reception-main" id="reception-main" tabindex="-1" layout:fragment="content"></main>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/reception.js}"></script>
+<th:block layout:fragment="custom-js"></th:block>
+</body>
+</html>

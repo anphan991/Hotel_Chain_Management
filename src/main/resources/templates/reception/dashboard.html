@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/reception}">
+<body>
+<main layout:fragment="content">
+    <div class="reception-content-header">
+        <div>
+            <p class="reception-eyebrow">Front Office · Tổng quan ca trực</p>
+            <h2>Tình hình vận hành hôm nay</h2>
+            <p th:text="|Số liệu ngày ${#temporals.format(dashboard.businessDate, 'dd/MM/yyyy')} tại ${branchName}.|">
+                Số liệu vận hành của chi nhánh hiện tại.
+            </p>
+        </div>
+        <a class="btn reception-primary-button" th:href="@{/reception/walk-in}">
+            <i class="bi bi-person-plus" aria-hidden="true"></i>
+            Tạo đơn Walk-in
+        </a>
+    </div>
+
+    <section class="reception-kpi-grid" aria-label="Chỉ số vận hành hôm nay">
+        <a class="reception-kpi-card" th:href="@{/reception/bookings(arrivalDate=${dashboard.businessDate})}">
+            <span class="reception-kpi-icon arrivals"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i></span>
+            <span>
+                <small>Khách dự kiến đến</small>
+                <strong th:text="${dashboard.arrivalsToday}">0</strong>
+                <em>Xem đơn nhận hôm nay</em>
+            </span>
+        </a>
+        <div class="reception-kpi-card">
+            <span class="reception-kpi-icon departures"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></span>
+            <span>
+                <small>Khách dự kiến đi</small>
+                <strong th:text="${dashboard.departuresToday}">0</strong>
+                <em>Đang ở và trả hôm nay</em>
+            </span>
+        </div>
+        <a class="reception-kpi-card" th:href="@{/reception/bookings(status='CHECKED_IN')}">
+            <span class="reception-kpi-icon in-house"><i class="bi bi-person-check" aria-hidden="true"></i></span>
+            <span>
+                <small>Khách đang lưu trú</small>
+                <strong th:text="${dashboard.guestsInHouse}">0</strong>
+                <em>Xem đơn đã nhận phòng</em>
+            </span>
+        </a>
+        <div class="reception-kpi-card">
+            <span class="reception-kpi-icon rooms"><i class="bi bi-door-open" aria-hidden="true"></i></span>
+            <span>
+                <small>Phòng đang sẵn sàng</small>
+                <strong th:text="${dashboard.availableRooms}">0</strong>
+                <em th:text="|${dashboard.reservedRooms} phòng đã giữ|">0 phòng đã giữ</em>
+            </span>
+        </div>
+    </section>
+
+    <div class="reception-dashboard-grid">
+        <section class="reception-panel" aria-labelledby="quick-actions-title">
+            <div class="reception-panel-heading">
+                <div>
+                    <h3 id="quick-actions-title">Thao tác nhanh</h3>
+                    <p>Các tác vụ thường dùng trong ca trực.</p>
+                </div>
+            </div>
+            <div class="reception-quick-actions">
+                <a th:href="@{/reception/walk-in}">
+                    <i class="bi bi-person-plus" aria-hidden="true"></i>
+                    <span><strong>Đặt phòng tại quầy</strong><small>Tạo đơn DIRECT cho khách vãng lai</small></span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </a>
+                <a th:href="@{/reception/bookings(arrivalDate=${dashboard.businessDate})}">
+                    <i class="bi bi-calendar-check" aria-hidden="true"></i>
+                    <span><strong>Đơn đến hôm nay</strong><small>Kiểm tra danh sách khách dự kiến nhận phòng</small></span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </a>
+                <a th:href="@{/reception/bookings}">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <span><strong>Tra cứu đơn</strong><small>Tìm theo mã, tên khách hoặc số điện thoại</small></span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </a>
+            </div>
+        </section>
+
+        <section class="reception-panel" aria-labelledby="recent-bookings-title">
+            <div class="reception-panel-heading">
+                <div>
+                    <h3 id="recent-bookings-title">Đơn cập nhật gần đây</h3>
+                    <p>Tối đa 5 đơn mới nhất tại chi nhánh.</p>
+                </div>
+                <a class="reception-inline-link" th:href="@{/reception/bookings}">Xem tất cả</a>
+            </div>
+
+            <div class="reception-recent-list" th:if="${!#lists.isEmpty(recentBookings)}">
+                <article th:each="booking : ${recentBookings}">
+                    <span class="reception-recent-room" th:text="${booking.roomNumber}">101</span>
+                    <span class="reception-recent-copy">
+                        <strong th:text="${booking.customerName}">Nguyễn Văn A</strong>
+                        <small th:text="|${booking.bookingCode} · ${#temporals.format(booking.checkInDate, 'dd/MM')}–${#temporals.format(booking.checkOutDate, 'dd/MM')}|">
+                            WI-001 · 22/11–23/11
+                        </small>
+                    </span>
+                    <span class="reception-status" th:classappend="${booking.statusClass}" th:text="${booking.statusLabel}">
+                        Đã xác nhận
+                    </span>
+                </article>
+            </div>
+            <div class="reception-empty-state compact" th:if="${#lists.isEmpty(recentBookings)}">
+                <span><i class="bi bi-journal-x" aria-hidden="true"></i></span>
+                <h4>Chưa có đơn đặt phòng</h4>
+                <p>Tạo đơn Walk-in đầu tiên cho chi nhánh.</p>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

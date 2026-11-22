@@ -5,6 +5,7 @@ import com.hotel.chain.entity.enums.BookingStatus;
 import com.hotel.chain.entity.enums.CleaningStatus;
 import com.hotel.chain.entity.enums.RoomStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -28,6 +29,19 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
     long countByBranchIdAndStatus(Long branchId, RoomStatus status);
 
     List<Room> findByRoomTypeId(Long roomTypeId);
+
+    @Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        SELECT r
+        FROM Room r
+        JOIN FETCH r.branch
+        JOIN FETCH r.roomType
+        WHERE r.id = :roomId AND r.branch.id = :branchId
+        """)
+    Optional<Room> findByIdAndBranchIdForUpdate(
+        @Param("roomId") Long roomId,
+        @Param("branchId") Long branchId
+    );
 
     @Query("""
         SELECT r
