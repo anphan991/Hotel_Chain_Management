@@ -17,6 +17,16 @@ public interface PriceListRepository extends JpaRepository<PriceList, Long> {
     @Query("""
         SELECT pl
         FROM PriceList pl
+        JOIN FETCH pl.roomType rt
+        JOIN FETCH pl.branch b
+        WHERE b.id = :branchId
+        ORDER BY pl.startDate DESC, pl.id DESC
+        """)
+    List<PriceList> findByBranchIdWithRoomType(@Param("branchId") Long branchId);
+
+    @Query("""
+        SELECT pl
+        FROM PriceList pl
         WHERE pl.roomType.id = :roomTypeId
           AND pl.isActive = true
           AND pl.startDate <= :targetDate
