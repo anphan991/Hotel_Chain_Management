@@ -19,6 +19,16 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
 
     List<Room> findByBranchId(Long branchId);
 
+    @Query("""
+        SELECT r
+        FROM Room r
+        JOIN FETCH r.roomType rt
+        JOIN FETCH r.branch b
+        WHERE b.id = :branchId
+        ORDER BY r.floorNum ASC, r.roomNumber ASC
+        """)
+    List<Room> findByBranchIdWithRoomType(@Param("branchId") Long branchId);
+
     List<Room> findByBranchIdAndStatus(Long branchId, RoomStatus status);
 
     List<Room> findByBranchIdAndCleaningStatus(Long branchId, CleaningStatus cleaningStatus);

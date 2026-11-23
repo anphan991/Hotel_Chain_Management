@@ -14,6 +14,16 @@ public interface RoomTypeRepository extends JpaRepository<RoomType, Long> {
 
     List<RoomType> findByBranchId(Long branchId);
 
+    @Query("""
+        SELECT DISTINCT rt
+        FROM RoomType rt
+        JOIN FETCH rt.branch b
+        LEFT JOIN FETCH rt.amenities a
+        WHERE b.id = :branchId
+        ORDER BY rt.id ASC
+        """)
+    List<RoomType> findByBranchIdWithAmenities(@Param("branchId") Long branchId);
+
     List<RoomType> findByBranchIdAndIsActiveTrue(Long branchId);
 
     List<RoomType> findByIsActiveTrue();
