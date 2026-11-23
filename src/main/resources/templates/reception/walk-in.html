@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/reception}">
+<body>
+<main layout:fragment="content">
+    <div class="reception-content-header">
+        <div>
+            <p class="reception-eyebrow">FO02 · UC21 · Walk-in Booking</p>
+            <h2>Tạo đơn đặt phòng tại quầy</h2>
+            <p>Tiếp nhận khách vãng lai, giữ phòng và ghi nhận tiền cọc trong một luồng thao tác.</p>
+        </div>
+        <a class="btn reception-ghost-button" th:href="@{/reception/bookings}">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            Danh sách đơn
+        </a>
+    </div>
+
+    <section class="reception-panel reception-availability-panel" aria-labelledby="availability-title">
+        <div class="reception-panel-heading">
+            <div>
+                <h3 id="availability-title">1. Kiểm tra ngày lưu trú</h3>
+                <p>Chọn khoảng ngày để hệ thống tải các phòng vật lý còn sẵn sàng.</p>
+            </div>
+            <span class="reception-result-count" th:text="${#lists.size(availableRooms)}">0</span>
+        </div>
+        <form class="reception-date-search" method="get" th:action="@{/reception/walk-in}">
+            <div>
+                <label class="form-label" for="availabilityCheckIn">Ngày nhận phòng <span aria-hidden="true">*</span></label>
+                <input class="form-control"
+                       id="availabilityCheckIn"
+                       name="checkInDate"
+                       type="date"
+                       required
+                       th:min="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}"
+                       th:value="${walkInBookingRequest.checkInDate}">
+            </div>
+            <div>
+                <label class="form-label" for="availabilityCheckOut">Ngày trả phòng <span aria-hidden="true">*</span></label>
+                <input class="form-control"
+                       id="availabilityCheckOut"
+                       name="checkOutDate"
+                       type="date"
+                       required
+                       th:value="${walkInBookingRequest.checkOutDate}">
+            </div>
+            <button class="btn reception-secondary-button" type="submit">
+                <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                Cập nhật phòng trống
+            </button>
+        </form>
+        <div class="reception-inline-alert error" role="alert" th:if="${availabilityError != null}">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            <span th:text="${availabilityError}">Khoảng ngày không hợp lệ.</span>
+        </div>
+    </section>
+
+    <form th:action="@{/reception/walk-in}"
+          th:object="${walkInBookingRequest}"
+          method="post"
+          class="reception-walkin-grid"
+          data-walk-in-form>
+        <input type="hidden"
+               id="checkInDate"
+               name="checkInDate"
+               th:value="${#temporals.format(walkInBookingRequest.checkInDate, 'yyyy-MM-dd')}">
+        <input type="hidden"
+               id="checkOutDate"
+               name="checkOutDate"
+               th:value="${#temporals.format(walkInBookingRequest.checkOutDate, 'yyyy-MM-dd')}">
+
+        <div class="reception-form-column">
+            <div class="reception-error-summary"
+                 role="alert"
+                 tabindex="-1"
+                 data-error-summary
+                 th:if="${#fields.hasAnyErrors()}">
+                <div>
+                    <i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i>
+                    <strong>Chưa thể tạo đơn Walk-in</strong>
+                </div>
+                <ul>
+                    <li th:each="error : ${#fields.allErrors()}" th:text="${error}">Lỗi nhập liệu</li>
+                </ul>
+            </div>
+
+            <section class="reception-panel" aria-labelledby="room-title">
+                <div class="reception-panel-heading">
+                    <div>
+                        <h3 id="room-title">2. Chọn phòng</h3>
+                        <p>Chỉ hiển thị phòng sạch, đang trống và không trùng lịch.</p>
+                    </div>
+                </div>
+
+                <div th:if="${!#lists.isEmpty(availableRooms)}">
+                    <label class="form-label" for="roomId">Phòng vật lý <span aria-hidden="true">*</span></label>
+                    <select class="form-select reception-room-select"
+                            id="roomId"
+                            th:field="*{roomId}"
+                            th:classappend="${#fields.hasErrors('roomId')} ? ' is-invalid'"
+                            required>
+                        <option value="">Chọn phòng đang trống</option>
+                        <option th:each="room : ${availableRooms}"
+                                th:value="${room.id}"
+                                th:attr="data-price=${room.pricePerNight},data-room-number=${room.roomNumber},data-room-type=${room.roomTypeName}"
+                                th:text="|Phòng ${room.roomNumber} · Tầng ${room.floor} · ${room.roomTypeName} · ${#numbers.formatDecimal(room.pricePerNight, 0, 'POINT', 0, 'COMMA')} ₫/đêm|">
+                            Phòng 101
+                        </option>
+                    </select>
+                    <div class="invalid-feedback" th:errors="*{roomId}">Vui lòng chọn phòng.</div>
+                </div>
+
+                <div class="reception-empty-state compact" th:if="${#lists.isEmpty(availableRooms)}">
+                    <span><i class="bi bi-door-closed" aria-hidden="true"></i></span>
+                    <h4>Không còn phòng phù hợp</h4>
+                    <p>Hãy chọn khoảng ngày khác để tiếp tục tạo đơn tại quầy.</p>
+                </div>
+            </section>
+
+            <section class="reception-panel" aria-labelledby="guest-title">
+                <div class="reception-panel-heading">
+                    <div>
+                        <h3 id="guest-title">3. Thông tin khách</h3>
+                        <p>Hệ thống tái sử dụng hồ sơ nếu CCCD hoặc số điện thoại đã tồn tại.</p>
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <label class="form-label" for="fullName">Họ và tên <span aria-hidden="true">*</span></label>
+                        <input class="form-control"
+                               id="fullName"
+                               type="text"
+                               autocomplete="name"
+                               maxlength="100"
+                               th:field="*{fullName}"
+                               th:classappend="${#fields.hasErrors('fullName')} ? ' is-invalid'"
+                               required>
+                        <div class="invalid-feedback" th:errors="*{fullName}">Vui lòng nhập họ tên.</div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label" for="identityCard">CCCD / Hộ chiếu <span aria-hidden="true">*</span></label>
+                        <input class="form-control reception-tabular"
+                               id="identityCard"
+                               type="text"
+                               autocomplete="off"
+                               maxlength="25"
+                               th:field="*{identityCard}"
+                               th:classappend="${#fields.hasErrors('identityCard')} ? ' is-invalid'"
+                               required>
+                        <div class="invalid-feedback" th:errors="*{identityCard}">Vui lòng nhập giấy tờ tùy thân.</div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label" for="phone">Số điện thoại <span aria-hidden="true">*</span></label>
+                        <input class="form-control reception-tabular"
+                               id="phone"
+                               type="tel"
+                               autocomplete="tel"
+                               maxlength="20"
+                               th:field="*{phone}"
+                               th:classappend="${#fields.hasErrors('phone')} ? ' is-invalid'"
+                               required>
+                        <div class="invalid-feedback" th:errors="*{phone}">Số điện thoại không hợp lệ.</div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label" for="email">Email <span class="reception-optional">Không bắt buộc</span></label>
+                        <input class="form-control"
+                               id="email"
+                               type="email"
+                               autocomplete="email"
+                               maxlength="100"
+                               th:field="*{email}"
+                               th:classappend="${#fields.hasErrors('email')} ? ' is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{email}">Email không hợp lệ.</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="reception-panel" aria-labelledby="deposit-title">
+                <div class="reception-panel-heading">
+                    <div>
+                        <h3 id="deposit-title">4. Tiền cọc và ghi chú</h3>
+                        <p>Ghi nhận khoản cọc đã thu trực tiếp tại quầy.</p>
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <label class="form-label" for="depositAmount">Số tiền cọc <span aria-hidden="true">*</span></label>
+                        <div class="input-group">
+                            <input class="form-control reception-tabular"
+                                   id="depositAmount"
+                                   type="number"
+                                   min="0"
+                                   step="1000"
+                                   inputmode="numeric"
+                                   th:field="*{depositAmount}"
+                                   th:classappend="${#fields.hasErrors('depositAmount')} ? ' is-invalid'"
+                                   required>
+                            <span class="input-group-text">VNĐ</span>
+                            <div class="invalid-feedback" th:errors="*{depositAmount}">Tiền cọc không hợp lệ.</div>
+                        </div>
+                    </div>
+                    <fieldset class="col-12 col-md-6">
+                        <legend class="form-label">Phương thức thu cọc <span aria-hidden="true">*</span></legend>
+                        <div class="reception-payment-options">
+                            <label class="reception-payment-option" th:each="method : ${paymentMethods}">
+                                <input type="radio" th:field="*{paymentMethod}" th:value="${method}">
+                                <span>
+                                    <i th:class="${method.name() == 'CASH' ? 'bi bi-cash-stack' : 'bi bi-bank'}" aria-hidden="true"></i>
+                                    <strong th:text="${method.name() == 'CASH' ? 'Tiền mặt' : 'Chuyển khoản'}">Tiền mặt</strong>
+                                </span>
+                            </label>
+                        </div>
+                        <div class="reception-field-error" th:errors="*{paymentMethod}">Vui lòng chọn phương thức.</div>
+                    </fieldset>
+                    <div class="col-12">
+                        <label class="form-label" for="notes">Ghi chú nghiệp vụ</label>
+                        <textarea class="form-control"
+                                  id="notes"
+                                  rows="3"
+                                  maxlength="500"
+                                  placeholder="Ví dụ: Khách cần phòng yên tĩnh, đến sau 20:00"
+                                  th:field="*{notes}"
+                                  th:classappend="${#fields.hasErrors('notes')} ? ' is-invalid'"></textarea>
+                        <div class="invalid-feedback" th:errors="*{notes}">Ghi chú quá dài.</div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <aside class="reception-summary" aria-labelledby="summary-title">
+            <div class="reception-summary-header">
+                <span><i class="bi bi-receipt-cutoff" aria-hidden="true"></i></span>
+                <div>
+                    <p>Tóm tắt đơn</p>
+                    <h3 id="summary-title">Walk-in tại quầy</h3>
+                </div>
+            </div>
+            <dl class="reception-summary-list">
+                <div>
+                    <dt>Nhận phòng</dt>
+                    <dd th:text="${#temporals.format(walkInBookingRequest.checkInDate, 'dd/MM/yyyy')}">21/11/2026</dd>
+                </div>
+                <div>
+                    <dt>Trả phòng</dt>
+                    <dd th:text="${#temporals.format(walkInBookingRequest.checkOutDate, 'dd/MM/yyyy')}">22/11/2026</dd>
+                </div>
+                <div>
+                    <dt>Số đêm</dt>
+                    <dd><span data-walk-in-nights>1</span> đêm</dd>
+                </div>
+                <div>
+                    <dt>Phòng</dt>
+                    <dd data-walk-in-room>Chưa chọn</dd>
+                </div>
+            </dl>
+            <div class="reception-summary-total">
+                <span>Tổng tiền dự kiến</span>
+                <strong data-walk-in-total>0 ₫</strong>
+                <small>Đơn giá phòng × số đêm</small>
+            </div>
+            <div class="reception-summary-deposit">
+                <span>Cọc thu tại quầy</span>
+                <strong data-walk-in-deposit>0 ₫</strong>
+            </div>
+            <button class="btn reception-primary-button w-100"
+                    type="submit"
+                    th:disabled="${#lists.isEmpty(availableRooms)}"
+                    data-walk-in-submit>
+                <span class="spinner-border spinner-border-sm d-none" aria-hidden="true" data-submit-spinner></span>
+                <i class="bi bi-check2-circle" aria-hidden="true" data-submit-icon></i>
+                <span data-submit-label>Xác nhận và giữ phòng</span>
+            </button>
+            <p class="reception-summary-hint">
+                <i class="bi bi-shield-check" aria-hidden="true"></i>
+                Phòng sẽ chuyển sang trạng thái <strong>Đã đặt</strong> ngay khi lưu thành công.
+            </p>
+        </aside>
+    </form>
+</main>
+
+<th:block layout:fragment="custom-js">
+    <script th:src="@{/js/reception-walk-in.js}"></script>
+</th:block>
+</body>
+</html>
