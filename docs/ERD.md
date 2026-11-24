@@ -76,6 +76,8 @@ Rà soát 18 class từ `ENTITY.md`, loại bỏ các class chỉ mang tính ch�
 | `branch_id` | BIGINT | FK→hotel_branches.id, NULL | `branchId` | NULL nếu là Admin hoặc Customer; có giá trị nếu là nhân sự chi nhánh |
 | `avatar_url` | VARCHAR(500) | NULL | `avatarUrl` | Ảnh đại diện (Cloudinary) |
 | `is_active` | BOOLEAN | NN, DF TRUE | `isActive` | Kích hoạt hoặc khóa tài khoản |
+| `confirmation_token` | VARCHAR(64) | NULL | `confirmationToken` | Token xác nhận kích hoạt tài khoản gửi qua email (UC-01) |
+| `confirmation_token_expires_at` | TIMESTAMP | NULL | `confirmationTokenExpiresAt` | Hạn hiệu lực của token xác nhận (UC-01) |
 | `created_at` | TIMESTAMP | NN, DF CURRENT_TIMESTAMP | `createdAt` | Thời điểm đăng ký/tạo |
 | `updated_at` | TIMESTAMP | NN, DF CURRENT_TIMESTAMP | `updatedAt` | Thời điểm cập nhật |
 
@@ -440,6 +442,8 @@ erDiagram
         bigint branch_id FK
         varchar avatar_url
         boolean is_active
+        varchar confirmation_token
+        timestamp confirmation_token_expires_at
         timestamp created_at
         timestamp updated_at
     }

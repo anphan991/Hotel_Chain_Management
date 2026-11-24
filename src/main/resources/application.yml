@@ -46,6 +46,11 @@ server:
   port: ${SERVER_PORT:8080}
 
 app:
+  base-url: ${APP_BASE_URL:http://localhost:8080}
+
+  mail:
+    from: ${MAIL_FROM:${MAIL_USERNAME:no-reply@utehotel.vn}}
+
   jwt:
     secret: ${JWT_SECRET:change-me-to-a-long-random-base64-secret-at-least-256-bits}
     access-token-expiration-ms: ${JWT_ACCESS_EXP:3600000}      # 1 giờ

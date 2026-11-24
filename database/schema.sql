@@ -35,6 +35,8 @@ CREATE TABLE IF NOT EXISTS accounts (
     branch_id BIGINT NULL,     -- NULL nếu là ROLE_ADMIN hoặc ROLE_CUSTOMER; có giá trị nếu là nhân sự chi nhánh
     avatar_url VARCHAR(500),
     is_active BOOLEAN DEFAULT TRUE,
+    confirmation_token VARCHAR(64) NULL,           -- UC01: token xác nhận kích hoạt tài khoản
+    confirmation_token_expires_at TIMESTAMP NULL,   -- UC01: hạn hiệu lực của token xác nhận
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_account_branch FOREIGN KEY (branch_id) REFERENCES hotel_branches(id) ON DELETE SET NULL

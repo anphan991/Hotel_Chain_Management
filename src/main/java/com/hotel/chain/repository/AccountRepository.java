@@ -20,6 +20,7 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     boolean existsByEmailIgnoreCase(String email);
     List<Account> findByBranchId(Long branchId);
     List<Account> findByRole(Role role);
+    Optional<Account> findByConfirmationToken(String confirmationToken);
 
     @Query("""
         SELECT a

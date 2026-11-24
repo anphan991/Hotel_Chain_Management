@@ -40,7 +40,7 @@ Các thực thể (entity/class) nghiệp vụ được xác định bằng kỹ
 | Danh từ nghiệp vụ | Class | Thuộc tính dự kiến | Nguồn truy vết |
 |---|---|---|---|
 | Chi nhánh khách sạn | **HotelBranch** | branchId (PK), branchCode, branchName, address, city, phone, email, imageUrl, starRating, description, isActive, createdAt, updatedAt | REQ-006, REQ-024, REQ-029 · UC06, UC24 |
-| Tài khoản & Nhân sự | **Account** | accountId (PK), username, passwordHash, fullName, email, phone, role (Role enum), branchId (FK→HotelBranch, null), avatarUrl, isActive, createdAt, updatedAt | REQ-001,002,026,030 · UC01, UC02, UC21, UC25 |
+| Tài khoản & Nhân sự | **Account** | accountId (PK), username, passwordHash, fullName, email, phone, role (Role enum), branchId (FK→HotelBranch, null), avatarUrl, isActive, confirmationToken, confirmationTokenExpiresAt, createdAt, updatedAt | REQ-001,002,026,030 · UC01, UC02, UC21, UC25 |
 | Khách hàng & Thành viên | **Customer** | customerId (PK), accountId (FK→Account, null), fullName, identityCard (CCCD/Passport), phone, email, address, vipRank (VIPRank enum), notes, createdAt, updatedAt | REQ-010,012,014,017 · UC09, UC11, UC26 |
 | Loại phòng / Hạng phòng | **RoomType** | roomTypeId (PK), branchId (FK→HotelBranch), typeCode, typeName, maxCapacity, numBeds, basePrice, areaM2, description, isActive, createdAt, updatedAt | REQ-005,007,021 · UC05, UC07, UC18 |
 | Phòng vật lý | **Room** | roomId (PK), branchId (FK→HotelBranch), roomTypeId (FK→RoomType), roomNumber, floorNum, status (RoomStatus enum), cleaningStatus (CleaningStatus enum), description, createdAt, updatedAt | REQ-020,021 · UC17, UC18 |
@@ -124,6 +124,8 @@ classDiagram
         +Long branchId
         +String avatarUrl
         +Boolean isActive
+        +String confirmationToken
+        +LocalDateTime confirmationTokenExpiresAt
         +LocalDateTime createdAt
         +LocalDateTime updatedAt
         +authenticate(password) Boolean

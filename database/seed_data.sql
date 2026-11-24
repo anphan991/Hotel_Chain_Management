@@ -14,14 +14,14 @@ INSERT INTO hotel_branches (id, branch_code, branch_name, address, city, phone, 
 ON DUPLICATE KEY UPDATE branch_name=VALUES(branch_name);
 
 -- 2. TÀI KHOẢN MẪU (ĐỦ CÁC VAI TRÒ)
-INSERT INTO accounts (id, username, password_hash, full_name, email, phone, role, branch_id, is_active) VALUES
-(1, 'admin', '$2a$10$ddn3EFgJXWaKylZlAvLsT.rIDVMzKZbH1ZDRxypA9WG.cEXRdZxOK', 'Quản Trị Toàn Chuỗi', 'admin@hotelchain.vn', '0901111111', 'ROLE_ADMIN', NULL, TRUE),
-(2, 'manager_hn', '$2a$10$ddn3EFgJXWaKylZlAvLsT.rIDVMzKZbH1ZDRxypA9WG.cEXRdZxOK', 'Trần Văn Quản Lý (HN)', 'manager.hn@hotelchain.vn', '0902222221', 'ROLE_MANAGER', 1, TRUE),
-(3, 'reception_hn', '$2a$10$ddn3EFgJXWaKylZlAvLsT.rIDVMzKZbH1ZDRxypA9WG.cEXRdZxOK', 'Lê Thị Lễ Tân (HN)', 'reception.hn@hotelchain.vn', '0903333331', 'ROLE_RECEPTIONIST', 1, TRUE),
-(4, 'housekeeper_hn', '$2a$10$ddn3EFgJXWaKylZlAvLsT.rIDVMzKZbH1ZDRxypA9WG.cEXRdZxOK', 'Nguyễn Thị Dọn Phòng (HN)', 'hk.hn@hotelchain.vn', '0904444441', 'ROLE_HOUSEKEEPER', 1, TRUE),
-(5, 'manager_dn', '$2a$10$ddn3EFgJXWaKylZlAvLsT.rIDVMzKZbH1ZDRxypA9WG.cEXRdZxOK', 'Phạm Minh Quản Lý (ĐN)', 'manager.dn@hotelchain.vn', '0902222222', 'ROLE_MANAGER', 2, TRUE),
-(6, 'reception_dn', '$2a$10$ddn3EFgJXWaKylZlAvLsT.rIDVMzKZbH1ZDRxypA9WG.cEXRdZxOK', 'Võ Thị Lễ Tân (ĐN)', 'reception.dn@hotelchain.vn', '0903333332', 'ROLE_RECEPTIONIST', 2, TRUE),
-(7, 'customer1', '$2a$10$ddn3EFgJXWaKylZlAvLsT.rIDVMzKZbH1ZDRxypA9WG.cEXRdZxOK', 'Hoàng Văn Khách', 'khach1@gmail.com', '0912345678', 'ROLE_CUSTOMER', NULL, TRUE)
+INSERT INTO accounts (id, username, password_hash, full_name, email, phone, role, branch_id, is_active, confirmation_token, confirmation_token_expires_at) VALUES
+(1, 'admin', '$2a$10$ddn3EFgJXWaKylZlAvLsT.rIDVMzKZbH1ZDRxypA9WG.cEXRdZxOK', 'Quản Trị Toàn Chuỗi', 'admin@hotelchain.vn', '0901111111', 'ROLE_ADMIN', NULL, TRUE, NULL, NULL),
+(2, 'manager_hn', '$2a$10$ddn3EFgJXWaKylZlAvLsT.rIDVMzKZbH1ZDRxypA9WG.cEXRdZxOK', 'Trần Văn Quản Lý (HN)', 'manager.hn@hotelchain.vn', '0902222221', 'ROLE_MANAGER', 1, TRUE, NULL, NULL),
+(3, 'reception_hn', '$2a$10$ddn3EFgJXWaKylZlAvLsT.rIDVMzKZbH1ZDRxypA9WG.cEXRdZxOK', 'Lê Thị Lễ Tân (HN)', 'reception.hn@hotelchain.vn', '0903333331', 'ROLE_RECEPTIONIST', 1, TRUE, NULL, NULL),
+(4, 'housekeeper_hn', '$2a$10$ddn3EFgJXWaKylZlAvLsT.rIDVMzKZbH1ZDRxypA9WG.cEXRdZxOK', 'Nguyễn Thị Dọn Phòng (HN)', 'hk.hn@hotelchain.vn', '0904444441', 'ROLE_HOUSEKEEPER', 1, TRUE, NULL, NULL),
+(5, 'manager_dn', '$2a$10$ddn3EFgJXWaKylZlAvLsT.rIDVMzKZbH1ZDRxypA9WG.cEXRdZxOK', 'Phạm Minh Quản Lý (ĐN)', 'manager.dn@hotelchain.vn', '0902222222', 'ROLE_MANAGER', 2, TRUE, NULL, NULL),
+(6, 'reception_dn', '$2a$10$ddn3EFgJXWaKylZlAvLsT.rIDVMzKZbH1ZDRxypA9WG.cEXRdZxOK', 'Võ Thị Lễ Tân (ĐN)', 'reception.dn@hotelchain.vn', '0903333332', 'ROLE_RECEPTIONIST', 2, TRUE, NULL, NULL),
+(7, 'customer1', '$2a$10$ddn3EFgJXWaKylZlAvLsT.rIDVMzKZbH1ZDRxypA9WG.cEXRdZxOK', 'Hoàng Văn Khách', 'khach1@gmail.com', '0912345678', 'ROLE_CUSTOMER', NULL, TRUE, NULL, NULL)
 ON DUPLICATE KEY UPDATE full_name=VALUES(full_name);
 
 -- 3. HỒ SƠ KHÁCH HÀNG

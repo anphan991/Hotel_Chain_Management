@@ -27,18 +27,28 @@ public class AuthController {
         @RequestParam(value = "disabled", required = false) String disabled,
         @RequestParam(value = "logout", required = false) String logout,
         @RequestParam(value = "registered", required = false) String registered,
+        @RequestParam(value = "confirmed", required = false) String confirmed,
+        @RequestParam(value = "confirmError", required = false) String confirmError,
         Model model
     ) {
-        if (disabled != null) {
-            model.addAttribute("errorMessage", "Tài khoản đang bị tạm khóa. Vui lòng liên hệ bộ phận hỗ trợ.");
+        if (confirmError != null) {
+            model.addAttribute("errorMessage",
+                "Liên kết xác nhận không hợp lệ hoặc đã hết hạn. Vui lòng đăng ký lại hoặc liên hệ hỗ trợ.");
+        } else if (disabled != null) {
+            model.addAttribute("errorMessage",
+                "Tài khoản chưa được xác nhận hoặc đang bị tạm khóa. Vui lòng kiểm tra email để xác nhận tài khoản.");
         } else if (error != null) {
             model.addAttribute("errorMessage", "Tên đăng nhập, email hoặc mật khẩu không chính xác.");
         }
         if (logout != null) {
             model.addAttribute("infoMessage", "Đã đăng xuất an toàn khỏi hệ thống.");
         }
+        if (confirmed != null) {
+            model.addAttribute("infoMessage", "Xác nhận tài khoản thành công. Vui lòng đăng nhập để tiếp tục.");
+        }
         if (registered != null) {
-            model.addAttribute("infoMessage", "Đăng ký thành viên thành công. Vui lòng đăng nhập để tiếp tục.");
+            model.addAttribute("infoMessage",
+                "Đăng ký thành công. Vui lòng kiểm tra email để xác nhận tài khoản trước khi đăng nhập.");
         }
         model.addAttribute("pageTitle", "Đăng nhập hệ thống");
         return "auth/login";
@@ -79,6 +89,16 @@ public class AuthController {
         } catch (IllegalArgumentException ex) {
             model.addAttribute("errorMessage", ex.getMessage());
             return "auth/register";
+        }
+    }
+
+    @GetMapping("/confirm-account")
+    public String confirmAccount(@RequestParam("token") String token) {
+        try {
+            authService.confirmAccount(token);
+            return "redirect:/login?confirmed=true";
+        } catch (IllegalArgumentException ex) {
+            return "redirect:/login?confirmError=true";
         }
     }
 
