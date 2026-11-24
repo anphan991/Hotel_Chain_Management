@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thông báo hủy đặt phòng UTEHotel</title>
+</head>
+<body style="margin:0; padding:0; background-color:#F1ECE3; font-family:Arial, Helvetica, sans-serif; color:#191816;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#F1ECE3; padding:24px 12px;">
+    <tr>
+        <td align="center">
+            <table role="presentation" width="600" cellpadding="0" cellspacing="0"
+                   style="width:600px; max-width:600px; background-color:#FFFFFF; border:1px solid #E5DDD0;">
+                <tr>
+                    <td style="background-color:#24382C; padding:28px 32px;">
+                        <div style="font-family:Georgia,'Times New Roman',serif; font-size:22px; letter-spacing:5px; color:#FAF8F4;">UTEHOTEL</div>
+                        <div style="font-size:11px; letter-spacing:3px; color:#9C7E54; margin-top:6px;">RESORTS &middot; HERITAGE</div>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:36px 32px 8px 32px;">
+                        <div style="font-size:11px; letter-spacing:2px; text-transform:uppercase; color:#9C7E54; font-weight:bold;">Hủy đặt phòng</div>
+                        <h1 style="font-family:Georgia,'Times New Roman',serif; font-weight:normal; font-size:26px; color:#191816; margin:12px 0 0 0;">
+                            Đơn đặt phòng đã được hủy
+                        </h1>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:16px 32px 8px 32px; font-size:15px; line-height:1.7; color:#5D5850;">
+                        <p style="margin:0 0 14px 0;">Kính gửi <strong style="color:#24382C;" th:text="${customerName}">Quý khách</strong>,</p>
+                        <p style="margin:0;">
+                            Chúng tôi xác nhận đơn đặt phòng <strong style="color:#24382C;" th:text="${bookingCode}">BK-000000</strong>
+                            của bạn đã được hủy thành công.
+                        </p>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:12px 32px;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E5DDD0;">
+                            <tr>
+                                <td colspan="2" style="background-color:#24382C; color:#FAF8F4; font-size:13px; letter-spacing:1px; padding:12px 18px;">
+                                    CHI TIẾT ĐƠN ĐÃ HỦY
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="width:38%; padding:11px 18px; font-size:14px; color:#5D5850; background-color:#FAF8F4; border-top:1px solid #E5DDD0;">Chi nhánh</td>
+                                <td style="padding:11px 18px; font-size:14px; color:#191816; border-top:1px solid #E5DDD0;">
+                                    <span th:text="${branchName}">UTEHotel</span>
+                                    <div style="font-size:12px; color:#5D5850;" th:text="${branchAddress}">Địa chỉ</div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding:11px 18px; font-size:14px; color:#5D5850; background-color:#FAF8F4; border-top:1px solid #E5DDD0;">Thời gian dự kiến</td>
+                                <td style="padding:11px 18px; font-size:14px; color:#191816; border-top:1px solid #E5DDD0;">
+                                    <span th:text="${checkIn}">01/01/2026</span> &rarr; <span th:text="${checkOut}">02/01/2026</span>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:12px 32px 8px 32px;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                               style="border:1px solid #E5DDD0; background-color:#FAF8F4;">
+                            <tr>
+                                <td style="padding:18px 20px;">
+                                    <div th:if="${refundEligible}" style="font-size:15px; line-height:1.7; color:#5D5850;">
+                                        <div style="color:#24382C; font-weight:bold; margin-bottom:6px;">&#10003; Đủ điều kiện hoàn cọc</div>
+                                        Số tiền cọc <strong th:text="${refundAmount}">0 ₫</strong> sẽ được hoàn lại trong vòng
+                                        <strong>3 &ndash; 5 ngày làm việc</strong> tới tài khoản thanh toán của bạn.
+                                    </div>
+                                    <div th:unless="${refundEligible}" style="font-size:15px; line-height:1.7; color:#5D5850;">
+                                        <div style="color:#9E5E44; font-weight:bold; margin-bottom:6px;">! Không đủ điều kiện hoàn cọc</div>
+                                        Theo chính sách, đơn hủy trong vòng 48 giờ trước giờ nhận phòng sẽ không được hoàn lại tiền cọc.
+                                    </div>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:16px 32px 36px 32px; font-size:13px; line-height:1.7; color:#5D5850;">
+                        <p style="margin:0;">
+                            Bạn muốn lên lịch trình mới? Ghé thăm
+                            <a th:href="${homeUrl}" style="color:#24382C;">UTEHotel</a> để khám phá ưu đãi phòng trống.
+                            Mọi thắc mắc xin liên hệ <span style="color:#24382C;">concierge@utehotel.vn</span>.
+                        </p>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="background-color:#191816; padding:20px 32px; color:#B9B3AA; font-size:12px; line-height:1.7;">
+                        <div>UTEHotel Collection &middot; Hotline <strong style="color:#FAF8F4;">1900 6868</strong> &middot; concierge@utehotel.vn</div>
+                        <div style="margin-top:6px;">&copy; 2026 UTEHotel Collection. Email tự động, vui lòng không trả lời.</div>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

@@ -76,13 +76,27 @@ public class AuthApiController {
             userMap.put("email", created.getEmail());
             userMap.put("role", created.getRole().name());
             return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.ok("Đăng ký tài khoản thành công", userMap));
+                .body(ApiResponse.ok(
+                    "Đăng ký thành công. Vui lòng kiểm tra email để xác nhận tài khoản trước khi đăng nhập.",
+                    userMap));
         } catch (DuplicateResourceException ex) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(ApiErrorResponse.of("DUPLICATE_RESOURCE", ex.getMessage(), Collections.emptyList()));
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest()
                 .body(ApiErrorResponse.of("VALIDATION_FAILED", ex.getMessage(), Collections.emptyList()));
+        }
+    }
+
+    @GetMapping("/confirm")
+    public ResponseEntity<?> confirm(@RequestParam("token") String token) {
+        try {
+            authService.confirmAccount(token);
+            return ResponseEntity.ok(
+                ApiResponse.ok("Xác nhận tài khoản thành công. Bạn có thể đăng nhập.", null));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest()
+                .body(ApiErrorResponse.of("INVALID_TOKEN", ex.getMessage(), Collections.emptyList()));
         }
     }
 

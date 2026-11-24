@@ -9,25 +9,34 @@ import com.hotel.chain.exception.DuplicateResourceException;
 import com.hotel.chain.repository.AccountRepository;
 import com.hotel.chain.repository.CustomerRepository;
 import com.hotel.chain.service.AuthService;
+import com.hotel.chain.service.EmailService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.util.UUID;
+
 @Service
 public class AuthServiceImpl implements AuthService {
+
+    private static final long CONFIRMATION_TOKEN_TTL_HOURS = 24;
 
     private final AccountRepository accountRepository;
     private final CustomerRepository customerRepository;
     private final PasswordEncoder passwordEncoder;
+    private final EmailService emailService;
 
     public AuthServiceImpl(
         AccountRepository accountRepository,
         CustomerRepository customerRepository,
-        PasswordEncoder passwordEncoder
+        PasswordEncoder passwordEncoder,
+        EmailService emailService
     ) {
         this.accountRepository = accountRepository;
         this.customerRepository = customerRepository;
         this.passwordEncoder = passwordEncoder;
+        this.emailService = emailService;
     }
 
     @Override
@@ -48,6 +57,8 @@ public class AuthServiceImpl implements AuthService {
             throw new DuplicateResourceException("email", "Địa chỉ email đã được đăng ký");
         }
 
+        String confirmationToken = UUID.randomUUID().toString();
+
         Account account = accountRepository.save(Account.builder()
             .username(username)
             .passwordHash(passwordEncoder.encode(request.getPassword()))
@@ -55,7 +66,9 @@ public class AuthServiceImpl implements AuthService {
             .email(email)
             .phone(phone)
             .role(Role.ROLE_CUSTOMER)
-            .isActive(true)
+            .isActive(false)
+            .confirmationToken(confirmationToken)
+            .confirmationTokenExpiresAt(LocalDateTime.now().plusHours(CONFIRMATION_TOKEN_TTL_HOURS))
             .build());
 
         customerRepository.save(Customer.builder()
@@ -66,6 +79,30 @@ public class AuthServiceImpl implements AuthService {
             .vipRank(VipRank.STANDARD)
             .build());
 
+        emailService.sendConfirmationEmail(account.getEmail(), account.getFullName(), confirmationToken);
+
         return account;
+    }
+
+    @Override
+    @Transactional
+    public Account confirmAccount(String token) {
+        if (token == null || token.isBlank()) {
+            throw new IllegalArgumentException("Liên kết xác nhận không hợp lệ.");
+        }
+
+        Account account = accountRepository.findByConfirmationToken(token)
+            .orElseThrow(() -> new IllegalArgumentException(
+                "Liên kết xác nhận không hợp lệ hoặc đã được sử dụng."));
+
+        if (account.getConfirmationTokenExpiresAt() != null
+            && account.getConfirmationTokenExpiresAt().isBefore(LocalDateTime.now())) {
+            throw new IllegalArgumentException("Liên kết xác nhận đã hết hạn. Vui lòng đăng ký lại.");
+        }
+
+        account.setIsActive(true);
+        account.setConfirmationToken(null);
+        account.setConfirmationTokenExpiresAt(null);
+        return accountRepository.save(account);
     }
 }
