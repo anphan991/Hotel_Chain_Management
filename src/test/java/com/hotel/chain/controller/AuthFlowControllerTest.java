@@ -79,7 +79,7 @@ class AuthFlowControllerTest {
     }
 
     @Test
-    @DisplayName("UC01 và UC02: Đăng ký tài khoản mới trên Web rồi đăng nhập thành công")
+    @DisplayName("UC01 và UC02: Đăng ký, xác nhận email kích hoạt rồi đăng nhập thành công")
     void webRegisterAndLoginShouldWork() throws Exception {
         mockMvc.perform(get("/register"))
             .andExpect(status().isOk())
@@ -98,8 +98,26 @@ class AuthFlowControllerTest {
 
         Account saved = accountRepository.findByUsername("minhtuan_test").orElseThrow();
         assertThat(customerRepository.findByAccountId(saved.getId())).isPresent();
+        // Tài khoản mới chưa được kích hoạt và có token xác nhận
+        assertThat(saved.getIsActive()).isFalse();
+        assertThat(saved.getConfirmationToken()).isNotBlank();
 
-        // Đăng nhập bằng tài khoản vừa tạo
+        // Chưa xác nhận -> đăng nhập bị từ chối (chuyển tới thông báo disabled)
+        mockMvc.perform(post("/login")
+                .with(csrf())
+                .param("username", "minhtuan_test")
+                .param("password", "Secret123"))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/login?disabled=true"));
+
+        // Nhấn liên kết xác nhận trong email để kích hoạt tài khoản
+        mockMvc.perform(get("/confirm-account").param("token", saved.getConfirmationToken()))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/login?confirmed=true"));
+
+        assertThat(accountRepository.findByUsername("minhtuan_test").orElseThrow().getIsActive()).isTrue();
+
+        // Sau khi xác nhận -> đăng nhập thành công và nhận JWT cookie
         mockMvc.perform(post("/login")
                 .with(csrf())
                 .param("username", "minhtuan_test")
