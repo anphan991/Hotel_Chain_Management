@@ -256,6 +256,29 @@ h1, h2, h3, h4, h5, .font-serif {
     color: #FAF8F4;
 }
 
+.btn-ute-outline-light {
+    background-color: transparent;
+    color: #FAF8F4;
+    border: 1px solid rgba(250, 248, 244, 0.55);
+    border-radius: 2px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    padding: 0.72rem 1.45rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-ute-outline-light:hover {
+    background-color: #FAF8F4;
+    border-color: #FAF8F4;
+    color: var(--ute-forest);
+    transform: translateY(-1px);
+}
+
 /* Hero and Page Banner */
 .hero-sanctuary {
     background: linear-gradient(180deg, rgba(18, 20, 18, 0.36) 0%, rgba(18, 20, 18, 0.76) 100%),
@@ -941,4 +964,8 @@ h1, h2, h3, h4, h5, .font-serif {
 
 .ute-footer a:hover {
     color: #DFC9A6;
+}
+
+.ute-footer .form-control::placeholder {
+    color: rgba(250, 248, 244, 0.52);
 }
