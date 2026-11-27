@@ -38,4 +38,8 @@ public class BookingHoldRequest {
 
     @Builder.Default
     private String rateType = "STANDARD";
+
+    @Min(value = 0, message = "Số điểm quy đổi không được âm")
+    @Builder.Default
+    private Integer pointsToRedeem = 0;
 }

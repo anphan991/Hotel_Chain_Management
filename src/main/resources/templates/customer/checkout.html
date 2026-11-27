@@ -192,6 +192,82 @@
                                         </button>
                                     </div>
                                 </div>
+
+                                <!-- PHẦN ĐẶC QUYỀN HẠNG THÀNH VIÊN & QUY ĐỔI ĐIỂM -->
+                                <div class="col-12" th:if="${isMemberLoggedIn and pricingQuote != null}">
+                                    <div class="p-3 border" style="background-color: #F7F9F7; border-color: rgba(36, 56, 44, 0.25) !important;">
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                            <div class="fw-semibold small" style="color: var(--ute-forest);">
+                                                <i class="bi bi-award-fill me-1"></i>
+                                                Đặc quyền hạng <span th:text="${pricingQuote.tierName}">Gold Member</span>
+                                            </div>
+                                            <span th:if="${pricingQuote.branchOverrideApplied}" class="ute-member-badge" style="font-size: 0.66rem;">
+                                                Chính sách riêng tại chi nhánh
+                                            </span>
+                                        </div>
+
+                                        <div th:if="${pricingQuote.seasonalDiscountBlocked}" class="alert alert-warning py-2 px-3 small rounded-1 mb-3">
+                                            <i class="bi bi-calendar2-event me-1"></i>
+                                            Giai đoạn mùa cao điểm (<strong th:text="${pricingQuote.seasonalPriceName}">Mùa lễ</strong>): giữ nguyên giá niêm yết (không áp dụng giảm %), chuyển sang tặng thêm
+                                            <strong th:text="${'+' + pricingQuote.seasonalBonusPoints + ' điểm'}">+300 điểm</strong>
+                                            <span th:if="${pricingQuote.seasonalBonusCredit.compareTo(T(java.math.BigDecimal).ZERO) > 0}">
+                                                cùng <strong th:text="${#numbers.formatDecimal(pricingQuote.seasonalBonusCredit, 0, 'COMMA', 0, 'POINT') + ' đ'}">150,000 đ</strong> credit dịch vụ bổ sung
+                                            </span>.
+                                        </div>
+
+                                        <!-- Quy đổi điểm trừ thẳng tổng tiền phòng -->
+                                        <div class="mb-3 pb-3 border-bottom" style="border-color: rgba(36, 56, 44, 0.15) !important;">
+                                            <div class="d-flex justify-content-between align-items-center small mb-2">
+                                                <label for="pointsToRedeemInput" class="fw-semibold text-dark mb-0">
+                                                    Đổi điểm trừ thẳng tiền phòng
+                                                </label>
+                                                <span class="text-muted">
+                                                    Đang có: <strong class="text-dark" th:text="${pricingQuote.availablePoints}">650</strong> điểm
+                                                </span>
+                                            </div>
+                                            <div th:if="${pricingQuote.maxRedeemablePoints > 0}" class="d-flex flex-wrap align-items-center gap-2">
+                                                <div class="input-group input-group-sm" style="max-width: 210px;">
+                                                    <input type="number" id="pointsToRedeemInput" min="0"
+                                                           th:max="${pricingQuote.maxRedeemablePoints}"
+                                                           value="0" class="form-control">
+                                                    <span class="input-group-text">điểm</span>
+                                                </div>
+                                                <button type="button" id="redeemZeroBtn" class="btn btn-ute-outline btn-sm py-1 px-2" style="font-size: 0.72rem;">Không dùng</button>
+                                                <button type="button" id="redeemMaxBtn" class="btn btn-ute-forest btn-sm py-1 px-2" style="font-size: 0.72rem;"
+                                                        th:attr="data-max-points=${pricingQuote.maxRedeemablePoints}">
+                                                    Dùng tối đa (<span id="maxRedeemableLabel" th:text="${pricingQuote.maxRedeemablePoints}">250</span>)
+                                                </button>
+                                            </div>
+                                            <div th:if="${pricingQuote.maxRedeemablePoints > 0}" class="text-muted mt-1" style="font-size: 0.75rem;">
+                                                1 điểm = <span th:text="${#numbers.formatDecimal(pricingQuote.pointRedeemValueVnd, 0, 'COMMA', 0, 'POINT') + ' đ'}">1,000 đ</span>, tối đa <span th:text="${pricingQuote.redeemMaxPercent + '%'}">25%</span> tiền phòng.
+                                                <span id="pointsRedeemPreviewText" class="fw-semibold ms-1" style="color: var(--ute-forest);"></span>
+                                            </div>
+                                            <div th:if="${pricingQuote.maxRedeemablePoints == 0}" class="text-muted small">
+                                                Tài khoản của bạn hiện chưa đủ điểm khả dụng hoặc hạng Standard chưa mở khóa tính năng đổi điểm.
+                                            </div>
+                                        </div>
+
+                                        <!-- Quyền lợi dịch vụ & nhận/trả phòng -->
+                                        <div class="small">
+                                            <div class="mb-2" th:if="${pricingQuote.serviceCreditGranted.compareTo(T(java.math.BigDecimal).ZERO) > 0}">
+                                                <i class="bi bi-cup-hot me-1" style="color: var(--ute-forest);"></i>
+                                                Tặng kèm <strong id="formServiceCreditLabel" th:text="${#numbers.formatDecimal(pricingQuote.serviceCreditGranted, 0, 'COMMA', 0, 'POINT') + ' đ'}">200,000 đ</strong> credit dịch vụ (Spa, Minibar, Ẩm thực tại khách sạn).
+                                            </div>
+                                            <div class="form-check mb-1" th:if="${pricingQuote.flexibleHoursGranted > 0}">
+                                                <input class="form-check-input" type="checkbox" id="requestFlexibleHours" checked>
+                                                <label class="form-check-label" for="requestFlexibleHours">
+                                                    Yêu cầu nhận phòng sớm hoặc trả phòng trễ linh hoạt (<strong th:text="${'+' + pricingQuote.flexibleHoursGranted + ' giờ'}">+2 giờ</strong>)
+                                                </label>
+                                            </div>
+                                            <div class="form-check" th:if="${pricingQuote.upgradeEligible}">
+                                                <input class="form-check-input" type="checkbox" id="requestFreeUpgrade" checked>
+                                                <label class="form-check-label" for="requestFreeUpgrade">
+                                                    Yêu cầu ưu tiên nâng hạng phòng miễn phí khi check-in (nếu còn phòng trống)
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
 
                             <div class="mt-4 pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-3" style="border-color: var(--ute-border) !important;">
@@ -213,7 +289,7 @@
                             Mã đơn chính: <strong style="color: var(--ute-forest);" id="createdBookingCode">BK-000000</strong>
                         </h3>
                         <p class="text-secondary small mb-4">
-                            Tất cả các phòng dưới đây đang được giữ chỗ cho bạn trong vòng <strong>15 phút</strong> để hoàn tất thanh toán tiền cọc 50% trong một lần.
+                            Danh sách phòng đang được tạm giữ chỗ riêng cho quý khách trong <strong>15 phút</strong>, vui lòng hoàn tất quá trình bên dưới để xác nhận đơn đặt phòng.
                         </p>
 
                         <!-- Danh sách toàn bộ các phòng đã đặt (phòng cũ + phòng mới) -->
@@ -228,15 +304,19 @@
 
                         <div class="p-3 mb-4 small" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
                             <div class="d-flex justify-content-between mb-2">
-                                <span class="text-muted">Người nhận phòng</span>
+                                <span class="text-muted">Khách hàng</span>
                                 <strong id="createdCustomerName">Khách hàng</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2 d-none" id="createdTierRow">
+                                <span class="text-muted">Hạng thành viên và đặc quyền</span>
+                                <strong id="createdTierText" style="color: var(--ute-forest);">Gold Member</strong>
                             </div>
                             <div class="d-flex justify-content-between mb-2">
                                 <span class="text-muted">Tổng giá trị tất cả các phòng</span>
                                 <strong id="createdTotalAmount">0 đ</strong>
                             </div>
                             <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color: var(--ute-border) !important;">
-                                <span class="fw-semibold" style="color: var(--ute-forest);">Tổng tiền cọc thanh toán 1 lần (50%)</span>
+                                <span class="fw-semibold" style="color: var(--ute-forest);">Tổng thanh toán trước</span>
                                 <strong class="fs-5" style="color: var(--ute-forest);" id="createdDepositAmount">0 đ</strong>
                             </div>
                         </div>
@@ -298,16 +378,26 @@
                             </div>
 
                             <!-- Trạng thái biểu giá thành viên -->
-                            <div th:if="${useMemberRate}" class="p-2 px-3 mb-3 small d-flex justify-content-between align-items-center"
+                            <div th:if="${useMemberRate and pricingQuote != null}" class="p-2 px-3 mb-3 small"
                                  style="background-color: #F4F7F4; border: 1px solid rgba(36, 56, 44, 0.25); color: var(--ute-forest);">
-                                <span><i class="bi bi-stars me-1"></i>Đang áp dụng Member Rate (-15%)</span>
-                                <span class="text-muted text-decoration-line-through"
-                                      th:text="${#numbers.formatDecimal(standardNightlyPrice, 0, 'COMMA', 0, 'POINT') + ' đ/đêm'}">800,000 đ/đêm</span>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span>
+                                        <i class="bi bi-stars me-1"></i>
+                                        <strong th:text="${pricingQuote.tierName}">Gold Member</strong>
+                                        <span th:if="${!pricingQuote.seasonalDiscountBlocked and pricingQuote.tierDiscountPercent.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
+                                              th:text="${' (-' + #numbers.formatDecimal(pricingQuote.tierDiscountPercent, 0, 0) + '%)'}"> (-10%)</span>
+                                        <span th:if="${!pricingQuote.seasonalDiscountBlocked and pricingQuote.tierDiscountPercent.compareTo(T(java.math.BigDecimal).ZERO) == 0}"> (0%)</span>
+                                        <span th:if="${pricingQuote.seasonalDiscountBlocked}"> (Giá mùa cao điểm)</span>
+                                    </span>
+                                    <span th:if="${pricingQuote.tierDiscountAmount.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
+                                          class="text-muted text-decoration-line-through"
+                                          th:text="${#numbers.formatDecimal(standardNightlyPrice, 0, 'COMMA', 0, 'POINT') + ' đ/đêm'}">800,000 đ/đêm</span>
+                                </div>
                             </div>
                             <div th:if="${!useMemberRate}" class="p-2 px-3 mb-3 small d-flex justify-content-between align-items-center"
                                  style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
                                 <span class="text-muted">Biểu giá áp dụng: <strong class="text-dark">Giá tiêu chuẩn</strong></span>
-                                <a th:href="@{/login}" class="text-decoration-none fw-semibold" style="color: var(--ute-forest);">Đăng nhập giảm 15%</a>
+                                <a th:href="@{/login}" class="text-decoration-none fw-semibold" style="color: var(--ute-forest);">Đăng nhập nhận ưu đãi</a>
                             </div>
 
                             <div class="p-3 mb-3 small" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
@@ -325,6 +415,17 @@
                                     </span>
                                     <span class="text-secondary" id="summaryGuestsText" th:text="${numGuests + ' khách'}">2 khách</span>
                                 </div>
+                                <div class="d-flex justify-content-between mb-2"
+                                     id="summaryTierDiscountRow"
+                                     th:classappend="${pricingQuote == null or pricingQuote.tierDiscountAmount.compareTo(T(java.math.BigDecimal).ZERO) <= 0 ? 'd-none' : ''}">
+                                    <span class="text-success">Giảm giá hạng thành viên</span>
+                                    <strong class="text-success" id="summaryTierDiscountAmount"
+                                            th:text="${pricingQuote != null ? ('-' + #numbers.formatDecimal(pricingQuote.tierDiscountAmount, 0, 'COMMA', 0, 'POINT') + ' đ') : '0 đ'}">-0 đ</strong>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2 d-none" id="summaryPointsDiscountRow">
+                                    <span class="text-success">Đổi điểm trừ tiền phòng</span>
+                                    <strong class="text-success" id="summaryPointsDiscountAmount">-0 đ</strong>
+                                </div>
                                 <div class="d-flex justify-content-between text-muted mb-2">
                                     <span>Thuế VAT và phí dịch vụ</span>
                                     <span style="color: var(--ute-forest);">Đã bao gồm</span>
@@ -333,7 +434,7 @@
                                 <hr class="my-2">
 
                                 <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <span class="fw-semibold text-dark">Tổng tiền phòng hiện tại</span>
+                                    <span class="fw-semibold text-dark">Tổng tiền phòng sau ưu đãi</span>
                                     <strong class="fs-6 text-dark" id="summaryTotalAmount"
                                             th:text="${#numbers.formatDecimal(estimatedTotal, 0, 'COMMA', 0, 'POINT') + ' đ'}">2,900,000 đ</strong>
                                 </div>
@@ -341,17 +442,32 @@
                                 <div class="d-flex justify-content-between align-items-center py-2 px-2 mt-2"
                                      style="background-color: #FFFFFF; border: 1px dashed var(--ute-forest);">
                                     <div>
-                                        <div class="fw-bold" style="color: var(--ute-forest);">Tiền cọc quy định (50%)</div>
-                                        <div class="text-muted" style="font-size: 0.72rem;">Thanh toán qua VietQR PayOS</div>
+                                        <div class="fw-bold" style="color: var(--ute-forest);">Khoản thanh toán trước</div>
+                                        <div class="text-muted" style="font-size: 0.72rem;">Thanh toán qua VietQR</div>
                                     </div>
                                     <strong class="fs-5" style="color: var(--ute-forest);" id="summaryDepositAmount"
                                             th:text="${#numbers.formatDecimal(requiredDeposit, 0, 'COMMA', 0, 'POINT') + ' đ'}">1,450,000 đ</strong>
                                 </div>
 
                                 <div class="d-flex justify-content-between text-muted mt-2">
-                                    <span>Còn lại thanh toán khi trả phòng</span>
+                                    <span>Còn lại thanh toán khi nhận phòng</span>
                                     <strong id="summaryRemainingAmount"
                                             th:text="${#numbers.formatDecimal(remainingAtCheckOut, 0, 'COMMA', 0, 'POINT') + ' đ'}">1,450,000 đ</strong>
+                                </div>
+
+                                <div th:if="${useMemberRate and pricingQuote != null}" class="mt-3 pt-2 border-top" style="border-color: var(--ute-border) !important;">
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <span class="text-muted">Điểm tích lũy dự kiến</span>
+                                        <strong style="color: var(--ute-forest);" id="summaryEarnPoints"
+                                                th:text="${'+' + pricingQuote.totalExpectedEarnPoints + ' điểm'}">+20 điểm</strong>
+                                    </div>
+                                    <div class="d-flex justify-content-between"
+                                         id="summaryServiceCreditRow"
+                                         th:classappend="${pricingQuote.serviceCreditGranted.compareTo(T(java.math.BigDecimal).ZERO) <= 0 ? 'd-none' : ''}">
+                                        <span class="text-muted">Credit dịch vụ tại chi nhánh</span>
+                                        <strong style="color: var(--ute-bronze-dark);" id="summaryServiceCredit"
+                                                th:text="${#numbers.formatDecimal(pricingQuote.serviceCreditGranted, 0, 'COMMA', 0, 'POINT') + ' đ'}">200,000 đ</strong>
+                                    </div>
                                 </div>
                             </div>
 
@@ -419,16 +535,89 @@
             }
         }
 
-        function updateSummaryTotals() {
+        async function updateSummaryTotals() {
             const qty = parseInt(qtySelect.value, 10) || 1;
             const guests = parseInt(guestsSelect.value, 10) || 2;
+            const pointsInput = document.getElementById('pointsToRedeemInput');
+            const requestedPoints = pointsInput ? (parseInt(pointsInput.value, 10) || 0) : 0;
+
+            document.getElementById('summaryQuantity').textContent = qty;
+            document.getElementById('summaryGuestsText').textContent = guests + ' khách';
+
+            try {
+                const quoteRes = await fetch('/api/bookings/quote', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        branchId: Number(document.getElementById('branchId').value),
+                        roomTypeId: Number(document.getElementById('roomTypeId').value),
+                        checkInDate: document.getElementById('checkInDate').value,
+                        checkOutDate: document.getElementById('checkOutDate').value,
+                        quantity: qty,
+                        numGuests: guests,
+                        pointsToRedeem: requestedPoints
+                    })
+                });
+                const quoteBody = await quoteRes.json();
+                if (quoteRes.ok && quoteBody.success && quoteBody.data) {
+                    const q = quoteBody.data;
+                    document.getElementById('summaryNightlyRate').textContent = formatVnd(q.effectiveNightlyPrice);
+                    document.getElementById('summaryTotalAmount').textContent = formatVnd(q.finalTotalAmount);
+                    document.getElementById('summaryDepositAmount').textContent = formatVnd(q.requiredDeposit);
+                    document.getElementById('summaryRemainingAmount').textContent = formatVnd(q.remainingAtCheckOut);
+
+                    const tierRow = document.getElementById('summaryTierDiscountRow');
+                    const tierAmt = document.getElementById('summaryTierDiscountAmount');
+                    if (tierRow && tierAmt) {
+                        const hasTierDisc = Number(q.tierDiscountAmount || 0) > 0;
+                        tierRow.classList.toggle('d-none', !hasTierDisc);
+                        tierAmt.textContent = '-' + formatVnd(q.tierDiscountAmount || 0);
+                    }
+
+                    const ptsRow = document.getElementById('summaryPointsDiscountRow');
+                    const ptsAmt = document.getElementById('summaryPointsDiscountAmount');
+                    if (ptsRow && ptsAmt) {
+                        const hasPtsDisc = Number(q.pointsDiscountAmount || 0) > 0;
+                        ptsRow.classList.toggle('d-none', !hasPtsDisc);
+                        ptsAmt.textContent = '-' + formatVnd(q.pointsDiscountAmount || 0);
+                    }
+
+                    const earnEl = document.getElementById('summaryEarnPoints');
+                    if (earnEl) earnEl.textContent = '+' + (q.totalExpectedEarnPoints || 0) + ' điểm';
+
+                    const creditRow = document.getElementById('summaryServiceCreditRow');
+                    const creditEl = document.getElementById('summaryServiceCredit');
+                    if (creditRow && creditEl) {
+                        const hasCredit = Number(q.serviceCreditGranted || 0) > 0;
+                        creditRow.classList.toggle('d-none', !hasCredit);
+                        creditEl.textContent = formatVnd(q.serviceCreditGranted || 0);
+                    }
+
+                    if (pointsInput) {
+                        pointsInput.max = q.maxRedeemablePoints || 0;
+                        if (Number(pointsInput.value) !== Number(q.pointsUsed)) {
+                            pointsInput.value = q.pointsUsed || 0;
+                        }
+                    }
+                    const maxLabel = document.getElementById('maxRedeemableLabel');
+                    const redeemMaxBtn = document.getElementById('redeemMaxBtn');
+                    if (maxLabel) maxLabel.textContent = q.maxRedeemablePoints || 0;
+                    if (redeemMaxBtn) redeemMaxBtn.setAttribute('data-max-points', q.maxRedeemablePoints || 0);
+
+                    const previewEl = document.getElementById('pointsRedeemPreviewText');
+                    if (previewEl) {
+                        previewEl.textContent = q.pointsUsed > 0
+                            ? ('(Giảm trực tiếp ' + formatVnd(q.pointsDiscountAmount) + ')')
+                            : '';
+                    }
+                    return;
+                }
+            } catch (e) {}
+
             const total = Math.round(activePrice * nights * qty);
             const deposit = Math.round(total * 0.50);
             const remaining = total - deposit;
-
             document.getElementById('summaryNightlyRate').textContent = formatVnd(activePrice);
-            document.getElementById('summaryQuantity').textContent = qty;
-            document.getElementById('summaryGuestsText').textContent = guests + ' khách';
             document.getElementById('summaryTotalAmount').textContent = formatVnd(total);
             document.getElementById('summaryDepositAmount').textContent = formatVnd(deposit);
             document.getElementById('summaryRemainingAmount').textContent = formatVnd(remaining);
@@ -499,14 +688,18 @@
                             '</div>' +
                             '<div class="d-flex align-items-center gap-3 ms-auto">' +
                                 '<div class="text-end small">' +
-                                    '<div class="text-muted">Cọc 50%</div>' +
+                                    '<div class="text-muted">Thanh toán trước</div>' +
                                     '<strong style="color: var(--ute-forest);">' + formatVnd(item.lineDeposit) + '</strong>' +
                                 '</div>' +
-                                '<button type="button" class="btn btn-sm btn-outline-danger rounded-1 py-1 px-2 js-remove-created-room"' +
+                                '<button type="button" class="btn btn-sm border rounded-circle d-inline-flex align-items-center justify-content-center text-muted js-remove-created-room"' +
+                                    ' style="width: 30px; height: 30px; border-color: var(--ute-border) !important; background-color: #FFFFFF; transition: all 0.2s ease;"' +
+                                    ' onmouseenter="this.style.color=\'#991B1B\';this.style.borderColor=\'#FCA5A5\';this.style.backgroundColor=\'#FEF2F2\'"' +
+                                    ' onmouseleave="this.style.color=\'\';this.style.borderColor=\'var(--ute-border)\';this.style.backgroundColor=\'#FFFFFF\'"' +
                                     ' data-booking-code="' + escapeText(item.bookingCode) + '"' +
                                     ' data-detail-id="' + escapeText(item.detailId) + '"' +
-                                    ' title="Xóa phòng này khỏi danh sách chờ">' +
-                                    '<i class="bi bi-trash3 me-1"></i>Xóa phòng' +
+                                    ' title="Xóa phòng khỏi danh sách chờ"' +
+                                    ' aria-label="Xóa phòng khỏi danh sách chờ">' +
+                                    '<i class="bi bi-trash3" style="font-size: 0.8rem;"></i>' +
                                 '</button>' +
                             '</div>' +
                         '</div>'
@@ -573,6 +766,31 @@
         });
         guestsSelect.addEventListener('change', updateSummaryTotals);
 
+        const pointsInputEl = document.getElementById('pointsToRedeemInput');
+        const redeemZeroBtn = document.getElementById('redeemZeroBtn');
+        const redeemMaxBtn = document.getElementById('redeemMaxBtn');
+        if (pointsInputEl) {
+            pointsInputEl.addEventListener('change', function () {
+                if (Number(pointsInputEl.value) < 0) pointsInputEl.value = 0;
+                updateSummaryTotals();
+                document.getElementById('holdSessionId').value = '';
+            });
+        }
+        if (redeemZeroBtn && pointsInputEl) {
+            redeemZeroBtn.addEventListener('click', function () {
+                pointsInputEl.value = 0;
+                updateSummaryTotals();
+                document.getElementById('holdSessionId').value = '';
+            });
+        }
+        if (redeemMaxBtn && pointsInputEl) {
+            redeemMaxBtn.addEventListener('click', function () {
+                pointsInputEl.value = redeemMaxBtn.getAttribute('data-max-points') || 0;
+                updateSummaryTotals();
+                document.getElementById('holdSessionId').value = '';
+            });
+        }
+
         document.querySelectorAll('.quick-note-btn').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 const notesEl = document.getElementById('checkoutNotes');
@@ -605,6 +823,10 @@
 
             try {
                 const rateTypeVal = document.getElementById('checkoutRateType').value;
+                const pointsInput = document.getElementById('pointsToRedeemInput');
+                const pointsToRedeemVal = pointsInput ? (parseInt(pointsInput.value, 10) || 0) : 0;
+                const flexCheck = document.getElementById('requestFlexibleHours');
+                const upgradeCheck = document.getElementById('requestFreeUpgrade');
 
                 // Giữ phòng tạm thời 15 phút trước khi tạo đơn
                 const holdPayload = {
@@ -614,7 +836,8 @@
                     numGuests: Number(guestsSelect.value),
                     checkInDate: document.getElementById('checkInDate').value,
                     checkOutDate: document.getElementById('checkOutDate').value,
-                    rateType: rateTypeVal
+                    rateType: rateTypeVal,
+                    pointsToRedeem: pointsToRedeemVal
                 };
 
                 const holdRes = await fetch('/api/bookings/hold', {
@@ -646,7 +869,10 @@
                     customerEmail: customerEmail,
                     customerIdentityCard: customerIdentityCard,
                     notes: document.getElementById('checkoutNotes').value.trim(),
-                    rateType: rateTypeVal
+                    rateType: rateTypeVal,
+                    pointsToRedeem: pointsToRedeemVal,
+                    requestFlexibleHours: flexCheck ? flexCheck.checked : false,
+                    requestFreeUpgrade: upgradeCheck ? upgradeCheck.checked : false
                 };
 
                 const res = await fetch('/api/bookings/create', {
@@ -675,6 +901,20 @@
                     ? booking.allSessionBookingCodes
                     : [booking.bookingCode];
 
+                const tierRow = document.getElementById('createdTierRow');
+                const tierText = document.getElementById('createdTierText');
+                if (tierRow && tierText && booking.tierName) {
+                    let info = booking.tierName;
+                    if (booking.pointsUsed && booking.pointsUsed > 0) {
+                        info += ' - Đã đổi ' + booking.pointsUsed + ' điểm';
+                    }
+                    if (booking.serviceCreditGranted && Number(booking.serviceCreditGranted) > 0) {
+                        info += ' - Credit ' + formatVnd(booking.serviceCreditGranted);
+                    }
+                    tierText.textContent = info;
+                    tierRow.classList.remove('d-none');
+                }
+
                 renderCreatedPanelFromSummary({
                     items: allItems,
                     bookingCodes: bookingCodes,
@@ -695,7 +935,7 @@
                 showError(err.message);
             } finally {
                 submitBtn.disabled = false;
-                submitBtn.innerHTML = '<i class="bi bi-arrow-right-circle me-2"></i>Tiếp Tục Thanh Toán Tiền Cọc';
+                submitBtn.innerHTML = '<i class="bi bi-arrow-right-circle me-2"></i>Tiếp tục thanh toán tiền cọc';
             }
         });
     });

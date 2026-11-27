@@ -6,7 +6,7 @@
     <title>UTEHotel Collection - Hệ Thống Khách Sạn và Khu Nghỉ Dưỡng</title>
 </head>
 <body>
-<div layout:fragment="content" x-data="{ showMemberRate: false }">
+<div layout:fragment="content">
 
     <!-- HERO SANCTUARY SECTION + COORDINATES + FLATPICKR BOOKING SLAB (PUB01 / UC05) -->
     <section class="hero-sanctuary text-white position-relative py-5">
@@ -281,25 +281,10 @@
                 <div>
                     <div class="ute-kicker mb-2">Villa - Suite - Pavilion</div>
                     <h2 class="font-serif fw-normal mb-1">Không gian lưu trú tiêu&nbsp;biểu</h2>
-                    <p class="text-muted small mb-0">Chuyển đổi nhanh giữa giá tiêu chuẩn và ưu đãi Member Rate -15%</p>
+                    <p class="text-muted small mb-0">Tuyển chọn các hạng phòng, Suite và Pool Villa nghỉ dưỡng tại ba miền Việt Nam</p>
                 </div>
 
-                <!-- Interactive Alpine.js Segmented Rate Pill -->
                 <div class="d-flex flex-wrap align-items-center gap-3 mt-3 mt-md-0">
-                    <div class="rate-segmented-pill">
-                        <button type="button"
-                                class="rate-segmented-btn"
-                                :class="{ 'is-active': !showMemberRate }"
-                                @click="showMemberRate = false">
-                            Giá tiêu chuẩn
-                        </button>
-                        <button type="button"
-                                class="rate-segmented-btn"
-                                :class="{ 'is-active': showMemberRate }"
-                                @click="showMemberRate = true">
-                            <i class="bi bi-stars me-1"></i>Member Rate -15%
-                        </button>
-                    </div>
                     <a th:href="@{/rooms}" class="btn btn-ute-outline btn-sm">
                         Xem tất cả phòng
                     </a>
@@ -368,32 +353,12 @@
 
                             <div class="mt-auto pt-3 border-top" style="border-color: var(--ute-border) !important;">
                                 <div class="d-flex justify-content-between align-items-end">
-                                    <!-- Giá tiêu chuẩn -->
-                                    <div x-show="!showMemberRate">
-                                        <span class="ute-member-badge d-inline-block mb-1">Giá tiêu chuẩn</span>
-                                        <div>
-                                            <span class="fs-5 fw-bold text-dark"
-                                                  th:text="${#numbers.formatDecimal(room.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">
-                                                1,400,000 đ
-                                            </span>
-                                            <span class="text-muted small">/đêm</span>
-                                        </div>
-                                    </div>
-
-                                    <!-- Giá Member Rate (-15%) -->
-                                    <div x-show="showMemberRate" x-cloak style="display: none;">
-                                        <span class="badge rounded-1 mb-1" style="background-color: var(--ute-forest); color: #fff; font-size: 0.7rem;">
-                                            <i class="bi bi-stars me-1"></i>Member Rate -15%
+                                    <div>
+                                        <span class="fs-5 fw-bold text-dark"
+                                              th:text="${#numbers.formatDecimal(room.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                                            1,400,000 đ
                                         </span>
-                                        <div class="text-muted text-decoration-line-through" style="font-size: 0.75rem;"
-                                             th:text="${#numbers.formatDecimal(room.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">1,400,000 đ</div>
-                                        <div>
-                                            <span class="fs-5 fw-bold" style="color: var(--ute-forest);"
-                                                  th:text="${#numbers.formatDecimal(room.memberPrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">
-                                                1,190,000 đ
-                                            </span>
-                                            <span class="text-muted small">/đêm</span>
-                                        </div>
+                                        <span class="text-muted small">/đêm</span>
                                     </div>
 
                                     <a th:href="@{/rooms/{id}(id=${room.id}, checkIn=${defaultCheckIn}, checkOut=${defaultCheckOut})}"

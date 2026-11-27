@@ -96,11 +96,14 @@
                             <div class="text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.08em;" sec:authentication="authorities">ROLE</div>
                         </li>
                         <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item py-2" th:href="@{/admin/dashboard}"><i class="bi bi-speedometer2 me-2"></i>Quản trị hệ thống (Admin)</a></li>
+                        <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item py-2" th:href="@{/admin/vip-policy}"><i class="bi bi-award me-2"></i>Chính sách thành viên VIP</a></li>
                         <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/manager/dashboard}"><i class="bi bi-diagram-3 me-2"></i>Quản lý chi nhánh</a></li>
                         <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/manager/rooms}"><i class="bi bi-door-open me-2"></i>Quản lý hạng phòng và phòng</a></li>
                         <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/manager/pricing}"><i class="bi bi-tags me-2"></i>Thiết lập bảng giá mùa vụ</a></li>
+                        <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/manager/vip-policy}"><i class="bi bi-stars me-2"></i>Ưu đãi thành viên chi nhánh</a></li>
                         <li sec:authorize="hasAnyRole('RECEPTIONIST', 'MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/reception/dashboard}"><i class="bi bi-person-badge me-2"></i>Quầy lễ tân</a></li>
                         <li sec:authorize="hasAnyRole('HOUSEKEEPER', 'MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/housekeeping/dashboard}"><i class="bi bi-brush me-2"></i>Buồng phòng (Housekeeping)</a></li>
+                        <li sec:authorize="hasAnyRole('CUSTOMER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/customer/profile}"><i class="bi bi-gem me-2"></i>Hồ sơ hội viên và điểm thưởng</a></li>
                         <li><a class="dropdown-item py-2" th:href="@{/rooms}"><i class="bi bi-calendar2-check me-2"></i>Tìm và đặt phòng</a></li>
                         <li><a class="dropdown-item py-2" th:href="@{/swagger-ui.html}" target="_blank"><i class="bi bi-code-square me-2"></i>Tài liệu OpenAPI Swagger</a></li>
                         <li><hr class="dropdown-divider my-1"></li>

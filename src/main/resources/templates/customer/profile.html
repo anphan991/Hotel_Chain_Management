@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Hồ sơ hội viên và điểm thưởng - UTEHotel Collection</title>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <section class="page-banner-editorial text-white py-4">
+        <div class="container py-2">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-2 small">
+                    <li class="breadcrumb-item"><a th:href="@{/}" class="text-white-50 text-decoration-none">Trang chủ</a></li>
+                    <li class="breadcrumb-item active text-white" aria-current="page">Hồ sơ hội viên</li>
+                </ol>
+            </nav>
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+                <div>
+                    <div class="ute-kicker-light mb-1">Chương trình UTEHotel Honors</div>
+                    <h1 class="h2 font-serif fw-normal mb-1" th:text="${loyalty.fullName}">Hoàng Văn Khách</h1>
+                    <p class="text-white-50 small mb-0">
+                        <span th:text="${loyalty.email}">khach1@gmail.com</span> -
+                        <span th:text="${loyalty.phone}">0912345678</span>
+                    </p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a th:href="@{/rooms}" class="btn btn-ute-bronze btn-sm">
+                        <i class="bi bi-calendar2-check me-1"></i>Đặt phòng ngay
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-5">
+        <div class="container">
+
+            <!-- Thẻ tổng quan hạng thành viên & ví điểm -->
+            <div class="row g-4 mb-5">
+                <div class="col-lg-5">
+                    <div class="p-4 p-lg-5 text-white h-100 d-flex flex-column justify-content-between"
+                         style="background: linear-gradient(135deg, #1E2E24 0%, #24382C 60%, #3E4D3C 100%); border-radius: 3px; border: 1px solid rgba(255,255,255,0.12);">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <div class="ute-kicker-light mb-1">Hạng thành viên hiện tại</div>
+                                    <h2 class="font-serif fw-normal mb-0" th:text="${loyalty.currentRankName}">Gold Member</h2>
+                                </div>
+                                <span class="badge rounded-1 px-3 py-2"
+                                      style="background-color: rgba(156, 126, 84, 0.25); border: 1px solid #DFC9A6; color: #FAF8F4;"
+                                      th:text="${loyalty.currentRank.name()}">GOLD</span>
+                            </div>
+
+                            <div class="mt-4">
+                                <div class="d-flex justify-content-between small text-white-50 mb-1">
+                                    <span>Chi tiêu tích lũy</span>
+                                    <strong class="text-white" th:text="${#numbers.formatDecimal(loyalty.totalSpent, 0, 'COMMA', 0, 'POINT') + ' đ'}">18,500,000 đ</strong>
+                                </div>
+                                <div class="progress rounded-0 mb-2" style="height: 8px; background-color: rgba(255,255,255,0.16);">
+                                    <div class="progress-bar" role="progressbar"
+                                         th:style="${'background-color: #DFC9A6; width: ' + loyalty.progressPercent + '%'}"
+                                         th:aria-valuenow="${loyalty.progressPercent}" aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+                                <div class="small text-white-50" th:if="${loyalty.nextRank != null}">
+                                    Cần thêm <strong class="text-warning" th:text="${#numbers.formatDecimal(loyalty.amountToNextTier, 0, 'COMMA', 0, 'POINT') + ' đ'}">11,500,000 đ</strong>
+                                    để lên hạng <strong class="text-white" th:text="${loyalty.nextRankName}">Platinum Member</strong>.
+                                </div>
+                                <div class="small text-warning" th:if="${loyalty.nextRank == null}">
+                                    <i class="bi bi-stars me-1"></i>Bạn đang ở hạng cao nhất trong hệ thống UTEHotel Honors.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-top border-white border-opacity-25 d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="small text-white-50">Số dư điểm khả dụng</div>
+                                <div class="font-serif fs-2 text-white">
+                                    <span th:text="${loyalty.loyaltyPoints}">650</span> <span class="fs-6 text-warning">điểm</span>
+                                </div>
+                            </div>
+                            <div class="text-end small text-white-50">
+                                <div>Quy đổi trực tiếp</div>
+                                <strong class="text-white">1 điểm = 1.000 đ</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bảng chính sách phân tầng theo chuỗi -->
+                <div class="col-lg-7">
+                    <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
+                        <div class="ute-kicker-sage mb-1">Chính sách phân tầng mặc định</div>
+                        <h4 class="font-serif fw-normal mb-3">Quyền lợi từng hạng thành viên</h4>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle small mb-2">
+                                <thead style="background-color: var(--ute-ivory);">
+                                <tr>
+                                    <th>Hạng</th>
+                                    <th class="text-end">Ngưỡng chi tiêu</th>
+                                    <th class="text-center">Giảm thường</th>
+                                    <th class="text-end">Credit dịch vụ</th>
+                                    <th class="text-center">Linh hoạt</th>
+                                    <th class="text-center">Thưởng mùa cao điểm</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="p : ${loyalty.chainPolicies}"
+                                    th:classappend="${p.vipRank == loyalty.currentRank ? 'table-success bg-opacity-25 fw-semibold' : ''}">
+                                    <td>
+                                        <span th:text="${p.tierName}">Gold Member</span>
+                                        <span th:if="${p.vipRank == loyalty.currentRank}" class="badge bg-success ms-1" style="font-size: 0.62rem;">Hiện tại</span>
+                                    </td>
+                                    <td class="text-end" th:text="${#numbers.formatDecimal(p.minTotalSpent, 0, 'COMMA', 0, 'POINT') + ' đ'}">15,000,000 đ</td>
+                                    <td class="text-center" style="color: var(--ute-forest);">
+                                        <strong th:text="${#numbers.formatDecimal(p.discountPercent, 0, 0) + '%'}">10%</strong>
+                                    </td>
+                                    <td class="text-end" th:text="${#numbers.formatDecimal(p.serviceCreditAmount, 0, 'COMMA', 0, 'POINT') + ' đ'}">200,000 đ</td>
+                                    <td class="text-center" th:text="${p.flexibleHours > 0 ? ('+' + p.flexibleHours + ' giờ') : 'Chuẩn'}">+2 giờ</td>
+                                    <td class="text-center">
+                                        <span th:text="${'+' + p.seasonalBonusPoints + ' điểm'}">+300 điểm</span>
+                                        <span th:if="${p.seasonalBonusCredit.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
+                                              class="d-block text-muted" style="font-size: 0.7rem;"
+                                              th:text="${'+' + #numbers.formatDecimal(p.seasonalBonusCredit, 0, 'COMMA', 0, 'POINT') + ' đ credit'}">+150,000 đ</span>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="text-muted small mb-0">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Trong mùa cao điểm (áp dụng bảng giá mùa vụ), hệ thống giữ nguyên giá niêm yết (không áp dụng giảm %) và tự động chuyển sang tặng thêm điểm thưởng cùng credit dịch vụ tùy chính sách từng chi nhánh.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lịch sử điểm thưởng & Lịch sử đơn đặt -->
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
+                        <div class="ute-kicker-sage mb-1">Biến động ví điểm</div>
+                        <h5 class="font-serif fw-normal mb-3">Lịch sử tích và đổi điểm</h5>
+                        <div th:if="${#lists.isEmpty(loyalty.transactions)}" class="text-muted small py-4 text-center">
+                            Chưa có giao dịch điểm nào được ghi nhận.
+                        </div>
+                        <div class="table-responsive" th:if="${not #lists.isEmpty(loyalty.transactions)}">
+                            <table class="table table-hover align-middle small mb-0">
+                                <thead style="background-color: var(--ute-ivory);">
+                                <tr>
+                                    <th>Thời gian</th>
+                                    <th>Nội dung</th>
+                                    <th class="text-end">Điểm</th>
+                                    <th class="text-end">Số dư</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="tx : ${loyalty.transactions}">
+                                    <td class="text-muted text-nowrap" th:text="${#temporals.format(tx.createdAt, 'dd/MM/yyyy HH:mm')}">27/11/2026</td>
+                                    <td>
+                                        <div class="fw-semibold text-dark" th:text="${tx.transactionType.label}">Tích điểm</div>
+                                        <div class="text-muted" style="font-size: 0.75rem;" th:text="${tx.description}">Mô tả</div>
+                                    </td>
+                                    <td class="text-end fw-bold"
+                                        th:classappend="${tx.pointsDelta >= 0 ? 'text-success' : 'text-danger'}"
+                                        th:text="${(tx.pointsDelta >= 0 ? '+' : '') + tx.pointsDelta}">+650</td>
+                                    <td class="text-end fw-semibold" th:text="${tx.balanceAfter}">650</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
+                        <div class="ute-kicker-sage mb-1">Giao dịch lưu trú</div>
+                        <h5 class="font-serif fw-normal mb-3">Đơn đặt phòng và đặc quyền áp dụng</h5>
+                        <div th:if="${#lists.isEmpty(loyalty.recentBookings)}" class="text-muted small py-4 text-center">
+                            Bạn chưa có đơn đặt phòng nào.
+                        </div>
+                        <div class="d-flex flex-column gap-2" th:if="${not #lists.isEmpty(loyalty.recentBookings)}">
+                            <div class="p-3 border" style="border-color: var(--ute-border) !important;" th:each="bk : ${loyalty.recentBookings}">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <strong th:text="${bk.bookingCode}" style="color: var(--ute-forest);">BK-0001</strong>
+                                    <span class="ute-member-badge" th:text="${bk.status.name()}">PENDING</span>
+                                </div>
+                                <div class="small text-muted mb-1">
+                                    <span th:text="${bk.branch.branchName}">Chi nhánh</span> -
+                                    <span th:text="${#temporals.format(bk.checkInDate, 'dd/MM/yyyy')}">28/11/2026</span> đến
+                                    <span th:text="${#temporals.format(bk.checkOutDate, 'dd/MM/yyyy')}">29/11/2026</span>
+                                </div>
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small pt-2 border-top" style="border-color: var(--ute-border) !important;">
+                                    <span>
+                                        Tổng: <strong th:text="${#numbers.formatDecimal(bk.totalAmount, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</strong>
+                                        <span th:if="${bk.pointsUsed != null and bk.pointsUsed > 0}" class="text-success ms-2"
+                                              th:text="${'(Đã đổi ' + bk.pointsUsed + ' điểm)'}"></span>
+                                    </span>
+                                    <span th:if="${bk.serviceCreditGranted != null and bk.serviceCreditGranted.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
+                                          style="color: var(--ute-bronze-dark);"
+                                          th:text="${'Credit: ' + #numbers.formatDecimal(bk.serviceCreditGranted, 0, 'COMMA', 0, 'POINT') + ' đ'}"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+</div>
+</body>
+</html>

@@ -347,8 +347,7 @@
                     <div class="bg-white border shadow-sm p-4 sticky-booking-sidebar"
                          style="border-color: var(--ute-border) !important;"
                          id="bookingSummaryCard"
-                         th:attr="data-nightly-price=${roomType.effectivePrice},
-                                  data-member-price=${roomType.memberPrice}">
+                         th:attr="data-nightly-price=${memberQuote != null and memberQuote.authenticatedMember ? memberQuote.effectiveNightlyPrice : roomType.effectivePrice}">
 
                         <div class="ute-kicker-sage mb-1">Tóm tắt đặt phòng</div>
                         <div class="d-flex justify-content-between align-items-baseline pb-3 mb-3 border-bottom" style="border-color: var(--ute-border) !important;">
@@ -356,7 +355,7 @@
                                 <div th:if="${roomType.hasSeasonalPrice}" class="text-muted text-decoration-line-through small"
                                      th:text="${#numbers.formatDecimal(roomType.basePrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">1,400,000 đ</div>
                                 <span class="fs-3 fw-bold text-dark" id="summaryHeadlinePrice"
-                                      th:text="${#numbers.formatDecimal(roomType.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                                      th:text="${#numbers.formatDecimal(memberQuote != null and memberQuote.authenticatedMember ? memberQuote.effectiveNightlyPrice : roomType.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">
                                     1,400,000 đ
                                 </span>
                                 <span class="text-muted small">/ đêm</span>
@@ -365,15 +364,36 @@
                                   th:text="${roomType.seasonalPriceName}">Giá theo mùa</span>
                         </div>
 
-                        <!-- Interactive Member Rate Toggle inside Reservation Summary -->
-                        <div class="member-rate-switch-bar d-flex justify-content-between align-items-center mb-3">
-                            <div>
-                                <div class="small fw-semibold text-dark">Áp dụng Member Rate (-15%)</div>
-                                <div class="text-muted" style="font-size: 0.7rem;">Ưu đãi giảm trực tiếp 15% cho hội viên</div>
+                        <!-- Hiển thị chính sách phân tầng thực tế nếu đã đăng nhập -->
+                        <div th:if="${memberQuote != null and memberQuote.authenticatedMember}" class="p-3 mb-3 small border"
+                             style="background-color: #F4F7F4; border-color: rgba(36, 56, 44, 0.25) !important;">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <strong style="color: var(--ute-forest);" th:text="${memberQuote.tierName}">Gold Member</strong>
+                                <span th:if="${memberQuote.seasonalDiscountBlocked}" class="badge bg-warning text-dark">Giá mùa cao điểm</span>
+                                <span th:if="${!memberQuote.seasonalDiscountBlocked and memberQuote.tierDiscountPercent.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
+                                      class="badge" style="background-color: var(--ute-forest); color: #fff;"
+                                      th:text="${'-' + #numbers.formatDecimal(memberQuote.tierDiscountPercent, 0, 0) + '%'}">-10%</span>
+                                <span th:if="${!memberQuote.seasonalDiscountBlocked and memberQuote.tierDiscountPercent.compareTo(T(java.math.BigDecimal).ZERO) == 0}"
+                                      class="badge bg-secondary">0% giảm giá</span>
                             </div>
-                            <div class="form-check form-switch mb-0">
-                                <input class="form-check-input" type="checkbox" role="switch" id="applyMemberRateToggle" style="cursor: pointer;">
+                            <div th:if="${memberQuote.seasonalDiscountBlocked}" class="text-muted" style="font-size: 0.76rem;">
+                                Giữ nguyên giá mùa vụ và tặng <strong th:text="${'+' + memberQuote.seasonalBonusPoints + ' điểm'}">+300 điểm</strong>
+                                <span th:if="${memberQuote.serviceCreditGranted.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
+                                      th:text="${' cùng ' + #numbers.formatDecimal(memberQuote.serviceCreditGranted, 0, 'COMMA', 0, 'POINT') + ' đ credit dịch vụ'}"></span>.
                             </div>
+                            <div th:if="${!memberQuote.seasonalDiscountBlocked}" class="text-muted" style="font-size: 0.76rem;">
+                                Đang áp dụng ưu đãi theo hạng thành viên của tài khoản
+                                <span th:if="${memberQuote.serviceCreditGranted.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
+                                      th:text="${' kèm ' + #numbers.formatDecimal(memberQuote.serviceCreditGranted, 0, 'COMMA', 0, 'POINT') + ' đ credit dịch vụ'}"></span>.
+                            </div>
+                        </div>
+
+                        <!-- Khách chưa đăng nhập: thông báo tự động áp dụng ưu đãi theo hạng khi đăng nhập -->
+                        <div th:if="${memberQuote == null or !memberQuote.authenticatedMember}" class="p-2 px-3 mb-3 small border"
+                             style="background-color: var(--ute-ivory); border-color: var(--ute-border) !important;">
+                            <i class="bi bi-stars me-1" style="color: var(--ute-bronze-dark);"></i>
+                            <a th:href="@{/login}" class="fw-semibold text-decoration-none" style="color: var(--ute-forest);">Đăng nhập thành viên</a>
+                            hoặc <a th:href="@{/register}" class="fw-semibold text-decoration-none" style="color: var(--ute-forest);">đăng ký</a> để nhận ưu đãi theo hạng.
                         </div>
 
                         <div th:if="${dateError != null}" class="alert alert-danger py-2 small rounded-1">
@@ -420,15 +440,17 @@
                             </div>
 
                             <!-- Bảng tính tiền tạm tính Realtime -->
-                            <div class="p-3 mb-3 small" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
+                            <div class="p-3 mb-3 small" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);"
+                                 th:with="activeUnitPrice=${memberQuote != null and memberQuote.authenticatedMember ? memberQuote.effectiveNightlyPrice : roomType.effectivePrice},
+                                          activeSubtotal=${activeUnitPrice * roomType.totalNights * quantity}">
                                 <div class="d-flex justify-content-between mb-2">
                                     <span class="text-secondary">
-                                        <span id="calcNightlyRateText" th:text="${#numbers.formatDecimal(roomType.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">1,400,000 đ</span>
+                                        <span id="calcNightlyRateText" th:text="${#numbers.formatDecimal(activeUnitPrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">1,400,000 đ</span>
                                         × <strong id="calcNightsText" th:text="${roomType.totalNights}">2</strong> đêm
                                         × <strong id="calcQtyText" th:text="${quantity}">1</strong> phòng
                                     </span>
                                     <strong id="calcTotalText"
-                                            th:text="${#numbers.formatDecimal(roomType.estimatedTotalPrice * quantity, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                                            th:text="${#numbers.formatDecimal(activeSubtotal, 0, 'COMMA', 0, 'POINT') + ' đ'}">
                                         2,800,000 đ
                                     </strong>
                                 </div>
@@ -440,15 +462,15 @@
                                 <div class="d-flex justify-content-between align-items-center">
                                     <span class="fw-semibold text-dark">Tổng cộng dự kiến</span>
                                     <span class="fs-5 fw-bold text-dark" id="calcGrandTotalText"
-                                          th:text="${#numbers.formatDecimal(roomType.estimatedTotalPrice * quantity, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                                          th:text="${#numbers.formatDecimal(activeSubtotal, 0, 'COMMA', 0, 'POINT') + ' đ'}">
                                         2,800,000 đ
                                     </span>
                                 </div>
                                 <div class="d-flex justify-content-between text-muted mt-1">
-                                    <span>Tiền cọc giữ phòng (30%)</span>
+                                    <span>Tiền cọc giữ phòng (50%)</span>
                                     <strong style="color: var(--ute-bronze-dark);" id="calcDepositText"
-                                            th:text="${#numbers.formatDecimal(roomType.requiredDeposit * quantity, 0, 'COMMA', 0, 'POINT') + ' đ'}">
-                                        840,000 đ
+                                            th:text="${#numbers.formatDecimal(activeSubtotal * 0.50, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                                        1,400,000 đ
                                     </strong>
                                 </div>
                             </div>
@@ -565,18 +587,16 @@
             });
         }
 
-        // 2. Realtime Reservation Summary Calculator + Member Rate (-15%) Toggle
+        // 2. Realtime Reservation Summary Calculator
         const card = document.getElementById('bookingSummaryCard');
         const checkInEl = document.getElementById('detailCheckIn');
         const checkOutEl = document.getElementById('detailCheckOut');
         const qtyEl = document.getElementById('detailQuantity');
         const guestsEl = document.getElementById('detailNumGuests');
         const proceedBtn = document.getElementById('proceedBookingBtn');
-        const memberToggle = document.getElementById('applyMemberRateToggle');
 
         if (card && checkInEl && checkOutEl && qtyEl) {
-            const standardNightlyPrice = parseFloat(card.getAttribute('data-nightly-price')) || 0;
-            const memberNightlyPrice = parseFloat(card.getAttribute('data-member-price')) || Math.round(standardNightlyPrice * 0.85);
+            const activeNightly = parseFloat(card.getAttribute('data-nightly-price')) || 0;
             const branchId = /*[[${roomType.branchId}]]*/ 1;
             const roomTypeId = /*[[${roomType.id}]]*/ 1;
 
@@ -585,9 +605,6 @@
             }
 
             function recalculateSummary() {
-                const useMemberRate = memberToggle && memberToggle.checked;
-                const activeNightly = useMemberRate ? memberNightlyPrice : standardNightlyPrice;
-
                 const inDate = new Date(checkInEl.value);
                 const outDate = new Date(checkOutEl.value);
                 let nights = Math.round((outDate - inDate) / (1000 * 60 * 60 * 24));
@@ -597,12 +614,11 @@
                 const qty = parseInt(qtyEl.value, 10) || 1;
                 const guests = guestsEl ? (parseInt(guestsEl.value, 10) || 2) : 2;
                 const total = activeNightly * nights * qty;
-                const deposit = total * 0.30;
+                const deposit = total * 0.50;
 
                 const headlineEl = document.getElementById('summaryHeadlinePrice');
                 if (headlineEl) {
                     headlineEl.textContent = formatVnd(activeNightly);
-                    headlineEl.style.color = useMemberRate ? 'var(--ute-forest)' : '';
                 }
                 const rateTextEl = document.getElementById('calcNightlyRateText');
                 if (rateTextEl) {
@@ -621,8 +637,7 @@
                         + '&checkIn=' + encodeURIComponent(checkInEl.value)
                         + '&checkOut=' + encodeURIComponent(checkOutEl.value)
                         + '&quantity=' + qty
-                        + '&numGuests=' + guests
-                        + (useMemberRate ? '&rateType=MEMBER' : '');
+                        + '&numGuests=' + guests;
                 }
             }
 
@@ -631,18 +646,6 @@
             qtyEl.addEventListener('change', recalculateSummary);
             if (guestsEl) {
                 guestsEl.addEventListener('change', recalculateSummary);
-            }
-            if (memberToggle) {
-                memberToggle.addEventListener('change', function () {
-                    recalculateSummary();
-                    if (typeof window.showUteToast === 'function') {
-                        if (memberToggle.checked) {
-                            window.showUteToast('Đã áp dụng Member Rate (-15%)', 'Bảng tạm tính đã được giảm 15% theo biểu giá thành viên.', 'bi-stars text-warning');
-                        } else {
-                            window.showUteToast('Đã khôi phục giá tiêu chuẩn', 'Đang hiển thị đơn giá tiêu chuẩn theo đêm.', 'bi-info-circle text-warning');
-                        }
-                    }
-                });
             }
         }
     });

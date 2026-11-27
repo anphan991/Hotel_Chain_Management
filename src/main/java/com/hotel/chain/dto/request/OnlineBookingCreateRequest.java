@@ -66,4 +66,14 @@ public class OnlineBookingCreateRequest {
 
     @Builder.Default
     private String rateType = "STANDARD";
+
+    @Min(value = 0, message = "Số điểm quy đổi không được âm")
+    @Builder.Default
+    private Integer pointsToRedeem = 0;
+
+    @Builder.Default
+    private Boolean requestFlexibleHours = false;
+
+    @Builder.Default
+    private Boolean requestFreeUpgrade = false;
 }

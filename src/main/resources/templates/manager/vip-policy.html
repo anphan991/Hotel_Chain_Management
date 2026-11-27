@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Tùy chỉnh ưu đãi thành viên chi nhánh - UTEHotel</title>
+</head>
+<body>
+<div layout:fragment="content" class="py-5">
+    <div class="container">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+            <div>
+                <div class="ute-kicker-sage mb-1">Chính sách chi nhánh</div>
+                <h2 class="font-serif fw-normal mb-1" th:text="${'Ưu đãi thành viên tại ' + branchName}">Ưu đãi chi nhánh</h2>
+                <p class="text-muted small mb-0">
+                    Kế thừa mặc định từ toàn chuỗi hoặc tùy chỉnh riêng tỷ lệ giảm, credit dịch vụ, giờ linh hoạt và thưởng mùa cao điểm cho chi nhánh này.
+                </p>
+            </div>
+            <form method="get" th:action="@{/manager/vip-policy}" th:if="${canSwitchBranch}" class="d-flex align-items-center gap-2">
+                <select name="branchId" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option th:each="b : ${allBranches}"
+                            th:value="${b.id}"
+                            th:selected="${b.id == branchId}"
+                            th:text="${b.branchName}">UTEHotel</option>
+                </select>
+            </form>
+        </div>
+
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show rounded-1 small">
+            <i class="bi bi-check-circle-fill me-2"></i><span th:text="${successMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show rounded-1 small">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${errorMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-6" th:each="p : ${policies}">
+                <div class="bg-white border p-4 h-100"
+                     th:style="${p.overriddenByBranch ? 'border-color: var(--ute-forest) !important;' : 'border-color: var(--ute-border) !important;'}">
+                    <form th:action="@{/manager/vip-policy/save}" method="post">
+                        <input type="hidden" name="branchId" th:value="${branchId}">
+                        <input type="hidden" name="vipRank" th:value="${p.vipRank.name()}">
+
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom"
+                             style="border-color: var(--ute-border) !important;">
+                            <div>
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <span class="ute-member-badge" th:text="${p.vipRank.name()}">GOLD</span>
+                                    <span th:if="${p.overriddenByBranch}" class="badge" style="background-color: var(--ute-forest); color: #fff;">
+                                        Đang tùy chỉnh riêng
+                                    </span>
+                                    <span th:unless="${p.overriddenByBranch}" class="badge bg-secondary">
+                                        Đang kế thừa toàn chuỗi
+                                    </span>
+                                </div>
+                                <h4 class="font-serif fw-normal mb-0" th:text="${p.tierName}">Gold Member</h4>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-ute-forest btn-sm">
+                                    <i class="bi bi-save me-1"></i>Lưu cho chi nhánh
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 small">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold text-muted">Tên hiển thị hạng</label>
+                                <input type="text" name="tierName" class="form-control form-control-sm" th:value="${p.tierName}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold text-muted">Ngưỡng chi tiêu chuỗi (VNĐ)</label>
+                                <input type="text" class="form-control form-control-sm bg-light"
+                                       th:value="${#numbers.formatDecimal(p.minTotalSpent, 0, 'COMMA', 0, 'POINT') + ' đ'}" readonly>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold text-muted">Giảm ngày thường (%)</label>
+                                <input type="number" name="discountPercent" class="form-control form-control-sm" min="0" max="60" step="0.5"
+                                       th:value="${p.discountPercent}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold text-muted">Hệ số tích điểm</label>
+                                <input type="number" name="pointsMultiplier" class="form-control form-control-sm" min="1" max="10" step="0.1"
+                                       th:value="${p.pointsMultiplier}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold text-muted">Tối đa đổi điểm (%)</label>
+                                <input type="number" name="redeemMaxPercent" class="form-control form-control-sm" min="0" max="50"
+                                       th:value="${p.redeemMaxPercent}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold text-muted">Giá trị 1 điểm (VNĐ)</label>
+                                <input type="number" name="pointRedeemValueVnd" class="form-control form-control-sm" min="100" step="100"
+                                       th:value="${p.pointRedeemValueVnd}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold text-muted">Credit dịch vụ (VNĐ)</label>
+                                <input type="number" name="serviceCreditAmount" class="form-control form-control-sm" min="0" step="50000"
+                                       th:value="${#numbers.formatDecimal(p.serviceCreditAmount, 0, 0)}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold text-muted">Giờ linh hoạt (+giờ)</label>
+                                <input type="number" name="flexibleHours" class="form-control form-control-sm" min="0" max="8"
+                                       th:value="${p.flexibleHours}" required>
+                            </div>
+
+                            <div class="col-12">
+                                <div class="p-3 border" style="background-color: var(--ute-ivory); border-color: var(--ute-border) !important;">
+                                    <div class="fw-semibold text-dark mb-2">Bảo vệ giá mùa cao điểm tại chi nhánh</div>
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" name="blockDiscountOnSeasonal" value="true"
+                                               th:checked="${p.blockDiscountOnSeasonal}"
+                                               th:id="${'brBlock_' + p.vipRank.name()}">
+                                        <label class="form-check-label" th:for="${'brBlock_' + p.vipRank.name()}">
+                                            Giữ nguyên giá mùa vụ (chặn giảm %) và chuyển sang thưởng điểm / credit
+                                        </label>
+                                    </div>
+                                    <div class="row g-2">
+                                        <div class="col-6">
+                                            <label class="form-label text-muted mb-1">Tặng điểm mùa cao điểm</label>
+                                            <input type="number" name="seasonalBonusPoints" class="form-control form-control-sm" min="0"
+                                                   th:value="${p.seasonalBonusPoints}" required>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label text-muted mb-1">Tặng credit mùa vụ (VNĐ)</label>
+                                            <input type="number" name="seasonalBonusCredit" class="form-control form-control-sm" min="0" step="50000"
+                                                   th:value="${#numbers.formatDecimal(p.seasonalBonusCredit, 0, 0)}" required>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="allowFreeUpgrade" value="true"
+                                           th:checked="${p.allowFreeUpgrade}"
+                                           th:id="${'brUpgrade_' + p.vipRank.name()}">
+                                    <label class="form-check-label fw-semibold text-dark" th:for="${'brUpgrade_' + p.vipRank.name()}">
+                                        Cho phép nâng hạng phòng miễn phí khi check-in (nếu còn phòng trống)
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label fw-semibold text-muted">Mô tả quyền lợi tại chi nhánh</label>
+                                <textarea name="perkSummary" rows="2" class="form-control form-control-sm" th:text="${p.perkSummary}"></textarea>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div class="mt-3 pt-2 border-top text-end" th:if="${p.overriddenByBranch}" style="border-color: var(--ute-border) !important;">
+                        <form th:action="@{/manager/vip-policy/reset/{rank}(rank=${p.vipRank.name()})}" method="post" class="d-inline">
+                            <input type="hidden" name="branchId" th:value="${branchId}">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-arrow-counterclockwise me-1"></i>Khôi phục về chuẩn chuỗi
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+</body>
+</html>

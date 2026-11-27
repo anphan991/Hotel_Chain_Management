@@ -6,7 +6,7 @@
     <title>Tra cứu phòng trống - UTEHotel Collection</title>
 </head>
 <body>
-<div layout:fragment="content" x-data="{ showMemberRate: false }">
+<div layout:fragment="content">
 
     <!-- PAGE BANNER (PUB02 / UC05) -->
     <section class="page-banner-editorial text-white py-4">
@@ -32,21 +32,6 @@
                         - Check-out: <strong class="text-white" th:text="${filter.checkOut}">2026-12-22</strong>
                         - <strong class="text-white" th:text="${filter.numGuests}">2</strong> khách
                     </p>
-                </div>
-                <!-- Alpine.js Sleek Segmented Rate Pill -->
-                <div class="rate-segmented-pill rate-segmented-pill--dark">
-                    <button type="button"
-                            class="rate-segmented-btn"
-                            :class="{ 'is-active-bronze': !showMemberRate }"
-                            @click="showMemberRate = false">
-                        Giá tiêu chuẩn
-                    </button>
-                    <button type="button"
-                            class="rate-segmented-btn"
-                            :class="{ 'is-active': showMemberRate }"
-                            @click="showMemberRate = true">
-                        <i class="bi bi-stars me-1"></i>Member Rate -15%
-                    </button>
                 </div>
             </div>
         </div>
@@ -213,9 +198,6 @@
                                 <span class="text-secondary small">
                                     Tìm thấy <strong class="text-dark" th:text="${roomPage.totalElements}">0</strong> hạng phòng còn trống
                                 </span>
-                                <span class="ute-member-badge" x-text="showMemberRate ? 'Đang hiển thị giá Member Rate' : 'Giá tiêu chuẩn'">
-                                    Giá tiêu chuẩn
-                                </span>
                             </div>
                             <div class="d-flex align-items-center gap-2">
                                 <label class="small text-muted text-nowrap mb-0" for="resultsSortBySelect">Sắp xếp:</label>
@@ -316,8 +298,7 @@
                                                     Giá gốc: <span th:text="${#numbers.formatDecimal(room.basePrice, 0, 'COMMA', 0, 'POINT') + ' đ/đêm'}">1,200,000 đ/đêm</span>
                                                 </div>
 
-                                                <!-- Chế độ Giá Tiêu Chuẩn (Wrapper không dùng .d-flex để tránh ghi đè x-show) -->
-                                                <div x-show="!showMemberRate">
+                                                <div>
                                                     <div class="d-flex align-items-baseline gap-1">
                                                         <span class="fs-4 fw-bold text-dark"
                                                               th:text="${#numbers.formatDecimal(room.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">
@@ -329,24 +310,6 @@
                                                         Tổng <strong th:text="${room.totalNights}">1</strong> đêm:
                                                         <strong class="text-dark"
                                                                 th:text="${#numbers.formatDecimal(room.estimatedTotalPrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">1,200,000 đ</strong>
-                                                        (Đã gồm thuế phí)
-                                                    </div>
-                                                </div>
-
-                                                <!-- Chế độ Giá Member Rate (-15%) -->
-                                                <div x-show="showMemberRate" x-cloak style="display: none;">
-                                                    <div class="d-flex align-items-baseline gap-1">
-                                                        <span class="fs-4 fw-bold" style="color: var(--ute-forest);"
-                                                              th:text="${#numbers.formatDecimal(room.memberPrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">
-                                                            1,020,000 đ
-                                                        </span>
-                                                        <span class="text-muted small">/ đêm</span>
-                                                        <span class="ute-member-badge ms-1">Member Rate -15%</span>
-                                                    </div>
-                                                    <div class="text-secondary small">
-                                                        Tổng <strong th:text="${room.totalNights}">1</strong> đêm:
-                                                        <strong style="color: var(--ute-forest);"
-                                                                th:text="${#numbers.formatDecimal(room.memberPrice * room.totalNights, 0, 'COMMA', 0, 'POINT') + ' đ'}">1,020,000 đ</strong>
                                                         (Đã gồm thuế phí)
                                                     </div>
                                                 </div>

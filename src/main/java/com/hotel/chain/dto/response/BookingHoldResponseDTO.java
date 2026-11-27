@@ -31,6 +31,7 @@ public class BookingHoldResponseDTO {
     private BigDecimal nightlyPrice;
     private BigDecimal totalAmount;
     private BigDecimal requiredDeposit;
+    private BookingPricingQuoteDTO pricingQuote;
     private LocalDateTime expiresAt;
     private long expiresInSeconds;
 }

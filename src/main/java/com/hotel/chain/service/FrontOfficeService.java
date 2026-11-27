@@ -9,9 +9,11 @@ import com.hotel.chain.entity.Booking;
 import com.hotel.chain.entity.BookingDetail;
 import com.hotel.chain.entity.Customer;
 import com.hotel.chain.entity.HotelBranch;
+import com.hotel.chain.entity.Invoice;
 import com.hotel.chain.entity.Room;
 import com.hotel.chain.entity.enums.BookingStatus;
 import com.hotel.chain.entity.enums.CleaningStatus;
+import com.hotel.chain.entity.enums.InvoiceStatus;
 import com.hotel.chain.entity.enums.RoomStatus;
 import com.hotel.chain.entity.enums.VipRank;
 import com.hotel.chain.exception.FrontOfficeOperationException;
@@ -20,6 +22,7 @@ import com.hotel.chain.repository.BookingDetailRepository;
 import com.hotel.chain.repository.BookingRepository;
 import com.hotel.chain.repository.CustomerRepository;
 import com.hotel.chain.repository.HotelBranchRepository;
+import com.hotel.chain.repository.InvoiceRepository;
 import com.hotel.chain.repository.RoomRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -29,6 +32,7 @@ import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -53,6 +57,8 @@ public class FrontOfficeService {
     private final RoomRepository roomRepository;
     private final AccountRepository accountRepository;
     private final HotelBranchRepository branchRepository;
+    private final InvoiceRepository invoiceRepository;
+    private final MembershipService membershipService;
 
     public FrontOfficeService(
         BookingRepository bookingRepository,
@@ -60,7 +66,9 @@ public class FrontOfficeService {
         CustomerRepository customerRepository,
         RoomRepository roomRepository,
         AccountRepository accountRepository,
-        HotelBranchRepository branchRepository
+        HotelBranchRepository branchRepository,
+        InvoiceRepository invoiceRepository,
+        MembershipService membershipService
     ) {
         this.bookingRepository = bookingRepository;
         this.bookingDetailRepository = bookingDetailRepository;
@@ -68,6 +76,8 @@ public class FrontOfficeService {
         this.roomRepository = roomRepository;
         this.accountRepository = accountRepository;
         this.branchRepository = branchRepository;
+        this.invoiceRepository = invoiceRepository;
+        this.membershipService = membershipService;
     }
 
     @Transactional(readOnly = true)
@@ -255,10 +265,88 @@ public class FrontOfficeService {
         return customerRepository.save(customer);
     }
 
+    @Transactional
+    public Booking applyServiceCreditAndCompleteStay(Long bookingId, BigDecimal additionalServiceCharge) {
+        Booking booking = bookingRepository.findById(bookingId)
+            .orElseThrow(() -> new FrontOfficeOperationException("Không tìm thấy đơn đặt phòng để tất toán."));
+        if (booking.getStatus() == BookingStatus.CANCELLED) {
+            throw new FrontOfficeOperationException("Không thể tất toán đơn đặt phòng đã hủy.");
+        }
+
+        BigDecimal serviceCharge = additionalServiceCharge != null && additionalServiceCharge.compareTo(BigDecimal.ZERO) > 0
+            ? additionalServiceCharge
+            : BigDecimal.ZERO;
+        BigDecimal creditLimit = safeAmount(booking.getServiceCreditGranted());
+        BigDecimal appliedCredit = serviceCharge.min(creditLimit);
+
+        Invoice invoice = invoiceRepository.findByBookingId(booking.getId())
+            .orElseGet(() -> Invoice.builder()
+                .invoiceNumber("INV-" + booking.getBookingCode())
+                .booking(booking)
+                .roomCharge(safeAmount(booking.getTotalAmount())
+                    .add(safeAmount(booking.getTierDiscountAmount()))
+                    .add(safeAmount(booking.getPointsDiscountAmount())))
+                .depositDeducted(safeAmount(booking.getDepositAmount()))
+                .build());
+
+        BigDecimal roomCharge = safeAmount(invoice.getRoomCharge());
+        if (roomCharge.compareTo(BigDecimal.ZERO) <= 0) {
+            roomCharge = safeAmount(booking.getTotalAmount())
+                .add(safeAmount(booking.getTierDiscountAmount()))
+                .add(safeAmount(booking.getPointsDiscountAmount()));
+            invoice.setRoomCharge(roomCharge);
+        }
+
+        BigDecimal roomDiscount = safeAmount(booking.getTierDiscountAmount())
+            .add(safeAmount(booking.getPointsDiscountAmount()));
+        if (roomDiscount.compareTo(BigDecimal.ZERO) == 0 && safeAmount(invoice.getDiscountAmount()).compareTo(BigDecimal.ZERO) > 0) {
+            roomDiscount = safeAmount(invoice.getDiscountAmount())
+                .subtract(safeAmount(invoice.getServiceCreditApplied()))
+                .max(BigDecimal.ZERO);
+        }
+
+        invoice.setServiceCharge(serviceCharge);
+        invoice.setServiceCreditApplied(appliedCredit);
+        invoice.setDiscountAmount(roomDiscount);
+
+        BigDecimal finalTotal = roomCharge.add(serviceCharge)
+            .subtract(roomDiscount)
+            .subtract(appliedCredit)
+            .max(BigDecimal.ZERO);
+        if (safeAmount(invoice.getDepositDeducted()).compareTo(BigDecimal.ZERO) == 0) {
+            invoice.setDepositDeducted(safeAmount(booking.getDepositAmount()));
+        }
+        invoice.setTotalAmount(finalTotal);
+        invoice.setRemainingAmount(BigDecimal.ZERO);
+        invoice.setStatus(InvoiceStatus.PAID);
+        if (invoice.getClosedAt() == null) {
+            invoice.setClosedAt(LocalDateTime.now());
+        }
+        invoiceRepository.save(invoice);
+
+        booking.setStatus(BookingStatus.CHECKED_OUT);
+        bookingRepository.save(booking);
+
+        membershipService.awardLoyaltyAndUpgradeTier(booking, finalTotal);
+        return booking;
+    }
+
+    private BigDecimal safeAmount(BigDecimal value) {
+        return value != null ? value : BigDecimal.ZERO;
+    }
+
     private ReceptionBookingDTO toReceptionBookingDTO(Booking booking) {
         BookingDetail detail = booking.getBookingDetails().stream().findFirst().orElse(null);
         String roomNumber = detail != null ? detail.getRoom().getRoomNumber() : "Chưa gán";
         String roomTypeName = detail != null ? detail.getRoom().getRoomType().getTypeName() : "Chưa xác định";
+        VipRank effectiveRank = booking.getAppliedVipRank() != null
+            ? booking.getAppliedVipRank()
+            : (booking.getCustomer().getVipRank() != null ? booking.getCustomer().getVipRank() : VipRank.STANDARD);
+        BigDecimal creditGranted = safeAmount(booking.getServiceCreditGranted());
+        int flexHours = booking.getFlexibleHoursGranted() != null ? booking.getFlexibleHoursGranted() : 0;
+        String requestedPerks = StringUtils.hasText(booking.getRequestedPerks())
+            ? booking.getRequestedPerks()
+            : "Tiêu chuẩn";
 
         return new ReceptionBookingDTO(
             booking.getId(),
@@ -272,7 +360,11 @@ public class FrontOfficeService {
             booking.getDepositAmount(),
             booking.getStatus(),
             statusLabel(booking.getStatus()),
-            statusClass(booking.getStatus())
+            statusClass(booking.getStatus()),
+            effectiveRank.name(),
+            creditGranted,
+            flexHours,
+            requestedPerks
         );
     }
 

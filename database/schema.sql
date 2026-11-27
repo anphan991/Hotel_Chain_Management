@@ -52,6 +52,8 @@ CREATE TABLE IF NOT EXISTS customers (
     email VARCHAR(100) NOT NULL,
     address VARCHAR(255),
     vip_rank VARCHAR(20) DEFAULT 'STANDARD', -- STANDARD, SILVER, GOLD, PLATINUM
+    total_spent DECIMAL(14, 2) NOT NULL DEFAULT 0.00,
+    loyalty_points INT NOT NULL DEFAULT 0,
     notes TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -173,6 +175,19 @@ CREATE TABLE IF NOT EXISTS bookings (
     check_out_date DATE NOT NULL,
     total_amount DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
     deposit_amount DECIMAL(12, 2) DEFAULT 0.00,
+    applied_vip_rank VARCHAR(20) NULL,
+    tier_discount_percent DECIMAL(5, 2) DEFAULT 0.00,
+    tier_discount_amount DECIMAL(12, 2) DEFAULT 0.00,
+    points_used INT DEFAULT 0,
+    points_discount_amount DECIMAL(12, 2) DEFAULT 0.00,
+    seasonal_discount_blocked BOOLEAN DEFAULT FALSE,
+    seasonal_bonus_points INT DEFAULT 0,
+    service_credit_granted DECIMAL(12, 2) DEFAULT 0.00,
+    flexible_hours_granted INT DEFAULT 0,
+    upgrade_eligible BOOLEAN DEFAULT FALSE,
+    requested_perks VARCHAR(500) NULL,
+    points_reserved BOOLEAN DEFAULT FALSE,
+    loyalty_rewarded BOOLEAN DEFAULT FALSE,
     status VARCHAR(30) NOT NULL DEFAULT 'PENDING', -- PENDING, CONFIRMED, CHECKED_IN, CHECKED_OUT, CANCELLED
     notes TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -219,6 +234,7 @@ CREATE TABLE IF NOT EXISTS invoices (
     room_charge DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
     service_charge DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
     discount_amount DECIMAL(12, 2) DEFAULT 0.00,
+    service_credit_applied DECIMAL(12, 2) DEFAULT 0.00,
     deposit_deducted DECIMAL(12, 2) DEFAULT 0.00,
     total_amount DECIMAL(12, 2) NOT NULL,
     remaining_amount DECIMAL(12, 2) NOT NULL,
@@ -243,6 +259,48 @@ CREATE TABLE IF NOT EXISTS payments (
     received_by_staff_id BIGINT NULL,
     CONSTRAINT fk_payment_invoice FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE RESTRICT,
     CONSTRAINT fk_payment_staff FOREIGN KEY (received_by_staff_id) REFERENCES accounts(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 17. BẢNG CHÍNH SÁCH PHÂN TẦNG HẠNG THÀNH VIÊN (CHUỖI VÀ CHI NHÁNH)
+CREATE TABLE IF NOT EXISTS membership_tier_policies (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    policy_scope_key VARCHAR(80) NOT NULL UNIQUE,
+    branch_id BIGINT NULL,
+    vip_rank VARCHAR(20) NOT NULL,
+    tier_name VARCHAR(60) NOT NULL,
+    min_total_spent DECIMAL(14, 2) NOT NULL DEFAULT 0.00,
+    discount_percent DECIMAL(5, 2) NOT NULL DEFAULT 0.00,
+    points_multiplier DECIMAL(4, 2) NOT NULL DEFAULT 1.00,
+    point_redeem_value_vnd INT NOT NULL DEFAULT 1000,
+    redeem_max_percent INT NOT NULL DEFAULT 20,
+    service_credit_amount DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
+    flexible_hours INT NOT NULL DEFAULT 0,
+    allow_free_upgrade BOOLEAN NOT NULL DEFAULT FALSE,
+    block_discount_on_seasonal BOOLEAN NOT NULL DEFAULT TRUE,
+    seasonal_bonus_points INT NOT NULL DEFAULT 0,
+    seasonal_bonus_credit DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
+    perk_summary VARCHAR(500),
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_mtp_branch FOREIGN KEY (branch_id) REFERENCES hotel_branches(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 18. BẢNG LỊCH SỬ ĐIỂM THƯỞNG HỘI VIÊN
+CREATE TABLE IF NOT EXISTS loyalty_transactions (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    customer_id BIGINT NOT NULL,
+    booking_id BIGINT NULL,
+    branch_id BIGINT NULL,
+    transaction_type VARCHAR(30) NOT NULL,
+    points_delta INT NOT NULL,
+    balance_after INT NOT NULL,
+    amount_reference_vnd DECIMAL(12, 2) DEFAULT 0.00,
+    description VARCHAR(300),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_lt_customer FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE,
+    CONSTRAINT fk_lt_booking FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE SET NULL,
+    CONSTRAINT fk_lt_branch FOREIGN KEY (branch_id) REFERENCES hotel_branches(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- CHỈ MỤC TỐI ƯU TRUY VẤN

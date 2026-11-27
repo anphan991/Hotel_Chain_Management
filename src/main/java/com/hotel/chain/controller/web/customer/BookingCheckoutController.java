@@ -1,11 +1,13 @@
 package com.hotel.chain.controller.web.customer;
 
+import com.hotel.chain.dto.response.BookingPricingQuoteDTO;
 import com.hotel.chain.dto.response.CustomerPrefillDTO;
 import com.hotel.chain.dto.response.RoomTypeDetailDTO;
 import com.hotel.chain.dto.response.RoomTypeSearchResultDTO;
 import com.hotel.chain.exception.InvalidDateRangeException;
 import com.hotel.chain.exception.ResourceNotFoundException;
 import com.hotel.chain.security.CustomUserDetails;
+import com.hotel.chain.service.MembershipService;
 import com.hotel.chain.service.OnlineBookingService;
 import com.hotel.chain.service.RoomSearchService;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -17,9 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 /**
@@ -29,17 +29,18 @@ import java.util.List;
 @RequestMapping("/booking")
 public class BookingCheckoutController {
 
-    private static final BigDecimal DEPOSIT_RATE = new BigDecimal("0.50");
-
     private final RoomSearchService roomSearchService;
     private final OnlineBookingService onlineBookingService;
+    private final MembershipService membershipService;
 
     public BookingCheckoutController(
         RoomSearchService roomSearchService,
-        OnlineBookingService onlineBookingService
+        OnlineBookingService onlineBookingService,
+        MembershipService membershipService
     ) {
         this.roomSearchService = roomSearchService;
         this.onlineBookingService = onlineBookingService;
+        this.membershipService = membershipService;
     }
 
     @GetMapping("/checkout")
@@ -85,39 +86,41 @@ public class BookingCheckoutController {
             safeQty = roomType.getAvailableRoomCount();
         }
 
-        long totalNights = Math.max(1L, ChronoUnit.DAYS.between(effCheckIn, effCheckOut));
-        boolean useMemberRate = (userDetails != null);
-        BigDecimal nightlyPrice = useMemberRate && roomType.getMemberPrice() != null
-            ? roomType.getMemberPrice()
-            : roomType.getEffectivePrice();
-
-        BigDecimal estimatedTotal = nightlyPrice
-            .multiply(BigDecimal.valueOf(totalNights))
-            .multiply(BigDecimal.valueOf(safeQty))
-            .setScale(0, RoundingMode.HALF_UP);
-        BigDecimal requiredDeposit = estimatedTotal
-            .multiply(DEPOSIT_RATE)
-            .setScale(0, RoundingMode.HALF_UP);
-        BigDecimal remainingAtCheckOut = estimatedTotal.subtract(requiredDeposit);
+        int cappedGuests = Math.min(safeGuests, roomType.getMaxCapacity());
+        Long accountId = userDetails != null ? userDetails.getAccountId() : null;
+        BookingPricingQuoteDTO quote = membershipService.calculateQuote(
+            resolvedRoomTypeId,
+            effCheckIn,
+            effCheckOut,
+            safeQty,
+            cappedGuests,
+            0,
+            accountId
+        );
 
         CustomerPrefillDTO prefill = userDetails != null
-            ? onlineBookingService.getCustomerPrefill(userDetails.getAccountId())
+            ? onlineBookingService.getCustomerPrefill(accountId)
             : null;
+
+        boolean hasTierDiscount = quote.getTierDiscountPercent() != null
+            && quote.getTierDiscountPercent().compareTo(BigDecimal.ZERO) > 0;
 
         model.addAttribute("pageTitle", "Xác nhận thông tin đặt phòng - " + roomType.getTypeName());
         model.addAttribute("roomType", roomType);
         model.addAttribute("checkIn", effCheckIn);
         model.addAttribute("checkOut", effCheckOut);
-        model.addAttribute("totalNights", totalNights);
+        model.addAttribute("totalNights", quote.getTotalNights());
         model.addAttribute("quantity", safeQty);
-        model.addAttribute("numGuests", Math.min(safeGuests, roomType.getMaxCapacity()));
-        model.addAttribute("rateType", useMemberRate ? "MEMBER" : "STANDARD");
-        model.addAttribute("useMemberRate", useMemberRate);
-        model.addAttribute("standardNightlyPrice", roomType.getEffectivePrice());
-        model.addAttribute("nightlyPrice", nightlyPrice);
-        model.addAttribute("estimatedTotal", estimatedTotal);
-        model.addAttribute("requiredDeposit", requiredDeposit);
-        model.addAttribute("remainingAtCheckOut", remainingAtCheckOut);
+        model.addAttribute("numGuests", cappedGuests);
+        model.addAttribute("rateType", hasTierDiscount ? "MEMBER" : "STANDARD");
+        model.addAttribute("useMemberRate", quote.isAuthenticatedMember());
+        model.addAttribute("standardNightlyPrice", quote.getGrossNightlyPrice());
+        model.addAttribute("nightlyPrice", quote.getEffectiveNightlyPrice());
+        model.addAttribute("estimatedTotal", quote.getFinalTotalAmount());
+        model.addAttribute("requiredDeposit", quote.getRequiredDeposit());
+        model.addAttribute("remainingAtCheckOut", quote.getRemainingAtCheckOut());
+        model.addAttribute("pricingQuote", quote);
+        model.addAttribute("branchPolicies", membershipService.getEffectivePoliciesForBranch(roomType.getBranchId()));
         model.addAttribute("dateError", dateError);
         model.addAttribute("minDate", LocalDate.now());
         model.addAttribute("prefill", prefill);

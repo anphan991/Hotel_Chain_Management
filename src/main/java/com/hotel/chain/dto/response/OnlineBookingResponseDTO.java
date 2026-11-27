@@ -1,6 +1,7 @@
 package com.hotel.chain.dto.response;
 
 import com.hotel.chain.entity.enums.BookingStatus;
+import com.hotel.chain.entity.enums.VipRank;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -57,4 +58,17 @@ public class OnlineBookingResponseDTO {
 
     private BigDecimal combinedTotalAmount;
     private BigDecimal combinedDepositAmount;
+
+    private VipRank appliedVipRank;
+    private String tierName;
+    private BigDecimal tierDiscountPercent;
+    private BigDecimal tierDiscountAmount;
+    private Integer pointsUsed;
+    private BigDecimal pointsDiscountAmount;
+    private Boolean seasonalDiscountBlocked;
+    private Integer seasonalBonusPoints;
+    private BigDecimal serviceCreditGranted;
+    private Integer flexibleHoursGranted;
+    private Boolean upgradeEligible;
+    private String requestedPerks;
 }

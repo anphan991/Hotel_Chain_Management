@@ -2,12 +2,16 @@ package com.hotel.chain.controller.api;
 
 import com.hotel.chain.dto.common.ApiResponse;
 import com.hotel.chain.dto.request.BookingHoldRequest;
+import com.hotel.chain.dto.request.MembershipQuoteRequest;
 import com.hotel.chain.dto.request.OnlineBookingCreateRequest;
 import com.hotel.chain.dto.response.BookingHoldResponseDTO;
+import com.hotel.chain.dto.response.BookingPricingQuoteDTO;
 import com.hotel.chain.dto.response.OnlineBookingResponseDTO;
 import com.hotel.chain.dto.response.SessionBookingsSummaryDTO;
 import com.hotel.chain.security.CustomUserDetails;
+import com.hotel.chain.service.MembershipService;
 import com.hotel.chain.service.OnlineBookingService;
+import com.hotel.chain.service.RoomSearchService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -20,13 +24,41 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/bookings")
-@Tag(name = "Online Booking", description = "API giữ phòng tạm thời 15 phút, gộp đơn và tạo đơn đặt phòng trực tuyến (UC09 / BK01)")
+@Tag(name = "Online Booking", description = "API giữ phòng tạm thời 15 phút, báo giá phân tầng VIP, gộp đơn và tạo đơn đặt phòng trực tuyến (UC09 / BK01)")
 public class BookingApiController {
 
     private final OnlineBookingService onlineBookingService;
+    private final MembershipService membershipService;
+    private final RoomSearchService roomSearchService;
 
-    public BookingApiController(OnlineBookingService onlineBookingService) {
+    public BookingApiController(
+        OnlineBookingService onlineBookingService,
+        MembershipService membershipService,
+        RoomSearchService roomSearchService
+    ) {
         this.onlineBookingService = onlineBookingService;
+        this.membershipService = membershipService;
+        this.roomSearchService = roomSearchService;
+    }
+
+    @PostMapping("/quote")
+    @Operation(summary = "Tính toán giá phòng, ưu đãi theo hạng thành viên, chính sách mùa vụ và quy đổi điểm")
+    public ResponseEntity<ApiResponse<BookingPricingQuoteDTO>> calculatePricingQuote(
+        @Valid @RequestBody MembershipQuoteRequest request,
+        @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        Long accountId = userDetails != null ? userDetails.getAccountId() : null;
+        roomSearchService.validateDateRange(request.getCheckInDate(), request.getCheckOutDate());
+        BookingPricingQuoteDTO quote = membershipService.calculateQuote(
+            request.getRoomTypeId(),
+            request.getCheckInDate(),
+            request.getCheckOutDate(),
+            request.getQuantity() != null ? request.getQuantity() : 1,
+            request.getNumGuests() != null ? request.getNumGuests() : 2,
+            request.getPointsToRedeem(),
+            accountId
+        );
+        return ResponseEntity.ok(ApiResponse.ok(quote));
     }
 
     @PostMapping("/hold")

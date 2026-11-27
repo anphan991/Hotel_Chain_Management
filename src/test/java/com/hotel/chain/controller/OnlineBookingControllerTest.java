@@ -7,6 +7,7 @@ import com.hotel.chain.entity.Booking;
 import com.hotel.chain.entity.enums.BookingStatus;
 import com.hotel.chain.repository.BookingRepository;
 import com.hotel.chain.repository.InvoiceRepository;
+import com.hotel.chain.service.MembershipService;
 import com.hotel.chain.service.RoomSearchService;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.DisplayName;
@@ -48,6 +49,9 @@ class OnlineBookingControllerTest {
 
     @Autowired
     private InvoiceRepository invoiceRepository;
+
+    @Autowired
+    private MembershipService membershipService;
 
     @Test
     @DisplayName("BK01 / Task B2.1: Màn hình đặt phòng hiển thị lịch trình, tiền cọc 50% và tự động điền khi đăng nhập")
@@ -178,7 +182,7 @@ class OnlineBookingControllerTest {
         assertThat(saved.getDepositAmount()).isEqualByComparingTo(requiredDeposit);
         assertThat(invoiceRepository.findByBookingId(saved.getId())).isPresent();
 
-        // 5. Khách đã đăng nhập (customer1) gọi /api/bookings/hold được tự động tính Member Rate (-15%)
+        // 5. Khách đã đăng nhập (customer1 - hạng GOLD) gọi /api/bookings/hold được tự động tính giá hạng GOLD (-10% trên ngày thường)
         MvcResult loginResult = mockMvc.perform(post("/login")
                 .with(csrf())
                 .param("username", "customer1")
@@ -188,8 +192,11 @@ class OnlineBookingControllerTest {
         Cookie jwtCookie = loginResult.getResponse().getCookie("ACCESS_TOKEN");
         assertThat(jwtCookie).isNotNull();
 
-        LocalDate memberCheckIn = LocalDate.now().plusDays(30);
+        LocalDate memberCheckIn = LocalDate.now().plusDays(90);
         LocalDate memberCheckOut = memberCheckIn.plusDays(2);
+        BigDecimal expectedGoldNightly = membershipService.calculateEffectiveNightlyRate(
+            room.getBasePrice(), new BigDecimal("10.00")
+        );
         String memberHoldPayload = String.format(
             "{\"branchId\":%d,\"roomTypeId\":%d,\"quantity\":1,\"numGuests\":2,\"checkInDate\":\"%s\",\"checkOutDate\":\"%s\"}",
             room.getBranchId(), room.getId(), memberCheckIn, memberCheckOut
@@ -200,7 +207,7 @@ class OnlineBookingControllerTest {
                 .content(memberHoldPayload))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.success").value(true))
-            .andExpect(jsonPath("$.data.nightlyPrice").value(room.getMemberPrice().doubleValue()))
+            .andExpect(jsonPath("$.data.nightlyPrice").value(expectedGoldNightly.doubleValue()))
             .andReturn();
 
         // 6. Đặt phòng lần 1 -> Tìm thêm phòng khác -> Đặt thêm phòng lần 2 để gộp thanh toán 1 lần

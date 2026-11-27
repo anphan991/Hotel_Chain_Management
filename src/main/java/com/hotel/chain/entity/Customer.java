@@ -5,6 +5,8 @@ import com.hotel.chain.entity.enums.VipRank;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
+
 @Entity
 @Table(name = "customers")
 @Getter
@@ -38,10 +40,26 @@ public class Customer extends BaseEntity {
     @Builder.Default
     private VipRank vipRank = VipRank.STANDARD;
 
+    @Column(name = "total_spent", nullable = false, precision = 14, scale = 2)
+    @Builder.Default
+    private BigDecimal totalSpent = BigDecimal.ZERO;
+
+    @Column(name = "loyalty_points", nullable = false)
+    @Builder.Default
+    private Integer loyaltyPoints = 0;
+
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
 
     public double getDiscountPercent() {
         return vipRank != null ? vipRank.getDiscountPercent() : 0.0;
+    }
+
+    public int getSafeLoyaltyPoints() {
+        return loyaltyPoints != null ? Math.max(0, loyaltyPoints) : 0;
+    }
+
+    public BigDecimal getSafeTotalSpent() {
+        return totalSpent != null ? totalSpent : BigDecimal.ZERO;
     }
 }

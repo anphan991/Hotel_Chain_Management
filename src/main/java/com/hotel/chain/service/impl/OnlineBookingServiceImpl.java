@@ -11,6 +11,7 @@ import com.hotel.chain.exception.DuplicateResourceException;
 import com.hotel.chain.exception.ResourceNotFoundException;
 import com.hotel.chain.exception.RoomUnavailableException;
 import com.hotel.chain.repository.*;
+import com.hotel.chain.service.MembershipService;
 import com.hotel.chain.service.OnlineBookingService;
 import com.hotel.chain.service.RoomSearchService;
 import org.springframework.stereotype.Service;
@@ -51,6 +52,7 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
     private final BookingRepository bookingRepository;
     private final BookingDetailRepository bookingDetailRepository;
     private final InvoiceRepository invoiceRepository;
+    private final MembershipService membershipService;
 
     public OnlineBookingServiceImpl(
         RoomSearchService roomSearchService,
@@ -61,7 +63,8 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         AccountRepository accountRepository,
         BookingRepository bookingRepository,
         BookingDetailRepository bookingDetailRepository,
-        InvoiceRepository invoiceRepository
+        InvoiceRepository invoiceRepository,
+        MembershipService membershipService
     ) {
         this.roomSearchService = roomSearchService;
         this.roomTypeRepository = roomTypeRepository;
@@ -72,6 +75,7 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         this.bookingRepository = bookingRepository;
         this.bookingDetailRepository = bookingDetailRepository;
         this.invoiceRepository = invoiceRepository;
+        this.membershipService = membershipService;
     }
 
     @Override
@@ -89,26 +93,21 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             throw new ResourceNotFoundException("Hạng phòng không thuộc chi nhánh đã chọn.");
         }
 
-        RoomTypeDetailDTO pricingDetail = roomSearchService.getRoomTypeDetail(
+        BookingPricingQuoteDTO quote = membershipService.calculateQuote(
             roomType.getId(),
             request.getCheckInDate(),
             request.getCheckOutDate(),
-            requestedGuests
+            requestedQuantity,
+            requestedGuests,
+            request.getPointsToRedeem(),
+            authenticatedAccountId
         );
 
-        long nights = Math.max(1L, ChronoUnit.DAYS.between(request.getCheckInDate(), request.getCheckOutDate()));
-        boolean useMemberRate = authenticatedAccountId != null;
-        BigDecimal nightlyPrice = useMemberRate && pricingDetail.getMemberPrice() != null
-            ? pricingDetail.getMemberPrice()
-            : pricingDetail.getEffectivePrice();
-
-        BigDecimal totalAmount = nightlyPrice
-            .multiply(BigDecimal.valueOf(nights))
-            .multiply(BigDecimal.valueOf(requestedQuantity))
-            .setScale(0, RoundingMode.HALF_UP);
-        BigDecimal requiredDeposit = totalAmount
-            .multiply(ONLINE_DEPOSIT_RATE)
-            .setScale(0, RoundingMode.HALF_UP);
+        long nights = quote.getTotalNights();
+        boolean useMemberRate = quote.isAuthenticatedMember();
+        BigDecimal nightlyPrice = quote.getEffectiveNightlyPrice();
+        BigDecimal totalAmount = quote.getFinalTotalAmount();
+        BigDecimal requiredDeposit = quote.getRequiredDeposit();
 
         synchronized (holdLock) {
             purgeExpiredHolds();
@@ -151,6 +150,7 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
                 nightlyPrice,
                 totalAmount,
                 requiredDeposit,
+                quote,
                 expiresAt
             );
             activeHolds.put(holdSessionId, record);
@@ -189,10 +189,21 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             throw new ResourceNotFoundException("Hạng phòng không thuộc chi nhánh đã chọn.");
         }
 
+        BookingPricingQuoteDTO quote = membershipService.calculateQuote(
+            roomType.getId(),
+            request.getCheckInDate(),
+            request.getCheckOutDate(),
+            requestedQuantity,
+            requestedGuests,
+            request.getPointsToRedeem(),
+            authenticatedAccountId
+        );
+
         List<Room> lockedPhysicalRooms;
-        BigDecimal nightlyPrice;
-        long totalNights;
+        BigDecimal nightlyPrice = quote.getEffectiveNightlyPrice();
+        long totalNights = quote.getTotalNights();
         LocalDateTime holdExpiresAt = LocalDateTime.now().plusMinutes(HOLD_DURATION_MINUTES);
+        boolean useMemberRate = quote.isAuthenticatedMember();
 
         synchronized (holdLock) {
             purgeExpiredHolds();
@@ -200,7 +211,6 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
                 ? activeHolds.get(request.getHoldSessionId().trim())
                 : null;
 
-            boolean useMemberRate = authenticatedAccountId != null;
             boolean holdMatchesRequest = existingHold != null
                 && existingHold.memberApplied() == useMemberRate
                 && existingHold.roomTypeId().equals(roomType.getId())
@@ -216,8 +226,6 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
                     throw new RoomUnavailableException("Phòng trong phiên giữ chỗ vừa được đặt hết. Vui lòng kiểm tra lại phòng trống.");
                 }
                 lockedPhysicalRooms = roomsFromHold;
-                nightlyPrice = existingHold.nightlyPrice();
-                totalNights = existingHold.totalNights();
                 holdExpiresAt = existingHold.expiresAt();
                 activeHolds.remove(existingHold.holdSessionId());
             } else {
@@ -232,23 +240,13 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
                     );
                 }
                 lockedPhysicalRooms = availableRooms.subList(0, requestedQuantity);
-
-                RoomTypeDetailDTO pricingDetail = roomSearchService.getRoomTypeDetail(
-                    roomType.getId(),
-                    request.getCheckInDate(),
-                    request.getCheckOutDate(),
-                    requestedGuests
-                );
-                totalNights = Math.max(1L, ChronoUnit.DAYS.between(request.getCheckInDate(), request.getCheckOutDate()));
-                nightlyPrice = useMemberRate && pricingDetail.getMemberPrice() != null
-                    ? pricingDetail.getMemberPrice()
-                    : pricingDetail.getEffectivePrice();
             }
         }
 
         Customer customer = resolveOrUpdateCustomer(request, authenticatedAccountId);
         HotelBranch branch = roomType.getBranch();
         String normalizedNotes = StringUtils.hasText(request.getNotes()) ? request.getNotes().trim() : null;
+        String requestedPerksText = buildRequestedPerksText(request, quote);
 
         // Kiểm tra xem có đơn PENDING hiện tại cùng chi nhánh và cùng ngày để gộp chung phòng hay không
         Booking mergeTarget = findMergeablePendingBooking(request, branch.getId(), authenticatedAccountId);
@@ -273,15 +271,20 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
                     .status("BOOKED")
                     .build());
             }
+            mergeMembershipSnapshot(mergeTarget, quote, requestedPerksText);
+            if (quote.getPointsUsed() > 0 && customer.getSafeLoyaltyPoints() >= quote.getPointsUsed()) {
+                int alreadyUsed = mergeTarget.getPointsUsed() != null ? mergeTarget.getPointsUsed() : 0;
+                BigDecimal alreadyDiscount = mergeTarget.getPointsDiscountAmount() != null
+                    ? mergeTarget.getPointsDiscountAmount() : BigDecimal.ZERO;
+                membershipService.reserveRedeemedPoints(customer, mergeTarget, quote.getPointsUsed(), quote.getPointsDiscountAmount());
+                mergeTarget.setPointsUsed(alreadyUsed + quote.getPointsUsed());
+                mergeTarget.setPointsDiscountAmount(alreadyDiscount.add(quote.getPointsDiscountAmount()));
+                bookingRepository.save(mergeTarget);
+            }
             savedBooking = recalculatePendingBookingTotals(mergeTarget);
         } else {
-            BigDecimal newTotalAmount = nightlyPrice
-                .multiply(BigDecimal.valueOf(totalNights))
-                .multiply(BigDecimal.valueOf(requestedQuantity))
-                .setScale(0, RoundingMode.HALF_UP);
-            BigDecimal newDepositAmount = newTotalAmount
-                .multiply(ONLINE_DEPOSIT_RATE)
-                .setScale(0, RoundingMode.HALF_UP);
+            BigDecimal newTotalAmount = quote.getFinalTotalAmount();
+            BigDecimal newDepositAmount = quote.getRequiredDeposit();
 
             savedBooking = bookingRepository.save(Booking.builder()
                 .bookingCode(generateBookingCode())
@@ -292,9 +295,27 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
                 .checkOutDate(request.getCheckOutDate())
                 .totalAmount(newTotalAmount)
                 .depositAmount(newDepositAmount)
+                .appliedVipRank(quote.getAppliedVipRank())
+                .tierDiscountPercent(quote.getTierDiscountPercent())
+                .tierDiscountAmount(quote.getTierDiscountAmount())
+                .pointsUsed(0)
+                .pointsDiscountAmount(BigDecimal.ZERO)
+                .seasonalDiscountBlocked(quote.isSeasonalDiscountBlocked())
+                .seasonalBonusPoints(quote.getSeasonalBonusPoints())
+                .serviceCreditGranted(quote.getServiceCreditGranted())
+                .flexibleHoursGranted(quote.getFlexibleHoursGranted())
+                .upgradeEligible(quote.isUpgradeEligible())
+                .requestedPerks(requestedPerksText)
                 .status(BookingStatus.PENDING)
                 .notes(normalizedNotes)
                 .build());
+
+            if (quote.getPointsUsed() > 0) {
+                membershipService.reserveRedeemedPoints(
+                    customer, savedBooking, quote.getPointsUsed(), quote.getPointsDiscountAmount()
+                );
+                savedBooking = bookingRepository.save(savedBooking);
+            }
 
             for (Room room : lockedPhysicalRooms) {
                 bookingDetailRepository.save(BookingDetail.builder()
@@ -306,12 +327,17 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
                     .build());
             }
 
+            BigDecimal totalDiscount = safeAmount(savedBooking.getTierDiscountAmount())
+                .add(safeAmount(savedBooking.getPointsDiscountAmount()));
+            BigDecimal grossRoomCharge = newTotalAmount.add(totalDiscount);
+
             invoiceRepository.save(Invoice.builder()
                 .invoiceNumber(generateInvoiceNumber())
                 .booking(savedBooking)
-                .roomCharge(newTotalAmount)
+                .roomCharge(grossRoomCharge)
                 .serviceCharge(BigDecimal.ZERO)
-                .discountAmount(BigDecimal.ZERO)
+                .discountAmount(totalDiscount)
+                .serviceCreditApplied(BigDecimal.ZERO)
                 .depositDeducted(BigDecimal.ZERO)
                 .totalAmount(newTotalAmount)
                 .remainingAmount(newTotalAmount)
@@ -361,6 +387,18 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             .allSessionBookingCodes(sessionSummary.getBookingCodes())
             .combinedTotalAmount(sessionSummary.getTotalAmount())
             .combinedDepositAmount(sessionSummary.getTotalDeposit())
+            .appliedVipRank(savedBooking.getAppliedVipRank())
+            .tierName(savedBooking.getAppliedVipRank() != null ? savedBooking.getAppliedVipRank().getDisplayName() : "Khách vãng lai")
+            .tierDiscountPercent(savedBooking.getTierDiscountPercent())
+            .tierDiscountAmount(savedBooking.getTierDiscountAmount())
+            .pointsUsed(savedBooking.getPointsUsed())
+            .pointsDiscountAmount(savedBooking.getPointsDiscountAmount())
+            .seasonalDiscountBlocked(savedBooking.getSeasonalDiscountBlocked())
+            .seasonalBonusPoints(savedBooking.getSeasonalBonusPoints())
+            .serviceCreditGranted(savedBooking.getServiceCreditGranted())
+            .flexibleHoursGranted(savedBooking.getFlexibleHoursGranted())
+            .upgradeEligible(savedBooking.getUpgradeEligible())
+            .requestedPerks(savedBooking.getRequestedPerks())
             .build();
     }
 
@@ -374,6 +412,7 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         if (customerOpt.isPresent()) {
             Customer c = customerOpt.get();
             VipRank rank = c.getVipRank() != null ? c.getVipRank() : VipRank.STANDARD;
+            MembershipTierPolicyDTO chainPolicy = membershipService.resolveEffectivePolicy(null, rank);
             return CustomerPrefillDTO.builder()
                 .customerId(c.getId())
                 .fullName(c.getFullName())
@@ -381,17 +420,26 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
                 .email(c.getEmail())
                 .identityCard(c.getIdentityCard())
                 .vipRankLabel(rank.name())
-                .discountPercent(rank.getDiscountPercent())
+                .vipRankDisplayName(chainPolicy.getTierName())
+                .discountPercent(chainPolicy.getDiscountPercent().doubleValue())
+                .loyaltyPoints(c.getSafeLoyaltyPoints())
+                .totalSpent(c.getSafeTotalSpent())
                 .build();
         }
         return accountRepository.findById(authenticatedAccountId)
-            .map(acc -> CustomerPrefillDTO.builder()
-                .fullName(acc.getFullName())
-                .phone(acc.getPhone())
-                .email(acc.getEmail())
-                .vipRankLabel(VipRank.STANDARD.name())
-                .discountPercent(0.0)
-                .build())
+            .map(acc -> {
+                MembershipTierPolicyDTO stdPolicy = membershipService.resolveEffectivePolicy(null, VipRank.STANDARD);
+                return CustomerPrefillDTO.builder()
+                    .fullName(acc.getFullName())
+                    .phone(acc.getPhone())
+                    .email(acc.getEmail())
+                    .vipRankLabel(VipRank.STANDARD.name())
+                    .vipRankDisplayName(stdPolicy.getTierName())
+                    .discountPercent(stdPolicy.getDiscountPercent().doubleValue())
+                    .loyaltyPoints(0)
+                    .totalSpent(BigDecimal.ZERO)
+                    .build();
+            })
             .orElse(null);
     }
 
@@ -442,6 +490,18 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             .allSessionBookingCodes(List.of(booking.getBookingCode()))
             .combinedTotalAmount(booking.getTotalAmount())
             .combinedDepositAmount(booking.getDepositAmount())
+            .appliedVipRank(booking.getAppliedVipRank())
+            .tierName(booking.getAppliedVipRank() != null ? booking.getAppliedVipRank().getDisplayName() : "Khách vãng lai")
+            .tierDiscountPercent(booking.getTierDiscountPercent())
+            .tierDiscountAmount(booking.getTierDiscountAmount())
+            .pointsUsed(booking.getPointsUsed())
+            .pointsDiscountAmount(booking.getPointsDiscountAmount())
+            .seasonalDiscountBlocked(booking.getSeasonalDiscountBlocked())
+            .seasonalBonusPoints(booking.getSeasonalBonusPoints())
+            .serviceCreditGranted(booking.getServiceCreditGranted())
+            .flexibleHoursGranted(booking.getFlexibleHoursGranted())
+            .upgradeEligible(booking.getUpgradeEligible())
+            .requestedPerks(booking.getRequestedPerks())
             .build();
     }
 
@@ -532,9 +592,11 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             .count();
 
         if (remainingActiveCount == 0) {
+            membershipService.refundReservedPoints(booking, "Hoàn điểm do hủy toàn bộ phòng trong đơn " + booking.getBookingCode());
             booking.setStatus(BookingStatus.CANCELLED);
             booking.setTotalAmount(BigDecimal.ZERO);
             booking.setDepositAmount(BigDecimal.ZERO);
+            booking.setTierDiscountAmount(BigDecimal.ZERO);
             bookingRepository.save(booking);
             invoiceRepository.findByBookingId(booking.getId()).ifPresent(inv -> {
                 inv.setStatus(InvoiceStatus.CANCELLED);
@@ -600,27 +662,96 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             .filter(d -> !"CANCELLED".equalsIgnoreCase(d.getStatus()))
             .toList();
 
-        BigDecimal totalAmount = BigDecimal.ZERO;
+        BigDecimal roomSubtotalAfterTier = BigDecimal.ZERO;
         for (BookingDetail detail : activeDetails) {
             BigDecimal line = detail.getPricePerNight()
                 .multiply(BigDecimal.valueOf(nights))
                 .setScale(0, RoundingMode.HALF_UP);
-            totalAmount = totalAmount.add(line);
+            roomSubtotalAfterTier = roomSubtotalAfterTier.add(line);
         }
-        final BigDecimal recalculatedTotal = totalAmount;
+
+        BigDecimal pointsDiscount = safeAmount(booking.getPointsDiscountAmount());
+        if (pointsDiscount.compareTo(roomSubtotalAfterTier) > 0) {
+            membershipService.refundReservedPoints(
+                booking,
+                "Hoàn điểm do tổng tiền phòng thay đổi dưới mức điểm đã quy đổi trên đơn " + booking.getBookingCode()
+            );
+            pointsDiscount = BigDecimal.ZERO;
+        }
+
+        final BigDecimal recalculatedTotal = roomSubtotalAfterTier.subtract(pointsDiscount).max(BigDecimal.ZERO);
         BigDecimal depositAmount = recalculatedTotal.multiply(ONLINE_DEPOSIT_RATE).setScale(0, RoundingMode.HALF_UP);
+        BigDecimal totalDiscount = safeAmount(booking.getTierDiscountAmount()).add(pointsDiscount);
+        BigDecimal grossRoomCharge = recalculatedTotal.add(totalDiscount);
 
         booking.setTotalAmount(recalculatedTotal);
         booking.setDepositAmount(depositAmount);
         Booking updated = bookingRepository.save(booking);
 
         invoiceRepository.findByBookingId(updated.getId()).ifPresent(inv -> {
-            inv.setRoomCharge(recalculatedTotal);
+            inv.setRoomCharge(grossRoomCharge);
+            inv.setDiscountAmount(totalDiscount);
             inv.setTotalAmount(recalculatedTotal);
             inv.setRemainingAmount(recalculatedTotal);
             invoiceRepository.save(inv);
         });
         return updated;
+    }
+
+    private void mergeMembershipSnapshot(
+        Booking target,
+        BookingPricingQuoteDTO quote,
+        String requestedPerksText
+    ) {
+        if (quote.getAppliedVipRank() != null) {
+            target.setAppliedVipRank(quote.getAppliedVipRank());
+        }
+        target.setTierDiscountPercent(
+            safeAmount(quote.getTierDiscountPercent()).max(safeAmount(target.getTierDiscountPercent()))
+        );
+        target.setTierDiscountAmount(
+            safeAmount(target.getTierDiscountAmount()).add(safeAmount(quote.getTierDiscountAmount()))
+        );
+        target.setSeasonalDiscountBlocked(
+            Boolean.TRUE.equals(target.getSeasonalDiscountBlocked()) || quote.isSeasonalDiscountBlocked()
+        );
+        target.setSeasonalBonusPoints(
+            Math.max(target.getSeasonalBonusPoints() != null ? target.getSeasonalBonusPoints() : 0, quote.getSeasonalBonusPoints())
+        );
+        target.setServiceCreditGranted(
+            safeAmount(target.getServiceCreditGranted()).max(safeAmount(quote.getServiceCreditGranted()))
+        );
+        target.setFlexibleHoursGranted(
+            Math.max(target.getFlexibleHoursGranted() != null ? target.getFlexibleHoursGranted() : 0, quote.getFlexibleHoursGranted())
+        );
+        target.setUpgradeEligible(
+            Boolean.TRUE.equals(target.getUpgradeEligible()) || quote.isUpgradeEligible()
+        );
+        if (StringUtils.hasText(requestedPerksText)) {
+            if (!StringUtils.hasText(target.getRequestedPerks())) {
+                target.setRequestedPerks(requestedPerksText);
+            } else if (!target.getRequestedPerks().contains(requestedPerksText)) {
+                target.setRequestedPerks(target.getRequestedPerks() + "; " + requestedPerksText);
+            }
+        }
+    }
+
+    private String buildRequestedPerksText(OnlineBookingCreateRequest request, BookingPricingQuoteDTO quote) {
+        List<String> perks = new ArrayList<>();
+        if (Boolean.TRUE.equals(request.getRequestFlexibleHours()) && quote.getFlexibleHoursGranted() > 0) {
+            perks.add("Nhận/trả phòng linh hoạt (+" + quote.getFlexibleHoursGranted() + " giờ)");
+        }
+        if (Boolean.TRUE.equals(request.getRequestFreeUpgrade()) && quote.isUpgradeEligible()) {
+            perks.add("Ưu tiên nâng hạng phòng miễn phí khi check-in (nếu còn trống)");
+        }
+        if (safeAmount(quote.getServiceCreditGranted()).compareTo(BigDecimal.ZERO) > 0) {
+            perks.add("Áp dụng " + quote.getServiceCreditGranted().longValue() + " đ Credit dịch vụ");
+        }
+        return perks.isEmpty() ? null : String.join("; ", perks);
+    }
+
+    private BigDecimal safeAmount(BigDecimal value) {
+        return value != null ? value : BigDecimal.ZERO;
     }
 
     private List<BookedRoomItemDTO> mapDetailsToItems(Booking booking, List<BookingDetail> details) {
@@ -795,6 +926,7 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             .nightlyPrice(r.nightlyPrice())
             .totalAmount(r.totalAmount())
             .requiredDeposit(r.requiredDeposit())
+            .pricingQuote(r.pricingQuote())
             .expiresAt(r.expiresAt())
             .expiresInSeconds(secondsRemaining)
             .build();
@@ -853,6 +985,7 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         BigDecimal nightlyPrice,
         BigDecimal totalAmount,
         BigDecimal requiredDeposit,
+        BookingPricingQuoteDTO pricingQuote,
         LocalDateTime expiresAt
     ) {
     }

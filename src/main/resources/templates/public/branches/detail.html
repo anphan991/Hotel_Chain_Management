@@ -6,7 +6,7 @@
     <title th:text="${branch.branchName}">Tổng quan chi nhánh</title>
 </head>
 <body>
-<div layout:fragment="content" x-data="{ showMemberRate: false }">
+<div layout:fragment="content">
 
     <!-- EDITORIAL BRANCH HEADER (PUB04 / UC06) -->
     <section class="page-banner-editorial text-white py-5">
@@ -39,20 +39,6 @@
                 <a href="#overview">Tổng quan</a>
                 <a href="#accommodations">Hạng phòng và Villa</a>
                 <a href="#location">Vị trí và liên hệ</a>
-            </div>
-            <div class="rate-segmented-pill">
-                <button type="button"
-                        class="rate-segmented-btn"
-                        :class="{ 'is-active': !showMemberRate }"
-                        @click="showMemberRate = false">
-                    Giá tiêu chuẩn
-                </button>
-                <button type="button"
-                        class="rate-segmented-btn"
-                        :class="{ 'is-active': showMemberRate }"
-                        @click="showMemberRate = true">
-                    <i class="bi bi-stars me-1"></i>Member Rate -15%
-                </button>
             </div>
         </div>
     </div>
@@ -227,7 +213,7 @@
                             </div>
 
                             <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center" style="border-color: var(--ute-border) !important;">
-                                <div x-show="!showMemberRate">
+                                <div>
                                     <div th:if="${room.hasSeasonalPrice}" class="text-muted text-decoration-line-through small"
                                          th:text="${#numbers.formatDecimal(room.basePrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">
                                         1,200,000 đ
@@ -237,16 +223,6 @@
                                         1,400,000 đ
                                     </span>
                                     <span class="text-muted small">/đêm</span>
-                                </div>
-                                <div x-show="showMemberRate" x-cloak style="display: none;">
-                                    <span class="badge rounded-1 mb-1" style="background-color: var(--ute-forest); color: #fff; font-size: 0.68rem;">Member Rate -15%</span>
-                                    <div>
-                                        <span class="fs-5 fw-bold" style="color: var(--ute-forest);"
-                                              th:text="${#numbers.formatDecimal(room.memberPrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">
-                                            1,190,000 đ
-                                        </span>
-                                        <span class="text-muted small">/đêm</span>
-                                    </div>
                                 </div>
                                 <a th:href="@{/rooms/{id}(id=${room.id}, checkIn=${checkIn}, checkOut=${checkOut})}"
                                    class="btn btn-ute-primary btn-sm">

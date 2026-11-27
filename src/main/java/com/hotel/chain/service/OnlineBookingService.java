@@ -16,7 +16,6 @@ public interface OnlineBookingService {
 
     /**
      * Khóa tạm thời danh sách phòng vật lý trong 15 phút để tránh trùng đặt phòng.
-     * Chỉ áp dụng Member Rate (-15%) khi authenticatedAccountId khác null.
      */
     BookingHoldResponseDTO holdRooms(BookingHoldRequest request, Long authenticatedAccountId);
 
