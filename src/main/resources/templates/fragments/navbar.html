@@ -21,48 +21,64 @@
         <div class="collapse navbar-collapse" id="mainNavbar">
             <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
                 <li class="nav-item">
-                    <a class="nav-link" th:href="@{/}">Trang Chủ</a>
+                    <a class="nav-link text-nowrap" th:href="@{/}">Trang chủ</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" th:href="@{/branches}">Điểm Đến</a>
+                    <a class="nav-link text-nowrap" th:href="@{/branches}">Điểm đến</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" th:href="@{/rooms}">Phòng/Villa</a>
+                    <a class="nav-link text-nowrap" th:href="@{/rooms}">Phòng/Villa</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" th:href="@{/#experiences}">Trải Nghiệm</a>
+                    <a class="nav-link text-nowrap" th:href="@{/#experiences}">Trải nghiệm</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" th:href="@{/#earth-lab}">Earth Lab</a>
+                    <a class="nav-link text-nowrap" th:href="@{/#earth-lab}">Earth Lab</a>
                 </li>
             </ul>
 
             <ul class="navbar-nav align-items-lg-center gap-2">
-                <!-- Wishlist Offcanvas Trigger -->
+                <!-- Phòng Đã Đặt Offcanvas Trigger (Icon Only) -->
                 <li class="nav-item">
                     <button type="button"
-                            class="btn btn-ute-outline btn-sm px-3 py-2 position-relative"
+                            class="btn btn-ute-nav-icon position-relative"
+                            data-bs-toggle="offcanvas"
+                            data-bs-target="#bookedRoomsOffcanvas"
+                            aria-controls="bookedRoomsOffcanvas"
+                            aria-label="Phòng đã đặt chờ thanh toán"
+                            title="Phòng đã đặt chờ thanh toán">
+                        <i class="bi bi-calendar2-check" id="navBookedIcon"></i>
+                        <span id="navBookedBadge"
+                              class="ute-nav-icon-badge d-none"
+                              style="background-color: var(--ute-bronze);">0</span>
+                    </button>
+                </li>
+
+                <!-- Wishlist Offcanvas Trigger (Icon Only) -->
+                <li class="nav-item">
+                    <button type="button"
+                            class="btn btn-ute-nav-icon position-relative"
                             data-bs-toggle="offcanvas"
                             data-bs-target="#wishlistOffcanvas"
                             aria-controls="wishlistOffcanvas"
+                            aria-label="Danh sách phòng yêu thích"
                             title="Danh sách phòng yêu thích">
-                        <i class="bi bi-heart me-1" id="navWishlistIcon"></i>
-                        <span>Wishlist</span>
+                        <i class="bi bi-heart" id="navWishlistIcon"></i>
                         <span id="navWishlistBadge"
-                              class="badge rounded-pill ms-1 d-none"
-                              style="background-color: var(--ute-forest); color: #fff; font-size: 0.68rem;">0</span>
+                              class="ute-nav-icon-badge d-none"
+                              style="background-color: var(--ute-forest);">0</span>
                     </button>
                 </li>
 
                 <!-- Chưa đăng nhập -->
                 <li class="nav-item" sec:authorize="isAnonymous()">
-                    <a class="btn btn-ute-outline btn-sm px-3 py-2" th:href="@{/login}">
-                        Đăng Nhập
+                    <a class="btn btn-ute-outline btn-sm px-3 py-2 text-nowrap" th:href="@{/login}">
+                        Đăng nhập
                     </a>
                 </li>
                 <li class="nav-item" sec:authorize="isAnonymous()">
-                    <a class="btn btn-ute-forest btn-sm px-3 py-2" th:href="@{/register}">
-                        Đăng Ký Member
+                    <a class="btn btn-ute-forest btn-sm px-3 py-2 text-nowrap" th:href="@{/register}">
+                        Đăng ký thành viên
                     </a>
                 </li>
 
@@ -81,17 +97,17 @@
                         </li>
                         <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item py-2" th:href="@{/admin/dashboard}"><i class="bi bi-speedometer2 me-2"></i>Quản trị hệ thống (Admin)</a></li>
                         <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/manager/dashboard}"><i class="bi bi-diagram-3 me-2"></i>Quản lý chi nhánh</a></li>
-                        <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/manager/rooms}"><i class="bi bi-door-open me-2"></i>Quản lý Hạng phòng & Phòng</a></li>
-                        <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/manager/pricing}"><i class="bi bi-tags me-2"></i>Thiết lập Bảng giá Mùa vụ</a></li>
-                        <li sec:authorize="hasAnyRole('RECEPTIONIST', 'MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/reception/dashboard}"><i class="bi bi-person-badge me-2"></i>Quầy Lễ tân</a></li>
+                        <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/manager/rooms}"><i class="bi bi-door-open me-2"></i>Quản lý hạng phòng và phòng</a></li>
+                        <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/manager/pricing}"><i class="bi bi-tags me-2"></i>Thiết lập bảng giá mùa vụ</a></li>
+                        <li sec:authorize="hasAnyRole('RECEPTIONIST', 'MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/reception/dashboard}"><i class="bi bi-person-badge me-2"></i>Quầy lễ tân</a></li>
                         <li sec:authorize="hasAnyRole('HOUSEKEEPER', 'MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/housekeeping/dashboard}"><i class="bi bi-brush me-2"></i>Buồng phòng (Housekeeping)</a></li>
-                        <li><a class="dropdown-item py-2" th:href="@{/rooms}"><i class="bi bi-calendar2-check me-2"></i>Tìm và Đặt phòng</a></li>
+                        <li><a class="dropdown-item py-2" th:href="@{/rooms}"><i class="bi bi-calendar2-check me-2"></i>Tìm và đặt phòng</a></li>
                         <li><a class="dropdown-item py-2" th:href="@{/swagger-ui.html}" target="_blank"><i class="bi bi-code-square me-2"></i>Tài liệu OpenAPI Swagger</a></li>
                         <li><hr class="dropdown-divider my-1"></li>
                         <li>
                             <form th:action="@{/logout}" method="post" class="m-0 p-0">
                                 <button type="submit" class="dropdown-item py-2 text-danger">
-                                    <i class="bi bi-box-arrow-right me-2"></i>Đăng Xuất
+                                    <i class="bi bi-box-arrow-right me-2"></i>Đăng xuất
                                 </button>
                             </form>
                         </li>

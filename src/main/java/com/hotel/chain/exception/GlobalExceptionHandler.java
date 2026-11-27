@@ -28,7 +28,7 @@ public class GlobalExceptionHandler {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(ApiErrorResponse.of("RESOURCE_NOT_FOUND", ex.getMessage(), Collections.emptyList()));
         }
-        model.addAttribute("pageTitle", "404 Không Tìm Thấy");
+        model.addAttribute("pageTitle", "404 Không tìm thấy");
         model.addAttribute("message", ex.getMessage());
         return "error/404";
     }
@@ -48,6 +48,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleDuplicateResource(DuplicateResourceException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
             .body(ApiErrorResponse.of("DUPLICATE_RESOURCE", ex.getMessage(), Collections.emptyList()));
+    }
+
+    @ExceptionHandler(RoomUnavailableException.class)
+    public ResponseEntity<ApiErrorResponse> handleRoomUnavailable(RoomUnavailableException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+            .body(ApiErrorResponse.of("ROOM_UNAVAILABLE", ex.getMessage(), Collections.emptyList()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

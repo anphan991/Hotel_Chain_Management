@@ -3,7 +3,7 @@
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layout/main}">
 <head>
-    <title>Đăng Ký Thành Viên - UTEHotel Collection</title>
+    <title>Đăng ký thành viên - UTEHotel Collection</title>
 </head>
 <body>
 <div layout:fragment="content" class="py-5">
@@ -15,23 +15,23 @@
                         <div class="col-lg-5 d-none d-lg-flex flex-column justify-content-between p-5 text-white"
                              style="background: linear-gradient(180deg, rgba(18, 20, 18, 0.35) 0%, rgba(18, 20, 18, 0.88) 100%), url('https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1000&q=80') center/cover no-repeat;">
                             <div>
-                                <div class="ute-kicker-light mb-2">Chương Trình Hội Viên</div>
+                                <div class="ute-kicker-light mb-2">Chương trình hội viên</div>
                                 <h2 class="font-serif display-6 fw-normal">UTEHotel Honors</h2>
                             </div>
                             <div class="small text-white-50">
                                 <p class="mb-3" style="line-height: 1.75;">
-                                    Đăng ký thành viên để mở khóa Member Rate cùng đặc quyền tích lũy hạng Silver, Gold, Platinum giảm đến 15% toàn hệ thống.
+                                    Đăng ký thành viên để tận hưởng các ưu đãi độc quyền cùng đặc quyền tích lũy hạng hội viên Silver, Gold, Platinum trên toàn hệ thống.
                                 </p>
                                 <div class="border-top border-white border-opacity-25 pt-3">
-                                    <div class="mb-1"><i class="bi bi-award text-warning me-2"></i>Ưu đãi Member Rate tại mọi chi nhánh</div>
-                                    <div><i class="bi bi-clock-history text-warning me-2"></i>Check-in nhanh - Quản lý lịch sử lưu trú</div>
+                                    <div class="mb-1"><i class="bi bi-award text-warning me-2"></i>Đặc quyền ưu đãi tại mọi chi nhánh</div>
+                                    <div><i class="bi bi-clock-history text-warning me-2"></i>Nhận phòng nhanh - Quản lý lịch sử lưu trú</div>
                                 </div>
                             </div>
                         </div>
 
                         <div class="col-lg-7 p-4 p-md-5 bg-white">
-                            <div class="ute-kicker-sage mb-1">Khởi Tạo Hồ Sơ</div>
-                            <h3 class="font-serif fw-normal mb-1">Đăng Ký Thành Viên</h3>
+                            <div class="ute-kicker-sage mb-1">Khởi tạo hồ sơ</div>
+                            <h3 class="font-serif fw-normal mb-1">Đăng ký thành viên</h3>
                             <p class="text-muted small mb-4">Vui lòng điền thông tin cá nhân để khởi tạo tài khoản hội viên</p>
 
                             <div th:if="${errorMessage}" class="alert alert-danger small rounded-1" role="alert">
@@ -90,13 +90,13 @@
                                 </div>
 
                                 <button type="submit" class="btn btn-ute-forest w-100 py-2 mt-4">
-                                    <i class="bi bi-person-plus me-2"></i>Tạo Tài Khoản Hội Viên
+                                    <i class="bi bi-person-plus me-2"></i>Tạo tài khoản hội viên
                                 </button>
                             </form>
 
                             <div class="text-center mt-4 pt-3 border-top small text-muted">
                                 Đã có tài khoản tại UTEHotel?
-                                <a th:href="@{/login}" class="fw-semibold text-decoration-none ms-1" style="color: var(--ute-forest);">Đăng Nhập</a>
+                                <a th:href="@{/login}" class="fw-semibold text-decoration-none ms-1" style="color: var(--ute-forest);">Đăng nhập</a>
                             </div>
                         </div>
                     </div>

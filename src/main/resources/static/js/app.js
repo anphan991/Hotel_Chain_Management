@@ -95,7 +95,7 @@
                 }
             }
             if (navIcon) {
-                navIcon.className = items.length > 0 ? 'bi bi-heart-fill text-danger me-1' : 'bi bi-heart me-1';
+                navIcon.className = items.length > 0 ? 'bi bi-heart-fill text-danger' : 'bi bi-heart';
             }
 
             // Sync all wishlist buttons on page
@@ -141,6 +141,229 @@
                     '</div>'
                 );
             }).join('');
+        }
+    };
+
+    // 2B. Global Booked Rooms Manager (Phòng Đã Đặt Chờ Thanh Toán 1 Lần)
+    const LEGACY_BOOKED_STORAGE_KEY = 'utehotel_booked_codes_v1';
+    const AUTH_USER_TRACK_KEY = 'utehotel_last_auth_user_v1';
+
+    function resolveCurrentAuthUser() {
+        const raw = document.body ? document.body.getAttribute('data-auth-user') : null;
+        return (raw && raw.trim()) ? raw.trim() : 'guest';
+    }
+
+    function getScopedBookedStorageKey() {
+        return LEGACY_BOOKED_STORAGE_KEY + '_' + resolveCurrentAuthUser();
+    }
+
+    function syncAuthUserTransition() {
+        try {
+            localStorage.removeItem(LEGACY_BOOKED_STORAGE_KEY);
+            const currentUser = resolveCurrentAuthUser();
+            const previousUser = localStorage.getItem(AUTH_USER_TRACK_KEY);
+            if (previousUser !== currentUser) {
+                localStorage.setItem(AUTH_USER_TRACK_KEY, currentUser);
+                if (currentUser === 'guest') {
+                    localStorage.removeItem(LEGACY_BOOKED_STORAGE_KEY + '_guest');
+                }
+            }
+        } catch (e) {}
+    }
+
+    function escapeHtml(text) {
+        if (text == null) return '';
+        return String(text)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function formatIsoToVn(isoStr) {
+        if (!isoStr || !isoStr.includes('-')) return isoStr || '';
+        const parts = isoStr.split('-');
+        return parts[2] + '/' + parts[1] + '/' + parts[0];
+    }
+
+    function formatMoneyVnd(val) {
+        const num = Math.round(Number(val) || 0);
+        return num.toLocaleString('en-US') + ' đ';
+    }
+
+    window.UteBookedRooms = {
+        summary: { items: [], bookingCodes: [], roomCount: 0, totalAmount: 0, totalDeposit: 0 },
+
+        getCodes: function () {
+            try {
+                const raw = localStorage.getItem(getScopedBookedStorageKey());
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        },
+
+        setCodes: function (codes) {
+            try {
+                const unique = Array.from(new Set((codes || []).filter(Boolean)));
+                localStorage.setItem(getScopedBookedStorageKey(), JSON.stringify(unique));
+            } catch (e) {}
+        },
+
+        setSummaryFromBooking: function (bookingDto) {
+            if (!bookingDto) return;
+            const codes = bookingDto.allSessionBookingCodes && bookingDto.allSessionBookingCodes.length > 0
+                ? bookingDto.allSessionBookingCodes
+                : (bookingDto.bookingCode ? [bookingDto.bookingCode] : []);
+            const items = bookingDto.allSessionItems && bookingDto.allSessionItems.length > 0
+                ? bookingDto.allSessionItems
+                : (bookingDto.bookedItems || []);
+            this.setCodes(codes);
+            this.summary = {
+                items: items,
+                bookingCodes: codes,
+                roomCount: items.length,
+                totalAmount: bookingDto.combinedTotalAmount != null ? bookingDto.combinedTotalAmount : bookingDto.totalAmount,
+                totalDeposit: bookingDto.combinedDepositAmount != null ? bookingDto.combinedDepositAmount : bookingDto.depositAmount
+            };
+            this.renderUI();
+        },
+
+        getPaymentUrl: function () {
+            const codes = this.summary.bookingCodes && this.summary.bookingCodes.length > 0
+                ? this.summary.bookingCodes
+                : this.getCodes();
+            if (!codes || codes.length === 0) return '/rooms';
+            const primary = codes[0];
+            if (codes.length === 1) {
+                return '/booking/payment?bookingCode=' + encodeURIComponent(primary);
+            }
+            return '/booking/payment?bookingCode=' + encodeURIComponent(primary)
+                + '&bookingCodes=' + encodeURIComponent(codes.join(','));
+        },
+
+        getReviewUrl: function () {
+            const items = (this.summary && Array.isArray(this.summary.items)) ? this.summary.items : [];
+            if (items.length === 0) {
+                return '/booking/checkout?view=review';
+            }
+            const lastItem = items[items.length - 1];
+            const params = new URLSearchParams();
+            if (lastItem.branchId != null) params.set('branchId', lastItem.branchId);
+            if (lastItem.roomTypeId != null) params.set('roomTypeId', lastItem.roomTypeId);
+            if (lastItem.checkInDate) params.set('checkIn', lastItem.checkInDate);
+            if (lastItem.checkOutDate) params.set('checkOut', lastItem.checkOutDate);
+            if (lastItem.numGuests != null) params.set('numGuests', lastItem.numGuests);
+            params.set('view', 'review');
+            return '/booking/checkout?' + params.toString();
+        },
+
+        refreshFromServer: async function () {
+            try {
+                const codes = this.getCodes();
+                const params = new URLSearchParams();
+                codes.forEach(function (c) { params.append('codes', c); });
+                const url = '/api/bookings/session-items' + (params.toString() ? '?' + params.toString() : '');
+                const res = await fetch(url);
+                if (!res.ok) return this.summary;
+                const body = await res.json();
+                if (body && body.success && body.data) {
+                    this.summary = body.data;
+                    this.setCodes(body.data.bookingCodes || []);
+                    this.renderUI();
+                    document.dispatchEvent(new CustomEvent('ute:booked-rooms-updated', { detail: this.summary }));
+                }
+            } catch (e) {}
+            return this.summary;
+        },
+
+        removeItem: async function (bookingCode, detailId) {
+            try {
+                const codes = this.getCodes();
+                const params = new URLSearchParams();
+                codes.forEach(function (c) { params.append('codes', c); });
+                const url = '/api/bookings/' + encodeURIComponent(bookingCode) + '/items/' + encodeURIComponent(detailId)
+                    + (params.toString() ? '?' + params.toString() : '');
+                const res = await fetch(url, { method: 'DELETE' });
+                const body = await res.json();
+                if (res.ok && body.success && body.data) {
+                    this.summary = body.data;
+                    this.setCodes(body.data.bookingCodes || []);
+                    this.renderUI();
+                    document.dispatchEvent(new CustomEvent('ute:booked-rooms-updated', { detail: this.summary }));
+                    window.showUteToast('Đã cập nhật phòng đã đặt', 'Phòng đã được gỡ khỏi danh sách chờ thanh toán.', 'bi-info-circle text-warning');
+                }
+            } catch (e) {}
+        },
+
+        renderUI: function () {
+            const items = (this.summary && this.summary.items) ? this.summary.items : [];
+            const badge = document.getElementById('navBookedBadge');
+            const navIcon = document.getElementById('navBookedIcon');
+            if (badge) {
+                badge.textContent = items.length;
+                badge.classList.toggle('d-none', items.length === 0);
+            }
+            if (navIcon) {
+                navIcon.className = items.length > 0 ? 'bi bi-calendar2-check-fill' : 'bi bi-calendar2-check';
+                navIcon.style.color = items.length > 0 ? 'var(--ute-forest)' : '';
+            }
+
+            const drawer = document.getElementById('bookedDrawerItems');
+            const footer = document.getElementById('bookedDrawerFooter');
+            if (!drawer) return;
+
+            if (items.length === 0) {
+                if (footer) footer.classList.add('d-none');
+                drawer.innerHTML =
+                    '<div class="text-center py-5 text-muted">' +
+                        '<i class="bi bi-calendar2-check fs-1 d-block mb-2" style="color: var(--ute-bronze);"></i>' +
+                        '<div class="font-serif fs-5 text-dark mb-1">Chưa có phòng đang giữ chỗ</div>' +
+                        '<p class="small mb-3">Sau khi bạn điền thông tin và xác nhận ở bước đặt phòng, các phòng chờ thanh toán sẽ hiển thị tại đây.</p>' +
+                        '<a href="/rooms" class="btn btn-ute-forest btn-sm">Tìm phòng trống ngay</a>' +
+                    '</div>';
+                return;
+            }
+
+            drawer.innerHTML = items.map(function (item) {
+                const dateLabel = formatIsoToVn(item.checkInDate) + ' - ' + formatIsoToVn(item.checkOutDate) + ' (' + item.totalNights + ' đêm)';
+                return (
+                    '<div class="ute-card p-2 mb-3">' +
+                        '<div class="d-flex gap-3 align-items-start">' +
+                            '<img src="' + escapeHtml(item.imageUrl || 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=300&q=80') + '" ' +
+                                 'style="width: 78px; height: 74px; object-fit: cover; border-radius: 2px;" alt="Room">' +
+                            '<div class="flex-grow-1 min-w-0">' +
+                                '<div class="d-flex justify-content-between align-items-start gap-1">' +
+                                    '<span class="ute-member-badge" style="font-size: 0.64rem; padding: 0.15rem 0.45rem;">Phòng ' + escapeHtml(item.roomNumber) + '</span>' +
+                                    '<button type="button" class="btn btn-sm p-0 text-muted" onclick="window.UteBookedRooms.removeItem(\'' + escapeHtml(item.bookingCode) + '\',' + item.detailId + ')" title="Bỏ phòng này">' +
+                                        '<i class="bi bi-x-lg"></i>' +
+                                    '</button>' +
+                                '</div>' +
+                                '<div class="font-serif text-dark fw-semibold text-truncate mt-1">' + escapeHtml(item.roomTypeName) + '</div>' +
+                                '<div class="text-muted" style="font-size: 0.72rem;">' + escapeHtml(item.branchName) + '</div>' +
+                                '<div class="text-secondary" style="font-size: 0.72rem;">' + dateLabel + '</div>' +
+                                '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-1 pt-1 border-top" style="font-size: 0.76rem;">' +
+                                    '<span class="text-muted">Mã: <strong>' + escapeHtml(item.bookingCode) + '</strong></span>' +
+                                    '<strong style="color: var(--ute-forest);">Cọc: ' + formatMoneyVnd(item.lineDeposit) + '</strong>' +
+                                '</div>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>'
+                );
+            }).join('');
+
+            if (footer) {
+                footer.classList.remove('d-none');
+                const totalEl = document.getElementById('bookedDrawerTotalAmount');
+                const depositEl = document.getElementById('bookedDrawerDepositAmount');
+                const payAllBtn = document.getElementById('bookedDrawerPayAllBtn');
+                const reviewBtn = document.getElementById('bookedDrawerReviewBtn');
+                if (totalEl) totalEl.textContent = formatMoneyVnd(this.summary.totalAmount);
+                if (depositEl) depositEl.textContent = formatMoneyVnd(this.summary.totalDeposit);
+                if (payAllBtn) payAllBtn.href = this.getPaymentUrl();
+                if (reviewBtn) reviewBtn.href = this.getReviewUrl();
+            }
         }
     };
 
@@ -211,7 +434,7 @@
         const d1 = new Date(checkInVal);
         const d2 = new Date(checkOutVal);
         const nights = Math.max(1, Math.round((d2 - d1) / (1000 * 60 * 60 * 24)));
-        badge.textContent = nights + ' Đêm';
+        badge.textContent = nights + ' đêm';
     }
 
     // 4. Bind Wishlist Button Clicks
@@ -254,10 +477,42 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
+        syncAuthUserTransition();
+        document.querySelectorAll('form[action$="/logout"]').forEach(function (logoutForm) {
+            logoutForm.addEventListener('submit', function () {
+                try {
+                    localStorage.removeItem(LEGACY_BOOKED_STORAGE_KEY + '_guest');
+                    localStorage.removeItem(LEGACY_BOOKED_STORAGE_KEY);
+                } catch (e) {}
+            });
+        });
         initDatePickers(document);
         bindWishlistButtons(document);
         initScrollReveal(document);
         window.UteWishlist.renderUI();
+        window.UteBookedRooms.renderUI();
+        window.UteBookedRooms.refreshFromServer();
+
+        const reviewDrawerBtn = document.getElementById('bookedDrawerReviewBtn');
+        if (reviewDrawerBtn) {
+            reviewDrawerBtn.addEventListener('click', function (e) {
+                if (window.location.pathname === '/booking/checkout'
+                    && window.UteBookedRooms
+                    && window.UteBookedRooms.summary
+                    && Array.isArray(window.UteBookedRooms.summary.items)
+                    && window.UteBookedRooms.summary.items.length > 0) {
+                    e.preventDefault();
+                    const offcanvasEl = document.getElementById('bookedRoomsOffcanvas');
+                    if (offcanvasEl && typeof bootstrap !== 'undefined') {
+                        const instance = bootstrap.Offcanvas.getInstance(offcanvasEl);
+                        if (instance) instance.hide();
+                    }
+                    document.dispatchEvent(new CustomEvent('ute:open-booking-review', {
+                        detail: window.UteBookedRooms.summary
+                    }));
+                }
+            });
+        }
 
         // Sticky Navbar shadow on scroll
         const navbar = document.querySelector('.ute-navbar');

@@ -4,6 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
     <title th:text="${pageTitle != null ? pageTitle + ' | UTEHotel Collection' : 'UTEHotel Collection - Hệ thống Khách sạn và Khu nghỉ dưỡng'}">UTEHotel Collection</title>
 
     <!-- Bootstrap 5.3 CSS -->
@@ -53,7 +55,8 @@
 
     <th:block layout:fragment="custom-css"></th:block>
 </head>
-<body class="d-flex flex-column min-vh-100 ute-body">
+<body class="d-flex flex-column min-vh-100 ute-body"
+      th:attr="data-auth-user=${#authentication != null and #authentication.authenticated and #authentication.name != 'anonymousUser' ? #authentication.name : 'guest'}">
 
     <!-- HTMX Top Loading Progress Bar -->
     <div id="htmx-progress-bar" class="ute-top-loader"></div>
@@ -65,12 +68,51 @@
     <main class="flex-grow-1" layout:fragment="content">
     </main>
 
+    <!-- Global Booked Rooms (Chờ Thanh Toán) Offcanvas Drawer -->
+    <div class="offcanvas offcanvas-end border-0 shadow-lg" tabindex="-1" id="bookedRoomsOffcanvas" aria-labelledby="bookedRoomsOffcanvasLabel" style="background-color: var(--ute-ivory); width: 420px; max-width: 100vw;">
+        <div class="offcanvas-header border-bottom bg-white py-3 px-4">
+            <div>
+                <div class="ute-kicker-sage">Giữ chỗ trực tuyến</div>
+                <h5 class="offcanvas-title font-serif mb-0" id="bookedRoomsOffcanvasLabel">Phòng đã đặt chờ thanh toán</h5>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body p-4 d-flex flex-column">
+            <div id="bookedDrawerItems" class="flex-grow-1 overflow-auto">
+                <!-- Populated dynamically by window.UteBookedRooms in app.js -->
+            </div>
+            <div id="bookedDrawerFooter" class="pt-3 border-top mt-3 d-none" style="border-color: var(--ute-border) !important;">
+                <div class="p-3 bg-white border mb-3 small" style="border-color: var(--ute-border) !important;">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">Tổng giá trị các phòng</span>
+                        <strong id="bookedDrawerTotalAmount">0 đ</strong>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold" style="color: var(--ute-forest);">Tổng tiền cọc (50%)</span>
+                        <strong class="fs-5" style="color: var(--ute-forest);" id="bookedDrawerDepositAmount">0 đ</strong>
+                    </div>
+                </div>
+                <div class="d-grid gap-2">
+                    <a href="#" id="bookedDrawerPayAllBtn" class="btn btn-ute-forest w-100">
+                        <i class="bi bi-qr-code me-1"></i>Thanh toán ngay
+                    </a>
+                    <a href="/booking/checkout?view=review" id="bookedDrawerReviewBtn" class="btn btn-ute-outline btn-sm w-100">
+                        <i class="bi bi-card-checklist me-1"></i>Xác nhận thông tin đặt phòng
+                    </a>
+                    <a th:href="@{/rooms}" class="btn btn-ute-outline btn-sm w-100">
+                        Tìm thêm phòng khác
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Global Wishlist Offcanvas Drawer -->
     <div class="offcanvas offcanvas-end border-0 shadow-lg" tabindex="-1" id="wishlistOffcanvas" aria-labelledby="wishlistOffcanvasLabel" style="background-color: var(--ute-ivory);">
         <div class="offcanvas-header border-bottom bg-white py-3 px-4">
             <div>
-                <div class="ute-kicker-sage">Danh Sách Đã Lưu</div>
-                <h5 class="offcanvas-title font-serif mb-0" id="wishlistOffcanvasLabel">Wishlist Của Tôi</h5>
+                <div class="ute-kicker-sage">Danh sách đã lưu</div>
+                <h5 class="offcanvas-title font-serif mb-0" id="wishlistOffcanvasLabel">Wishlist của tôi</h5>
             </div>
             <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
         </div>
@@ -79,7 +121,7 @@
                 <!-- Populated dynamically by window.UteWishlist in app.js -->
             </div>
             <div class="pt-3 border-top mt-3">
-                <a th:href="@{/rooms}" class="btn btn-ute-forest w-100">Xem Toàn Bộ Phòng - Villa</a>
+                <a th:href="@{/rooms}" class="btn btn-ute-forest w-100">Xem toàn bộ phòng và villa</a>
             </div>
         </div>
     </div>

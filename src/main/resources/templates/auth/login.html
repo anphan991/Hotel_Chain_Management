@@ -3,7 +3,7 @@
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layout/main}">
 <head>
-    <title>Đăng Nhập - UTEHotel Member Portal</title>
+    <title>Đăng nhập - UTEHotel Member Portal</title>
 </head>
 <body>
 <div layout:fragment="content" class="py-5">
@@ -17,23 +17,23 @@
                              style="background: linear-gradient(180deg, rgba(18, 20, 18, 0.35) 0%, rgba(18, 20, 18, 0.85) 100%), url('https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1000&q=80') center/cover no-repeat;">
                             <div>
                                 <div class="ute-kicker-light mb-2">UTEHotel Member Portal</div>
-                                <h2 class="font-serif display-6 fw-normal">Chào Mừng Trở&nbsp;Lại</h2>
+                                <h2 class="font-serif display-6 fw-normal">Chào mừng trở&nbsp;lại</h2>
                             </div>
                             <div>
                                 <p class="small text-white-50 mb-3" style="line-height: 1.75;">
-                                    Đăng nhập để nhận ưu đãi Member Rate giảm đến 15%, quản lý lịch sử đặt phòng hoặc truy cập hệ thống vận hành chi nhánh.
+                                    Đăng nhập tài khoản để tận hưởng các ưu đãi độc quyền dành riêng cho hội viên, cá nhân hóa kỳ nghỉ và quản lý lịch trình lưu trú tại mọi điểm đến.
                                 </p>
                                 <div class="d-flex flex-wrap gap-3 small text-white-50 border-top border-white border-opacity-25 pt-3">
-                                    <span><i class="bi bi-check2 text-warning me-1"></i>Member Rate -15%</span>
-                                    <span><i class="bi bi-check2 text-warning me-1"></i>Bảo mật JWT Cookie</span>
+                                    <span><i class="bi bi-check2 text-warning me-1"></i>Đặc quyền ưu đãi hội viên</span>
+                                    <span><i class="bi bi-check2 text-warning me-1"></i>Quản lý lịch trình lưu trú</span>
                                 </div>
                             </div>
                         </div>
 
                         <!-- Cột phải -->
                         <div class="col-lg-6 p-4 p-md-5 bg-white">
-                            <div class="ute-kicker-sage mb-1">Truy Cập Tài Khoản</div>
-                            <h3 class="font-serif fw-normal mb-1">Đăng Nhập</h3>
+                            <div class="ute-kicker-sage mb-1">Truy cập tài khoản</div>
+                            <h3 class="font-serif fw-normal mb-1">Đăng nhập</h3>
                             <p class="text-muted small mb-4">Nhập tên đăng nhập hoặc địa chỉ email đã đăng ký</p>
 
                             <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show small rounded-1" role="alert">
@@ -76,19 +76,19 @@
                                 </div>
 
                                 <button type="submit" class="btn btn-ute-forest w-100 py-2">
-                                    <i class="bi bi-box-arrow-in-right me-2"></i>Đăng Nhập
+                                    <i class="bi bi-box-arrow-in-right me-2"></i>Đăng nhập
                                 </button>
                             </form>
 
                             <div class="text-center mt-4 pt-3 border-top small text-muted">
                                 Chưa là thành viên UTEHotel?
-                                <a th:href="@{/register}" class="fw-semibold text-decoration-none ms-1" style="color: var(--ute-forest);">Đăng Ký Member</a>
+                                <a th:href="@{/register}" class="fw-semibold text-decoration-none ms-1" style="color: var(--ute-forest);">Đăng ký thành viên</a>
                             </div>
 
                             <!-- Quick Demo Accounts -->
                             <div class="mt-4 p-3 small border" style="background-color: var(--ute-ivory);">
                                 <div class="fw-semibold text-dark mb-2">
-                                    <i class="bi bi-key me-1" style="color: var(--ute-forest);"></i>Tài khoản Demo (Mật khẩu: <code>123456</code> - nhấn để điền nhanh):
+                                    <i class="bi bi-key me-1" style="color: var(--ute-forest);"></i>Tài khoản demo (Mật khẩu: <code>123456</code> - nhấn để điền nhanh):
                                 </div>
                                 <div class="d-flex flex-wrap gap-1">
                                     <button type="button" class="btn btn-sm btn-outline-dark rounded-1 quick-login-btn" data-user="customer1">Khách hàng (customer1)</button>

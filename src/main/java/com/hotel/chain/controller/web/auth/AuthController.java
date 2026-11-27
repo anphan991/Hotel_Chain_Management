@@ -41,7 +41,7 @@ public class AuthController {
             model.addAttribute("errorMessage", "Tên đăng nhập, email hoặc mật khẩu không chính xác.");
         }
         if (logout != null) {
-            model.addAttribute("infoMessage", "Đã đăng xuất an toàn khỏi hệ thống.");
+            model.addAttribute("infoMessage", "Đã đăng xuất khỏi hệ thống.");
         }
         if (confirmed != null) {
             model.addAttribute("infoMessage", "Xác nhận tài khoản thành công. Vui lòng đăng nhập để tiếp tục.");

@@ -1,0 +1,58 @@
+package com.hotel.chain.service;
+
+import com.hotel.chain.dto.request.BookingHoldRequest;
+import com.hotel.chain.dto.request.OnlineBookingCreateRequest;
+import com.hotel.chain.dto.response.BookingHoldResponseDTO;
+import com.hotel.chain.dto.response.CustomerPrefillDTO;
+import com.hotel.chain.dto.response.OnlineBookingResponseDTO;
+import com.hotel.chain.dto.response.SessionBookingsSummaryDTO;
+
+import java.util.List;
+
+/**
+ * Nghiệp vụ đặt phòng trực tuyến và giữ phòng tạm thời 15 phút (UC09 - Task B2.1).
+ */
+public interface OnlineBookingService {
+
+    /**
+     * Khóa tạm thời danh sách phòng vật lý trong 15 phút để tránh trùng đặt phòng.
+     * Chỉ áp dụng Member Rate (-15%) khi authenticatedAccountId khác null.
+     */
+    BookingHoldResponseDTO holdRooms(BookingHoldRequest request, Long authenticatedAccountId);
+
+    /**
+     * Lấy thông tin phiên giữ phòng đang còn hiệu lực.
+     */
+    BookingHoldResponseDTO getActiveHold(String holdSessionId);
+
+    /**
+     * Tạo đơn đặt phòng trực tuyến (hoặc gộp thêm phòng vào đơn PENDING cùng chi nhánh và ngày ở)
+     * với tiền cọc quy định 50%.
+     */
+    OnlineBookingResponseDTO createOnlineBooking(OnlineBookingCreateRequest request, Long authenticatedAccountId);
+
+    /**
+     * Lấy thông tin khách hàng đang đăng nhập để tự động điền vào biểu mẫu đặt phòng.
+     */
+    CustomerPrefillDTO getCustomerPrefill(Long authenticatedAccountId);
+
+    /**
+     * Tìm thông tin đơn đặt phòng trực tuyến theo mã đơn (phục vụ chuyển tiếp sang bước thanh toán).
+     */
+    OnlineBookingResponseDTO getBookingByCode(String bookingCode);
+
+    /**
+     * Tổng hợp toàn bộ các phòng đang chờ thanh toán (PENDING) trong phiên làm việc hoặc tài khoản.
+     */
+    SessionBookingsSummaryDTO getSessionBookingsSummary(List<String> bookingCodes, Long authenticatedAccountId);
+
+    /**
+     * Gỡ bỏ 1 phòng khỏi đơn đang giữ chỗ (nếu là phòng cuối cùng thì hủy đơn PENDING để trả phòng).
+     */
+    SessionBookingsSummaryDTO removePendingBookingItem(
+        String bookingCode,
+        Long detailId,
+        List<String> sessionBookingCodes,
+        Long authenticatedAccountId
+    );
+}
