@@ -65,7 +65,7 @@ public class SecurityConfig {
                 // Tài nguyên tĩnh và endpoint công khai
                 .requestMatchers(
                     "/", "/index", "/home", "/about",
-                    "/branches/**", "/rooms/**", "/booking/**",
+                    "/branches/**", "/rooms/**", "/booking/**", "/lookup", "/lookup/**",
                     "/api/public/**", "/api/bookings/**", "/api/payments/**",
                     "/api/auth/login", "/api/auth/register", "/api/auth/confirm", "/api/auth/logout",
                     "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**",

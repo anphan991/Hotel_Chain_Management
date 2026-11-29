@@ -130,6 +130,23 @@
             <version>2.6.0</version>
         </dependency>
 
+        <!-- QR Code (ZXing) và xuất hóa đơn PDF (OpenPDF) cho Task B2.3 -->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>3.5.3</version>
+        </dependency>
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>javase</artifactId>
+            <version>3.5.3</version>
+        </dependency>
+        <dependency>
+            <groupId>com.github.librepdf</groupId>
+            <artifactId>openpdf</artifactId>
+            <version>2.0.3</version>
+        </dependency>
+
         <!-- Tiện ích -->
         <dependency>
             <groupId>org.projectlombok</groupId>

@@ -3,10 +3,12 @@ package com.hotel.chain.service.impl;
 import jakarta.mail.internet.MimeMessage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.thymeleaf.context.Context;
 import org.thymeleaf.spring6.SpringTemplateEngine;
 
@@ -39,17 +41,47 @@ public class AsyncEmailSender {
 
     @Async("mailTaskExecutor")
     public void send(String toEmail, String subject, String templateName, Map<String, Object> variables) {
+        send(toEmail, subject, templateName, variables, null);
+    }
+
+    @Async("mailTaskExecutor")
+    public void send(
+        String toEmail,
+        String subject,
+        String templateName,
+        Map<String, Object> variables,
+        Map<String, byte[]> inlinePngImages
+    ) {
+        if (!StringUtils.hasText(toEmail)) {
+            log.warn("UC31 - Bỏ qua gửi email '{}' do thiếu địa chỉ người nhận.", subject);
+            return;
+        }
         try {
             Context context = new Context();
-            context.setVariables(variables);
+            if (variables != null) {
+                context.setVariables(variables);
+            }
             String html = templateEngine.process(templateName, context);
 
+            boolean hasInlineImages = inlinePngImages != null && !inlinePngImages.isEmpty();
             MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
+            MimeMessageHelper helper = new MimeMessageHelper(
+                message,
+                hasInlineImages ? MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED : MimeMessageHelper.MULTIPART_MODE_NO,
+                "UTF-8"
+            );
             helper.setFrom(fromAddress, "UTEHotel Collection");
-            helper.setTo(toEmail);
+            helper.setTo(toEmail.trim());
             helper.setSubject(subject);
             helper.setText(html, true);
+
+            if (hasInlineImages) {
+                for (Map.Entry<String, byte[]> entry : inlinePngImages.entrySet()) {
+                    if (StringUtils.hasText(entry.getKey()) && entry.getValue() != null && entry.getValue().length > 0) {
+                        helper.addInline(entry.getKey(), new ByteArrayResource(entry.getValue()), "image/png");
+                    }
+                }
+            }
             mailSender.send(message);
 
             log.info("UC31 - Đã gửi email '{}' tới {}", subject, toEmail);
