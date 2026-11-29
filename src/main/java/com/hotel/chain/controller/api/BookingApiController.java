@@ -2,15 +2,19 @@ package com.hotel.chain.controller.api;
 
 import com.hotel.chain.dto.common.ApiResponse;
 import com.hotel.chain.dto.request.BookingHoldRequest;
+import com.hotel.chain.dto.request.CancelBookingRequest;
 import com.hotel.chain.dto.request.MembershipQuoteRequest;
 import com.hotel.chain.dto.request.OnlineBookingCreateRequest;
 import com.hotel.chain.dto.response.BookingHoldResponseDTO;
 import com.hotel.chain.dto.response.BookingPricingQuoteDTO;
+import com.hotel.chain.dto.response.BookingStatusResponseDTO;
+import com.hotel.chain.dto.response.CancelBookingResponseDTO;
 import com.hotel.chain.dto.response.OnlineBookingResponseDTO;
 import com.hotel.chain.dto.response.SessionBookingsSummaryDTO;
 import com.hotel.chain.security.CustomUserDetails;
 import com.hotel.chain.service.MembershipService;
 import com.hotel.chain.service.OnlineBookingService;
+import com.hotel.chain.service.PaymentService;
 import com.hotel.chain.service.RoomSearchService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -30,15 +34,18 @@ public class BookingApiController {
     private final OnlineBookingService onlineBookingService;
     private final MembershipService membershipService;
     private final RoomSearchService roomSearchService;
+    private final PaymentService paymentService;
 
     public BookingApiController(
         OnlineBookingService onlineBookingService,
         MembershipService membershipService,
-        RoomSearchService roomSearchService
+        RoomSearchService roomSearchService,
+        PaymentService paymentService
     ) {
         this.onlineBookingService = onlineBookingService;
         this.membershipService = membershipService;
         this.roomSearchService = roomSearchService;
+        this.paymentService = paymentService;
     }
 
     @PostMapping("/quote")
@@ -90,11 +97,11 @@ public class BookingApiController {
         Long accountId = userDetails != null ? userDetails.getAccountId() : null;
         OnlineBookingResponseDTO created = onlineBookingService.createOnlineBooking(request, accountId);
         return ResponseEntity.status(HttpStatus.CREATED)
-            .body(ApiResponse.ok("Khởi tạo đơn đặt phòng thành công, vui lòng thanh toán tiền cọc 50%", created));
+            .body(ApiResponse.ok("Đã lưu lựa chọn vào lịch trình, vui lòng tiếp tục xác nhận dịch vụ", created));
     }
 
     @GetMapping("/session-items")
-    @Operation(summary = "Lấy danh sách các phòng đã đặt đang chờ thanh toán cho giỏ Phòng Đã Đặt")
+    @Operation(summary = "Lấy danh sách các phòng trong lịch trình chờ xác nhận")
     public ResponseEntity<ApiResponse<SessionBookingsSummaryDTO>> getSessionItems(
         @RequestParam(value = "codes", required = false) List<String> codes,
         @AuthenticationPrincipal CustomUserDetails userDetails
@@ -105,7 +112,7 @@ public class BookingApiController {
     }
 
     @DeleteMapping("/{bookingCode}/items/{detailId}")
-    @Operation(summary = "Xóa 1 phòng khỏi danh sách chờ thanh toán")
+    @Operation(summary = "Xóa 1 phòng khỏi lịch trình chờ xác nhận")
     public ResponseEntity<ApiResponse<SessionBookingsSummaryDTO>> removePendingItem(
         @PathVariable("bookingCode") String bookingCode,
         @PathVariable("detailId") Long detailId,
@@ -116,6 +123,43 @@ public class BookingApiController {
         SessionBookingsSummaryDTO summary = onlineBookingService.removePendingBookingItem(
             bookingCode, detailId, codes, accountId
         );
-        return ResponseEntity.ok(ApiResponse.ok("Đã bỏ phòng khỏi danh sách chờ thanh toán", summary));
+        return ResponseEntity.ok(ApiResponse.ok("Đã cập nhật lịch trình đặt phòng", summary));
+    }
+
+    @GetMapping("/lookup")
+    @Operation(summary = "Tra cứu đơn đặt phòng bằng mã đơn và số điện thoại liên hệ")
+    public ResponseEntity<ApiResponse<OnlineBookingResponseDTO>> lookupBooking(
+        @RequestParam("bookingCode") String bookingCode,
+        @RequestParam("phone") String phone
+    ) {
+        OnlineBookingResponseDTO dto = onlineBookingService.lookupBookingByCodeAndPhone(bookingCode, phone);
+        return ResponseEntity.ok(ApiResponse.ok(dto));
+    }
+
+    @PostMapping("/{bookingCode}/cancel")
+    @Operation(summary = "Khách hàng chủ động hủy đơn đặt phòng theo chính sách 48 giờ (UC14)")
+    public ResponseEntity<ApiResponse<CancelBookingResponseDTO>> cancelBookingByCustomer(
+        @PathVariable("bookingCode") String bookingCode,
+        @RequestBody(required = false) CancelBookingRequest request,
+        @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        Long accountId = userDetails != null ? userDetails.getAccountId() : null;
+        CancelBookingResponseDTO dto = paymentService.cancelBookingByCustomer(bookingCode, request, accountId);
+        return ResponseEntity.ok(ApiResponse.ok(dto.getMessage(), dto));
+    }
+
+    @GetMapping("/{bookingCode}/status")
+    @Operation(summary = "Kiểm tra trạng thái thanh toán và xác nhận đơn đặt phòng")
+    public ResponseEntity<ApiResponse<BookingStatusResponseDTO>> getBookingStatus(
+        @PathVariable("bookingCode") String bookingCode,
+        @RequestParam(value = "orderCode", required = false) Long orderCode,
+        @RequestParam(value = "bookingCodes", required = false) List<String> bookingCodes,
+        @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        Long accountId = userDetails != null ? userDetails.getAccountId() : null;
+        BookingStatusResponseDTO dto = paymentService.checkAndSyncPaymentStatus(
+            bookingCode, orderCode, bookingCodes, accountId
+        );
+        return ResponseEntity.ok(ApiResponse.ok(dto));
     }
 }

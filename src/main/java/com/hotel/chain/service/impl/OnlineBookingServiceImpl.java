@@ -254,6 +254,8 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
 
         if (mergeTarget != null) {
             mergeTarget.setCustomer(customer);
+            mergeTarget.setPaymentLocked(false);
+            mergeTarget.setHoldExpiresAt(null);
             if (StringUtils.hasText(normalizedNotes)) {
                 String oldNotes = mergeTarget.getNotes();
                 if (!StringUtils.hasText(oldNotes)) {
@@ -378,7 +380,7 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             .totalAmount(savedBooking.getTotalAmount())
             .depositAmount(savedBooking.getDepositAmount())
             .status(savedBooking.getStatus())
-            .statusLabel("Chờ thanh toán tiền cọc 50%")
+            .statusLabel("Chờ xác nhận dịch vụ")
             .notes(savedBooking.getNotes())
             .createdAt(savedBooking.getCreatedAt())
             .expiresAt(holdExpiresAt)
@@ -446,18 +448,77 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
     @Override
     @Transactional(readOnly = true)
     public OnlineBookingResponseDTO getBookingByCode(String bookingCode) {
-        Booking booking = bookingRepository.findByBookingCode(bookingCode)
+        Booking booking = bookingRepository.findDetailedByBookingCode(bookingCode)
             .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn đặt phòng với mã: " + bookingCode));
 
-        List<BookingDetail> details = bookingDetailRepository.findByBookingId(booking.getId()).stream()
+        List<BookingDetail> allDetails = booking.getBookingDetails() != null
+            ? booking.getBookingDetails()
+            : bookingDetailRepository.findByBookingId(booking.getId());
+        return mapBookingToResponseDto(booking, allDetails);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<OnlineBookingResponseDTO> getCustomerBookings(Long authenticatedAccountId) {
+        if (authenticatedAccountId == null) {
+            return Collections.emptyList();
+        }
+        Optional<Customer> customerOpt = customerRepository.findByAccountId(authenticatedAccountId);
+        if (customerOpt.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<Booking> bookings = bookingRepository.findDetailedByCustomerIdOrderByCreatedAtDesc(customerOpt.get().getId());
+        List<OnlineBookingResponseDTO> results = new ArrayList<>(bookings.size());
+        for (Booking booking : bookings) {
+            List<BookingDetail> details = booking.getBookingDetails() != null
+                ? booking.getBookingDetails()
+                : Collections.emptyList();
+            results.add(mapBookingToResponseDto(booking, details));
+        }
+        return results;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public OnlineBookingResponseDTO lookupBookingByCodeAndPhone(String bookingCode, String phone) {
+        if (!StringUtils.hasText(bookingCode) || !StringUtils.hasText(phone)) {
+            throw new IllegalArgumentException("Vui lòng nhập đầy đủ mã đơn và số điện thoại liên hệ.");
+        }
+        String normalizedCode = bookingCode.trim();
+        String normalizedPhone = phone.trim();
+        Booking booking = bookingRepository.findDetailedByBookingCodeIgnoreCaseAndCustomerPhone(normalizedCode, normalizedPhone)
+            .orElseThrow(() -> new ResourceNotFoundException(
+                "Không tìm thấy đơn đặt phòng khớp với mã " + normalizedCode + " và số điện thoại đã nhập."
+            ));
+        List<BookingDetail> details = booking.getBookingDetails() != null
+            ? booking.getBookingDetails()
+            : bookingDetailRepository.findByBookingId(booking.getId());
+        return mapBookingToResponseDto(booking, details);
+    }
+
+    private OnlineBookingResponseDTO mapBookingToResponseDto(Booking booking, List<BookingDetail> rawDetails) {
+        List<BookingDetail> safeRaw = rawDetails != null ? rawDetails : Collections.emptyList();
+        List<BookingDetail> activeDetails = safeRaw.stream()
             .filter(d -> !"CANCELLED".equalsIgnoreCase(d.getStatus()))
             .toList();
-        RoomType firstRoomType = details.isEmpty() ? null : details.get(0).getRoom().getRoomType();
-        List<BookedRoomItemDTO> bookedItems = mapDetailsToItems(booking, details);
+        List<BookingDetail> displayDetails = (!activeDetails.isEmpty() || booking.getStatus() != BookingStatus.CANCELLED)
+            ? activeDetails
+            : safeRaw;
+
+        RoomType firstRoomType = displayDetails.isEmpty() ? null : displayDetails.get(0).getRoom().getRoomType();
+        List<BookedRoomItemDTO> bookedItems = mapDetailsToItems(booking, displayDetails);
         List<String> roomNumbers = bookedItems.stream().map(BookedRoomItemDTO::getRoomNumber).toList();
-        BigDecimal nightlyPrice = details.isEmpty() ? BigDecimal.ZERO : details.get(0).getPricePerNight();
-        int numGuests = details.isEmpty() || details.get(0).getNumGuests() == null ? 2 : details.get(0).getNumGuests();
+        BigDecimal nightlyPrice = displayDetails.isEmpty() ? BigDecimal.ZERO : displayDetails.get(0).getPricePerNight();
+        int numGuests = displayDetails.isEmpty() || displayDetails.get(0).getNumGuests() == null ? 2 : displayDetails.get(0).getNumGuests();
         long nights = Math.max(1L, ChronoUnit.DAYS.between(booking.getCheckInDate(), booking.getCheckOutDate()));
+        boolean canCancelOnline = booking.getStatus() == BookingStatus.PENDING
+            || booking.getStatus() == BookingStatus.CONFIRMED;
+        LocalDateTime freeDeadline = booking.getCheckInDate() != null
+            ? booking.getCheckInDate().atTime(14, 0).minusHours(48)
+            : null;
+        boolean refundEligibleIfCancelledNow = booking.getStatus() == BookingStatus.CONFIRMED
+            && freeDeadline != null
+            && !LocalDateTime.now().isAfter(freeDeadline);
 
         return OnlineBookingResponseDTO.builder()
             .bookingId(booking.getId())
@@ -468,7 +529,7 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             .branchPhone(booking.getBranch().getPhone())
             .roomTypeId(firstRoomType != null ? firstRoomType.getId() : null)
             .roomTypeName(firstRoomType != null ? firstRoomType.getTypeName() : "Hạng phòng tiêu chuẩn")
-            .quantity(Math.max(1, details.size()))
+            .quantity(Math.max(1, displayDetails.size()))
             .numGuests(numGuests)
             .roomNumbers(roomNumbers)
             .customerName(booking.getCustomer().getFullName())
@@ -502,6 +563,9 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             .flexibleHoursGranted(booking.getFlexibleHoursGranted())
             .upgradeEligible(booking.getUpgradeEligible())
             .requestedPerks(booking.getRequestedPerks())
+            .canCancelOnline(canCancelOnline)
+            .refundEligibleIfCancelledNow(refundEligibleIfCancelledNow)
+            .freeCancellationDeadline(freeDeadline)
             .build();
     }
 
@@ -641,9 +705,10 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             Optional<Booking> opt = bookingRepository.findByBookingCode(code);
             if (opt.isEmpty()) continue;
             Booking candidate = opt.get();
+            Account ownerAccount = candidate.getCustomer() != null ? candidate.getCustomer().getAccount() : null;
             boolean sameOwner = authenticatedAccountId == null
-                || candidate.getCustomer().getAccount() == null
-                || candidate.getCustomer().getAccount().getId().equals(authenticatedAccountId);
+                ? ownerAccount == null
+                : (ownerAccount != null && ownerAccount.getId().equals(authenticatedAccountId));
 
             if (candidate.getStatus() == BookingStatus.PENDING
                 && sameOwner
@@ -880,21 +945,46 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
                 customer.setIdentityCard(identityCard);
                 return customerRepository.save(customer);
             }
+
+            if (byIdentity.isPresent()) {
+                Customer existing = byIdentity.get();
+                if (existing.getAccount() != null && !existing.getAccount().getId().equals(authenticatedAccountId)) {
+                    throw new DuplicateResourceException("customerIdentityCard", "Số CCCD hoặc Hộ chiếu này đã gắn với một tài khoản thành viên khác.");
+                }
+                accountRepository.findById(authenticatedAccountId).ifPresent(existing::setAccount);
+                existing.setFullName(fullName);
+                existing.setPhone(phone);
+                existing.setEmail(email);
+                existing.setIdentityCard(identityCard);
+                return customerRepository.save(existing);
+            }
+
+            Customer memberCustomer = Customer.builder().vipRank(VipRank.STANDARD).build();
+            accountRepository.findById(authenticatedAccountId).ifPresent(memberCustomer::setAccount);
+            memberCustomer.setFullName(fullName);
+            memberCustomer.setPhone(phone);
+            memberCustomer.setEmail(email);
+            memberCustomer.setIdentityCard(identityCard);
+            return customerRepository.save(memberCustomer);
         }
 
         Customer customer;
         if (byIdentity.isPresent()) {
-            customer = byIdentity.get();
+            Customer matched = byIdentity.get();
+            if (matched.getAccount() != null) {
+                throw new DuplicateResourceException(
+                    "customerIdentityCard",
+                    "Số CCCD hoặc Hộ chiếu này đã gắn với một tài khoản thành viên UTEHotel. Quý khách vui lòng đăng nhập để đặt phòng bằng hồ sơ thành viên này, hoặc nhập thông tin CCCD của người trực tiếp nhận phòng."
+                );
+            }
+            customer = matched;
         } else {
-            Optional<Customer> byPhone = customerRepository.findByPhone(phone);
-            if (byPhone.isPresent() && (!StringUtils.hasText(byPhone.get().getIdentityCard())
-                || identityCard.equalsIgnoreCase(byPhone.get().getIdentityCard()))) {
-                customer = byPhone.get();
+            Optional<Customer> byGuestPhone = customerRepository.findFirstByPhoneAndAccountIsNullOrderByIdDesc(phone);
+            if (byGuestPhone.isPresent() && (!StringUtils.hasText(byGuestPhone.get().getIdentityCard())
+                || identityCard.equalsIgnoreCase(byGuestPhone.get().getIdentityCard()))) {
+                customer = byGuestPhone.get();
             } else {
                 customer = Customer.builder().vipRank(VipRank.STANDARD).build();
-                if (authenticatedAccountId != null) {
-                    accountRepository.findById(authenticatedAccountId).ifPresent(customer::setAccount);
-                }
             }
         }
 
@@ -960,7 +1050,7 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
 
     private String resolveBookingStatusLabel(BookingStatus status) {
         return switch (status) {
-            case PENDING -> "Chờ thanh toán tiền cọc";
+            case PENDING -> "Chờ xác nhận dịch vụ";
             case CONFIRMED -> "Đã xác nhận đặt phòng";
             case CHECKED_IN -> "Đang lưu trú";
             case CHECKED_OUT -> "Đã trả phòng";

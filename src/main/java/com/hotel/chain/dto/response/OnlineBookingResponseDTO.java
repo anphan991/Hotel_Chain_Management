@@ -71,4 +71,8 @@ public class OnlineBookingResponseDTO {
     private Integer flexibleHoursGranted;
     private Boolean upgradeEligible;
     private String requestedPerks;
+
+    private boolean canCancelOnline;
+    private boolean refundEligibleIfCancelledNow;
+    private LocalDateTime freeCancellationDeadline;
 }

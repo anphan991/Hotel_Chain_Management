@@ -8,6 +8,7 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -108,6 +109,25 @@ public class Booking extends BaseEntity {
     @Column(name = "status", nullable = false, length = 30)
     @Builder.Default
     private BookingStatus status = BookingStatus.PENDING;
+
+    @Column(name = "payment_locked")
+    @Builder.Default
+    private Boolean paymentLocked = false;
+
+    @Column(name = "hold_expires_at")
+    private LocalDateTime holdExpiresAt;
+
+    @Column(name = "payos_order_code")
+    private Long payosOrderCode;
+
+    @Column(name = "payos_payment_link_id", length = 120)
+    private String payosPaymentLinkId;
+
+    @Column(name = "payos_checkout_url", length = 500)
+    private String payosCheckoutUrl;
+
+    @Column(name = "payos_qr_code", columnDefinition = "TEXT")
+    private String payosQrCode;
 
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;

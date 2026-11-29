@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head></head>
+<body>
+<div th:fragment="bookingCard(bk)" class="bg-white border p-4 shadow-sm" style="border-color: var(--ute-border) !important;">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 pb-3 mb-3 border-bottom"
+         style="border-color: var(--ute-border) !important;">
+        <div>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                <strong class="fs-5 font-serif" style="color: var(--ute-forest);" th:text="${bk.bookingCode}">BK-000000</strong>
+                <span class="badge rounded-1 px-2 py-1"
+                      th:style="${bk.status.name() == 'CONFIRMED' ? 'background-color: #1E2E24; color: #FFFFFF;'
+                               : (bk.status.name() == 'CHECKED_IN' ? 'background-color: #2563EB; color: #FFFFFF;'
+                               : (bk.status.name() == 'CHECKED_OUT' ? 'background-color: #374151; color: #FFFFFF;'
+                               : (bk.status.name() == 'PENDING' ? 'background-color: #FEF3C7; color: #92400E;'
+                               : 'background-color: #F3F4F6; color: #6B7280;')))}"
+                      th:text="${bk.statusLabel}">Đã xác nhận đặt phòng</span>
+            </div>
+            <div class="small text-muted">
+                <i class="bi bi-building me-1" style="color: var(--ute-bronze-dark);"></i>
+                <span th:text="${bk.branchName}">UTEHotel Sanctuary Đà Nẵng</span>
+                <span th:if="${bk.createdAt != null}" class="ms-2">
+                    (Đặt lúc <span th:text="${#temporals.format(bk.createdAt, 'dd-MM-yyyy HH:mm')}">29-11-2026 09:30</span>)
+                </span>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a th:if="${bk.status.name() == 'PENDING'}"
+               th:href="@{/booking/payment(bookingCode=${bk.bookingCode})}"
+               class="btn btn-ute-forest btn-sm text-nowrap">
+                <i class="bi bi-qr-code me-1"></i>Tiếp tục xác nhận
+            </a>
+            <a th:if="${bk.status.name() == 'CONFIRMED' or bk.status.name() == 'CHECKED_IN' or bk.status.name() == 'CHECKED_OUT'}"
+               th:href="@{/booking/success(bookingCode=${bk.bookingCode})}"
+               class="btn btn-ute-outline btn-sm text-nowrap">
+                <i class="bi bi-file-earmark-check me-1"></i>Xem phiếu xác nhận
+            </a>
+            <button type="button"
+                    th:if="${bk.canCancelOnline}"
+                    class="btn btn-outline-danger btn-sm text-nowrap js-open-cancel-modal"
+                    style="border-radius: 2px; font-size: 0.72rem; letter-spacing: 0.06em; padding: 0.45rem 0.9rem;"
+                    th:attr="data-booking-code=${bk.bookingCode},
+                             data-booking-status=${bk.status.name()},
+                             data-refund-eligible=${bk.refundEligibleIfCancelledNow},
+                             data-refund-amount=${bk.depositAmount != null ? bk.depositAmount.longValue() : 0},
+                             data-free-deadline=${bk.freeCancellationDeadline != null ? #temporals.format(bk.freeCancellationDeadline, 'dd-MM-yyyy HH:mm') : ''},
+                             data-phone=${bk.customerPhone}">
+                <i class="bi bi-x-circle me-1"></i>Hủy đơn
+            </button>
+        </div>
+    </div>
+
+    <div class="row g-3 align-items-center">
+        <div class="col-lg-7">
+            <div class="d-flex flex-column gap-2" th:if="${not #lists.isEmpty(bk.bookedItems)}">
+                <div class="p-2 px-3 border d-flex flex-wrap justify-content-between align-items-center gap-2 small"
+                     style="background-color: var(--ute-ivory); border-color: var(--ute-border) !important;"
+                     th:each="item : ${bk.bookedItems}">
+                    <div>
+                        <span class="ute-member-badge me-2" th:text="|Phòng ${item.roomNumber}|">Phòng 101</span>
+                        <strong class="text-dark" th:text="${item.roomTypeName}">Deluxe</strong>
+                        <div class="text-muted mt-1" style="font-size: 0.78rem;">
+                            Nhận phòng: <strong th:text="${#temporals.format(item.checkInDate, 'dd-MM-yyyy')}">01-12-2026</strong> (từ 14:00)
+                            | Trả phòng: <strong th:text="${#temporals.format(item.checkOutDate, 'dd-MM-yyyy')}">02-12-2026</strong> (trước 12:00)
+                            | <span th:text="${item.totalNights}">1</span> đêm
+                        </div>
+                    </div>
+                    <div class="text-end" th:if="${bk.status.name() != 'CANCELLED'}">
+                        <span class="fw-semibold" style="color: var(--ute-forest);"
+                              th:text="${#numbers.formatDecimal(item.lineTotal, 0, 'COMMA', 0, 'POINT') + ' đ'}">1,500,000 đ</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-2 px-3 border small text-muted"
+                 style="background-color: var(--ute-ivory); border-color: var(--ute-border) !important;"
+                 th:if="${#lists.isEmpty(bk.bookedItems)}">
+                <strong class="text-dark" th:text="${bk.roomTypeName}">Hạng phòng</strong>
+                <div class="mt-1">
+                    Nhận phòng: <strong th:text="${#temporals.format(bk.checkInDate, 'dd-MM-yyyy')}">01-12-2026</strong>
+                    | Trả phòng: <strong th:text="${#temporals.format(bk.checkOutDate, 'dd-MM-yyyy')}">02-12-2026</strong>
+                    (<span th:text="${bk.totalNights}">1</span> đêm)
+                </div>
+            </div>
+
+            <div class="mt-2 small text-muted d-flex flex-wrap gap-3"
+                 th:if="${bk.tierName != null or (bk.serviceCreditGranted != null and bk.serviceCreditGranted.compareTo(T(java.math.BigDecimal).ZERO) > 0) or (bk.pointsUsed != null and bk.pointsUsed > 0)}">
+                <span th:if="${bk.tierName != null}">
+                    <i class="bi bi-award me-1" style="color: var(--ute-bronze-dark);"></i>
+                    <span th:text="${bk.tierName}">Gold Member</span>
+                </span>
+                <span th:if="${bk.pointsUsed != null and bk.pointsUsed > 0}" class="text-success">
+                    <i class="bi bi-coin me-1"></i>
+                    Đã dùng <strong th:text="${bk.pointsUsed}">0</strong> điểm
+                </span>
+                <span th:if="${bk.serviceCreditGranted != null and bk.serviceCreditGranted.compareTo(T(java.math.BigDecimal).ZERO) > 0}">
+                    <i class="bi bi-gift me-1" style="color: var(--ute-forest);"></i>
+                    Credit dịch vụ: <strong class="text-dark"
+                        th:text="${#numbers.formatDecimal(bk.serviceCreditGranted, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</strong>
+                </span>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="p-3 small" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="text-muted">Người nhận phòng</span>
+                    <strong th:text="${bk.customerName}">Khách hàng</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-1" th:if="${bk.status.name() != 'CANCELLED'}">
+                    <span class="text-muted">Tổng giá trị đơn</span>
+                    <strong th:text="${#numbers.formatDecimal(bk.totalAmount, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-1" th:if="${bk.status.name() != 'CANCELLED'}">
+                    <span th:classappend="${bk.status.name() == 'PENDING' ? 'text-muted' : 'text-success fw-semibold'}"
+                          th:text="${bk.status.name() == 'PENDING' ? 'Khoản thanh toán trước' : 'Đã thanh toán trước'}">Đã thanh toán trước</span>
+                    <strong th:classappend="${bk.status.name() == 'PENDING' ? '' : 'text-success'}"
+                            th:text="${#numbers.formatDecimal(bk.depositAmount, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</strong>
+                </div>
+                <div class="d-flex justify-content-between pt-2 mt-1 border-top"
+                     style="border-color: var(--ute-border) !important;"
+                     th:if="${bk.status.name() != 'CANCELLED' and bk.status.name() != 'CHECKED_OUT'}">
+                    <span class="fw-semibold text-dark">Còn lại khi trả phòng</span>
+                    <strong style="color: var(--ute-forest);"
+                            th:text="${#numbers.formatDecimal((bk.totalAmount != null ? bk.totalAmount : T(java.math.BigDecimal).ZERO).subtract(bk.depositAmount != null ? bk.depositAmount : T(java.math.BigDecimal).ZERO), 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</strong>
+                </div>
+                <div th:if="${bk.status.name() == 'CANCELLED'}" class="text-muted mt-1">
+                    Đơn đặt phòng này đã được hủy theo yêu cầu.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

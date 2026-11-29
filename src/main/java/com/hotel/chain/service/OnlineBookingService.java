@@ -41,6 +41,16 @@ public interface OnlineBookingService {
     OnlineBookingResponseDTO getBookingByCode(String bookingCode);
 
     /**
+     * Lấy toàn bộ danh sách đơn đặt phòng của khách hàng đang đăng nhập (mọi trạng thái).
+     */
+    List<OnlineBookingResponseDTO> getCustomerBookings(Long authenticatedAccountId);
+
+    /**
+     * Tra cứu một đơn đặt phòng an toàn bằng mã đơn và số điện thoại khách hàng.
+     */
+    OnlineBookingResponseDTO lookupBookingByCodeAndPhone(String bookingCode, String phone);
+
+    /**
      * Tổng hợp toàn bộ các phòng đang chờ thanh toán (PENDING) trong phiên làm việc hoặc tài khoản.
      */
     SessionBookingsSummaryDTO getSessionBookingsSummary(List<String> bookingCodes, Long authenticatedAccountId);

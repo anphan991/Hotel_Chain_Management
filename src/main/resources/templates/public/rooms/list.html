@@ -28,8 +28,8 @@
                         <span th:if="${selectedBranch == null}">Tra cứu phòng trống và biểu giá toàn&nbsp;chuỗi</span>
                     </h2>
                     <p class="text-white-50 small mb-0">
-                        Check-in: <strong class="text-white" th:text="${filter.checkIn}">2026-12-20</strong>
-                        - Check-out: <strong class="text-white" th:text="${filter.checkOut}">2026-12-22</strong>
+                        Check-in: <strong class="text-white" th:text="${filter.checkIn != null ? #temporals.format(filter.checkIn, 'dd-MM-yyyy') : ''}">20-12-2026</strong>
+                        - Check-out: <strong class="text-white" th:text="${filter.checkOut != null ? #temporals.format(filter.checkOut, 'dd-MM-yyyy') : ''}">22-12-2026</strong>
                         - <strong class="text-white" th:text="${filter.numGuests}">2</strong> khách
                     </p>
                 </div>

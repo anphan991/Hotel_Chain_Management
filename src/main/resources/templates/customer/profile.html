@@ -175,21 +175,31 @@
 
                 <div class="col-lg-6">
                     <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
-                        <div class="ute-kicker-sage mb-1">Giao dịch lưu trú</div>
-                        <h5 class="font-serif fw-normal mb-3">Đơn đặt phòng và đặc quyền áp dụng</h5>
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                            <div>
+                                <div class="ute-kicker-sage mb-1">Giao dịch lưu trú</div>
+                                <h5 class="font-serif fw-normal mb-0">Đơn đặt phòng và đặc quyền áp dụng</h5>
+                            </div>
+                            <a th:href="@{/booking/my-bookings}" class="btn btn-ute-outline btn-sm text-nowrap">
+                                Xem tất cả
+                            </a>
+                        </div>
                         <div th:if="${#lists.isEmpty(loyalty.recentBookings)}" class="text-muted small py-4 text-center">
                             Bạn chưa có đơn đặt phòng nào.
                         </div>
                         <div class="d-flex flex-column gap-2" th:if="${not #lists.isEmpty(loyalty.recentBookings)}">
                             <div class="p-3 border" style="border-color: var(--ute-border) !important;" th:each="bk : ${loyalty.recentBookings}">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <strong th:text="${bk.bookingCode}" style="color: var(--ute-forest);">BK-0001</strong>
-                                    <span class="ute-member-badge" th:text="${bk.status.name()}">PENDING</span>
+                                    <a th:href="@{${bk.status.name() == 'PENDING' ? '/booking/payment' : '/booking/success'}(bookingCode=${bk.bookingCode})}"
+                                       class="fw-bold text-decoration-none" style="color: var(--ute-forest);"
+                                       th:text="${bk.bookingCode}">BK-0001</a>
+                                    <span class="ute-member-badge"
+                                          th:text="${bk.status.name() == 'PENDING' ? 'Chờ xác nhận dịch vụ' : (bk.status.name() == 'CONFIRMED' ? 'Đã xác nhận' : (bk.status.name() == 'CHECKED_IN' ? 'Đang lưu trú' : (bk.status.name() == 'CHECKED_OUT' ? 'Hoàn tất' : 'Đã hủy')))}">Đã xác nhận</span>
                                 </div>
                                 <div class="small text-muted mb-1">
                                     <span th:text="${bk.branch.branchName}">Chi nhánh</span> -
-                                    <span th:text="${#temporals.format(bk.checkInDate, 'dd/MM/yyyy')}">28/11/2026</span> đến
-                                    <span th:text="${#temporals.format(bk.checkOutDate, 'dd/MM/yyyy')}">29/11/2026</span>
+                                    <span th:text="${#temporals.format(bk.checkInDate, 'dd-MM-yyyy')}">28-11-2026</span> đến
+                                    <span th:text="${#temporals.format(bk.checkOutDate, 'dd-MM-yyyy')}">29-11-2026</span>
                                 </div>
                                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small pt-2 border-top" style="border-color: var(--ute-border) !important;">
                                     <span>
@@ -197,9 +207,16 @@
                                         <span th:if="${bk.pointsUsed != null and bk.pointsUsed > 0}" class="text-success ms-2"
                                               th:text="${'(Đã đổi ' + bk.pointsUsed + ' điểm)'}"></span>
                                     </span>
-                                    <span th:if="${bk.serviceCreditGranted != null and bk.serviceCreditGranted.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
-                                          style="color: var(--ute-bronze-dark);"
-                                          th:text="${'Credit: ' + #numbers.formatDecimal(bk.serviceCreditGranted, 0, 'COMMA', 0, 'POINT') + ' đ'}"></span>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span th:if="${bk.serviceCreditGranted != null and bk.serviceCreditGranted.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
+                                              style="color: var(--ute-bronze-dark);"
+                                              th:text="${'Credit: ' + #numbers.formatDecimal(bk.serviceCreditGranted, 0, 'COMMA', 0, 'POINT') + ' đ'}"></span>
+                                        <a th:if="${bk.status.name() != 'CANCELLED'}"
+                                           th:href="@{${bk.status.name() == 'PENDING' ? '/booking/payment' : '/booking/success'}(bookingCode=${bk.bookingCode})}"
+                                           class="text-decoration-none fw-semibold" style="color: var(--ute-forest);">
+                                            <span th:text="${bk.status.name() == 'PENDING' ? 'Tiếp tục xác nhận' : 'Xem chi tiết'}">Xem chi tiết</span>
+                                        </a>
+                                    </div>
                                 </div>
                             </div>
                         </div>

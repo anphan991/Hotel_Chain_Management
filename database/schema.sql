@@ -189,6 +189,12 @@ CREATE TABLE IF NOT EXISTS bookings (
     points_reserved BOOLEAN DEFAULT FALSE,
     loyalty_rewarded BOOLEAN DEFAULT FALSE,
     status VARCHAR(30) NOT NULL DEFAULT 'PENDING', -- PENDING, CONFIRMED, CHECKED_IN, CHECKED_OUT, CANCELLED
+    payment_locked BOOLEAN DEFAULT FALSE,
+    hold_expires_at TIMESTAMP NULL,
+    payos_order_code BIGINT NULL,
+    payos_payment_link_id VARCHAR(120) NULL,
+    payos_checkout_url VARCHAR(500) NULL,
+    payos_qr_code TEXT NULL,
     notes TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

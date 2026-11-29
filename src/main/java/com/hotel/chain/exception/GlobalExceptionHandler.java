@@ -69,6 +69,18 @@ public class GlobalExceptionHandler {
             .body(ApiErrorResponse.of("VALIDATION_FAILED", "Dữ liệu gửi lên không hợp lệ", errors));
     }
 
+    @ExceptionHandler({IllegalStateException.class, IllegalArgumentException.class})
+    public Object handleIllegalStateOrArgument(
+        RuntimeException ex,
+        HttpServletRequest request
+    ) {
+        if (isApiRequest(request)) {
+            return ResponseEntity.badRequest()
+                .body(ApiErrorResponse.of("BAD_REQUEST", ex.getMessage(), Collections.emptyList()));
+        }
+        throw ex;
+    }
+
     private boolean isApiRequest(HttpServletRequest request) {
         String uri = request.getRequestURI();
         return uri != null && uri.startsWith("/api/");

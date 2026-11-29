@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${pageTitle}">Xác nhận dịch vụ qua VietQR</title>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <!-- HEADER AND 3-STEP BOOKING STEPPER (BK02 / UC10) -->
+    <section class="page-banner-editorial text-white py-4">
+        <div class="container py-2">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-2 small">
+                    <li class="breadcrumb-item"><a th:href="@{/}" class="text-white-50 text-decoration-none">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a th:href="@{/rooms}" class="text-white-50 text-decoration-none">Phòng và Villa</a></li>
+                    <li class="breadcrumb-item active text-white" aria-current="page">Xác nhận dịch vụ</li>
+                </ol>
+            </nav>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+                <div>
+                    <div class="ute-kicker-light mb-1">Xác nhận trực tuyến VietQR</div>
+                    <h1 class="h2 font-serif fw-normal mb-1">Hoàn tất xác nhận dịch vụ qua VietQR</h1>
+                    <p class="text-white-50 small mb-0" th:if="${payment != null}">
+                        Mã đơn chính: <strong class="text-white" th:text="${payment.primaryBookingCode}">BK-000000</strong>
+                    </p>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-2 small">
+                    <span class="px-3 py-2 text-white-50 border border-white border-opacity-25" style="border-radius: 2px;">
+                        <i class="bi bi-check2 me-1"></i>01. Thông tin đặt phòng
+                    </span>
+                    <i class="bi bi-chevron-right text-white-50"></i>
+                    <span class="px-3 py-2 fw-semibold" style="background-color: var(--ute-bronze); color: #FFFFFF; border-radius: 2px;">
+                        02. Xác nhận dịch vụ
+                    </span>
+                    <i class="bi bi-chevron-right text-white-50"></i>
+                    <span class="px-3 py-2 text-white-50 border border-white border-opacity-25" style="border-radius: 2px;">
+                        03. Hoàn tất
+                    </span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-5">
+        <div class="container">
+
+            <!-- TRƯỜNG HỢP PHÒNG KHÔNG CÒN TRỐNG, CẦN ĐĂNG NHẬP HOẶC LỖI CHUYỂN BƯỚC -->
+            <div th:if="${paymentError != null}" class="bg-white border p-5 text-center mx-auto"
+                 style="max-width: 680px; border-color: var(--ute-border) !important;">
+                <div class="mb-3">
+                    <i th:if="${paymentRequiresAuth}" class="bi bi-person-lock display-5" style="color: var(--ute-bronze);"></i>
+                    <i th:unless="${paymentRequiresAuth}" class="bi bi-calendar2-heart display-5" style="color: var(--ute-bronze);"></i>
+                </div>
+                <div class="ute-kicker-sage mb-1"
+                     th:text="${paymentErrorKicker != null ? paymentErrorKicker : 'Thông báo tình trạng phòng'}">Thông báo tình trạng phòng</div>
+                <h3 class="font-serif fw-normal mb-3"
+                    th:text="${paymentErrorTitle != null ? paymentErrorTitle : 'Phòng vừa có thay đổi về tình trạng trống'}">Phòng vừa có thay đổi về tình trạng trống</h3>
+                <p class="text-secondary small mb-4" th:text="${paymentError}">
+                    Rất tiếc, hạng phòng này vừa có khách khác hoàn tất đặt trong khoảng ngày đã chọn.
+                </p>
+                <div class="d-flex flex-wrap justify-content-center gap-2">
+                    <a th:if="${paymentRequiresAuth}" th:href="@{/login}" class="btn btn-ute-forest px-4 py-2">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập tài khoản
+                    </a>
+                    <a th:unless="${paymentRequiresAuth}" th:href="@{/rooms}" class="btn btn-ute-forest px-4 py-2">
+                        <i class="bi bi-search me-1"></i>Tìm hạng phòng hoặc ngày khác
+                    </a>
+                    <a th:href="@{/}" class="btn btn-ute-outline px-4 py-2">
+                        Về trang chủ
+                    </a>
+                </div>
+            </div>
+
+            <!-- TRƯỜNG HỢP ĐÃ HẾT 15 PHÚT ƯU TIÊN GIỮ PHÒNG (HIỂN THỊ TỪ SERVER HOẶC KHI COUNTDOWN VỀ 0) -->
+            <div id="paymentExpiredView"
+                 th:classappend="${payment != null and payment.status == 'EXPIRED'} ? '' : 'd-none'"
+                 class="bg-white border p-5 text-center mx-auto"
+                 style="max-width: 680px; border-color: var(--ute-border) !important;">
+                <div class="mb-3">
+                    <i class="bi bi-hourglass-split display-5" style="color: var(--ute-bronze);"></i>
+                </div>
+                <div class="ute-kicker-sage mb-1">Khép lại phiên giữ phòng ưu tiên</div>
+                <h3 class="font-serif fw-normal mb-3">Thời gian giữ phòng 15 phút đã hoàn tất</h3>
+                <p class="text-secondary small mb-4" style="line-height: 1.75;"
+                   th:text="${payment != null and payment.statusMessage != null ? payment.statusMessage : 'Thời gian giữ phòng ưu tiên 15 phút vừa khép lại để nhường lịch trống cho các du khách khác. Mọi điểm thưởng đã áp dụng (nếu có) đã được hoàn lại tự động, quý khách có thể kiểm tra lại phòng trống và đặt lại bất cứ lúc nào.'}">
+                    Thời gian giữ phòng ưu tiên 15 phút vừa khép lại để nhường lịch trống cho các du khách khác.
+                </p>
+                <div class="d-flex flex-wrap justify-content-center gap-2">
+                    <a th:href="@{/rooms}" class="btn btn-ute-forest px-4 py-2">
+                        <i class="bi bi-arrow-repeat me-1"></i>Kiểm tra lại phòng trống
+                    </a>
+                    <a th:href="@{/}" class="btn btn-ute-outline px-4 py-2">
+                        Về trang chủ
+                    </a>
+                </div>
+            </div>
+
+            <!-- GIAO DIỆN THANH TOÁN PAYOS ACTIVE -->
+            <div id="paymentActiveView" th:if="${paymentError == null and payment != null and payment.status == 'PENDING'}" class="row g-4">
+
+                <!-- CỘT TRÁI: MÃ VIETQR, ĐỒNG HỒ NHẸ NHÀNG 15 PHÚT VÀ THAO TÁC -->
+                <div class="col-lg-7">
+
+                    <!-- Thẻ thông báo giữ phòng nhẹ nhàng -->
+                    <div class="p-3 px-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3"
+                         style="background-color: #FAF6EE; border: 1px solid #E5D7BC; border-radius: 2px;">
+                        <div class="small" style="color: #5D513E; max-width: 440px; line-height: 1.6;">
+                            <i class="bi bi-stars me-1" style="color: var(--ute-bronze-dark);"></i>
+                            Phòng của quý khách đang được ưu tiên giữ riêng trong <strong style="color: var(--ute-forest);">15 phút</strong> để thuận tiện hoàn tất giao dịch. Nếu cần thêm thời gian suy nghĩ, quý khách có thể quay lại bước trước bất cứ lúc nào.
+                        </div>
+                        <div class="px-3 py-2 text-center"
+                             style="background-color: #FFFFFF; border: 1px solid #DFCFAF; border-radius: 2px; min-width: 132px;">
+                            <div class="text-muted" style="font-size: 0.7rem;">Thời gian ưu tiên</div>
+                            <strong id="paymentCountdownTimer" class="fs-5 font-monospace" style="color: var(--ute-forest);">15:00</strong>
+                        </div>
+                    </div>
+
+                    <div th:if="${cancelledNotice}" class="alert border small rounded-1 mb-4"
+                         style="background-color: var(--ute-ivory); border-color: var(--ute-border) !important; color: #5D5850;">
+                        <i class="bi bi-info-circle me-2" style="color: var(--ute-bronze-dark);"></i>
+                        Giao dịch trước đó chưa được thực hiện. Quý khách có thể quét mã VietQR bên dưới để tiếp tục hoặc quay lại bước thông tin nếu muốn thay đổi lựa chọn.
+                    </div>
+
+                    <div id="paymentActionAlert" class="alert alert-warning small rounded-1 d-none mb-4"></div>
+
+                    <div class="bg-white border p-4 p-lg-5" style="border-color: var(--ute-border) !important;">
+                        <div class="text-center mb-4">
+                            <div class="ute-kicker-sage mb-1">Thanh toán chuyển khoản nhanh</div>
+                            <h4 class="font-serif fw-normal mb-1">Quét mã VietQR bằng ứng dụng ngân hàng</h4>
+                            <p class="text-muted small mb-0">
+                                Số tiền và nội dung chuyển khoản sẽ tự động được điền chính xác.
+                            </p>
+                        </div>
+
+                        <div class="row g-4 align-items-center">
+                            <div class="col-md-6 text-center">
+                                <div class="p-3 d-inline-block bg-white border shadow-sm" style="border-color: var(--ute-border) !important; border-radius: 3px;">
+                                    <canvas id="vietqrCanvas" width="230" height="230" class="d-block mx-auto"></canvas>
+                                    <div id="vietqrFallbackBox" class="d-none p-3 small text-muted" style="width: 230px;">
+                                        <i class="bi bi-qr-code fs-1 d-block mb-2" style="color: var(--ute-forest);"></i>
+                                        <div class="text-break" style="font-size: 0.72rem;" th:text="${payment.qrCode}">QR</div>
+                                    </div>
+                                </div>
+                                <div class="mt-2 small text-muted">
+                                    Mã giao dịch: <strong class="text-dark" th:text="${payment.orderCode}">105202611</strong>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="p-3 small" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
+                                    <div class="mb-2 pb-2 border-bottom" style="border-color: var(--ute-border) !important;">
+                                        <div class="text-muted" style="font-size: 0.74rem;">Khoản thanh toán trước</div>
+                                        <div class="fs-4 fw-bold" style="color: var(--ute-forest);"
+                                             th:text="${#numbers.formatDecimal(payment.amount, 0, 'COMMA', 0, 'POINT') + ' đ'}">1,500,000 đ</div>
+                                    </div>
+                                    <div class="mb-2">
+                                        <div class="text-muted" style="font-size: 0.74rem;">Chủ tài khoản</div>
+                                        <strong th:text="${payment.accountName}">UTEHOTEL COLLECTION</strong>
+                                    </div>
+                                    <div class="mb-2" th:if="${payment.accountNumber != null and !#strings.isEmpty(payment.accountNumber)}">
+                                        <div class="text-muted" style="font-size: 0.74rem;">Số tài khoản</div>
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <strong id="copyAccountNum" th:text="${payment.accountNumber}">190368689999</strong>
+                                            <button type="button" class="btn btn-sm py-0 px-2 btn-ute-outline copy-btn" data-copy-target="copyAccountNum" title="Sao chép số tài khoản">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="text-muted" style="font-size: 0.74rem;">Nội dung chuyển khoản</div>
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <strong id="copyTransferDesc" th:text="${payment.transferDescription}">TT BK2026</strong>
+                                            <button type="button" class="btn btn-sm py-0 px-2 btn-ute-outline copy-btn" data-copy-target="copyTransferDesc" title="Sao chép nội dung">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mt-3 d-flex align-items-center gap-2 small text-muted">
+                                    <span class="spinner-border spinner-border-sm" style="color: var(--ute-forest);" role="status" aria-hidden="true"></span>
+                                    <span>Đang chờ hệ thống ghi nhận chuyển khoản tự động...</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CÁC NÚT HÀNH ĐỘNG (MỞ PAYOS / SANDBOX / QUAY LẠI BƯỚC 1) -->
+                        <div class="mt-4 pt-4 border-top d-flex flex-wrap justify-content-between align-items-center gap-2"
+                             style="border-color: var(--ute-border) !important;">
+                            <button type="button" id="releaseLockBackBtn" class="btn btn-ute-outline btn-sm px-3 py-2">
+                                <i class="bi bi-arrow-left me-1"></i>Quay lại bước thông tin
+                            </button>
+
+                            <div class="d-flex flex-wrap gap-2">
+                                <a th:if="${!payment.sandboxMode and payment.checkoutUrl != null and !#strings.isEmpty(payment.checkoutUrl)}"
+                                   th:href="${payment.checkoutUrl}"
+                                   class="btn btn-ute-forest px-4 py-2">
+                                    <i class="bi bi-box-arrow-up-right me-1"></i>Xác nhận qua VietQR
+                                </a>
+
+                                <button th:if="${payment.sandboxMode}"
+                                        type="button"
+                                        id="sandboxConfirmBtn"
+                                        class="btn btn-ute-forest px-4 py-2">
+                                    <i class="bi bi-check2-circle me-1"></i>Xác nhận thanh toán trước (VietQR Sandbox)
+                                </button>
+                            </div>
+                        </div>
+
+                        <div th:if="${payment.sandboxMode}" class="mt-3 p-2 px-3 small text-muted"
+                             style="background-color: var(--ute-ivory); border: 1px dashed var(--ute-border);">
+                            <i class="bi bi-sliders me-1"></i>
+                            Chế độ VietQR Sandbox đang bật do chưa cấu hình khóa kết nối cổng thanh toán trực tuyến trong tệp <code>.env</code>. Nút xác nhận trên sẽ chạy qua đúng luồng Webhook để kiểm thử.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CỘT PHẢI: CHI TIẾT CÁC PHÒNG ĐANG THANH TOÁN -->
+                <div class="col-lg-5">
+                    <div class="bg-white border shadow-sm p-4 sticky-booking-sidebar" style="border-color: var(--ute-border) !important;">
+                        <div class="ute-kicker-sage mb-1">Chi tiết đặt phòng</div>
+                        <h5 class="font-serif fw-normal mb-3">Danh sách phòng giữ ưu tiên</h5>
+
+                        <div class="d-flex flex-column gap-2 mb-3">
+                            <div class="p-3 border" style="background-color: var(--ute-ivory); border-color: var(--ute-border) !important;"
+                                 th:each="item : ${payment.items}">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <div>
+                                        <span class="ute-member-badge me-1" th:text="|Phòng ${item.roomNumber}|">Phòng 101</span>
+                                        <div class="fw-semibold text-dark mt-1" th:text="${item.roomTypeName}">Deluxe</div>
+                                        <div class="text-muted small" th:text="${item.branchName}">Chi nhánh</div>
+                                        <div class="text-secondary small">
+                                            <span th:text="${#temporals.format(item.checkInDate, 'dd-MM-yyyy')}">01-12-2026</span>
+                                            đến
+                                            <span th:text="${#temporals.format(item.checkOutDate, 'dd-MM-yyyy')}">02-12-2026</span>
+                                            (<span th:text="${item.totalNights}">1</span> đêm)
+                                        </div>
+                                    </div>
+                                    <div class="text-end small">
+                                        <div class="text-muted">Thanh toán trước</div>
+                                        <strong style="color: var(--ute-forest);"
+                                                th:text="${#numbers.formatDecimal(item.lineDeposit, 0, 'COMMA', 0, 'POINT') + ' đ'}">750,000 đ</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-3 small mb-3" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="text-muted">Khách lưu trú</span>
+                                <strong th:text="${payment.customerName}">Khách hàng</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="text-muted">Email nhận xác nhận</span>
+                                <strong th:text="${payment.customerEmail}">email@utehotel.vn</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">Tổng giá trị đơn</span>
+                                <strong th:text="${#numbers.formatDecimal(payment.totalBookingAmount, 0, 'COMMA', 0, 'POINT') + ' đ'}">3,000,000 đ</strong>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color: var(--ute-border) !important;">
+                                <span class="fw-semibold" style="color: var(--ute-forest);">Khoản thanh toán trước</span>
+                                <strong class="fs-5" style="color: var(--ute-forest);"
+                                        th:text="${#numbers.formatDecimal(payment.amount, 0, 'COMMA', 0, 'POINT') + ' đ'}">1,500,000 đ</strong>
+                            </div>
+                        </div>
+
+                        <div class="small text-muted" style="line-height: 1.65;">
+                            <div><i class="bi bi-envelope-check me-2" style="color: var(--ute-forest);"></i>Email xác nhận sẽ được gửi ngay sau khi hoàn tất xác nhận dịch vụ.</div>
+                            <div class="mt-1"><i class="bi bi-clock-history me-2" style="color: var(--ute-forest);"></i>Hỗ trợ hủy linh hoạt và hoàn khoản trả trước 48 giờ nhận phòng.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+</div>
+
+<th:block layout:fragment="custom-js">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script th:inline="javascript">
+    document.addEventListener('DOMContentLoaded', function () {
+        const paymentStatus = /*[[${payment != null ? payment.status : ''}]]*/ '';
+        const primaryBookingCode = /*[[${payment != null ? payment.primaryBookingCode : ''}]]*/ '';
+        const bookingCodesCsv = /*[[${bookingCodesCsv != null ? bookingCodesCsv : ''}]]*/ '';
+        const orderCode = /*[[${payment != null and payment.orderCode != null ? payment.orderCode : 0}]]*/ 0;
+        const qrPayload = /*[[${payment != null and payment.qrCode != null ? payment.qrCode : ''}]]*/ '';
+        let secondsRemaining = Number(/*[[${payment != null ? payment.expiresInSeconds : 0}]]*/ 0);
+
+        if (window.UteBookedRooms && typeof window.UteBookedRooms.refreshFromServer === 'function') {
+            window.UteBookedRooms.refreshFromServer();
+        }
+
+        if (paymentStatus !== 'PENDING') {
+            return;
+        }
+
+        // 1. Vẽ mã VietQR từ chuỗi qrCode của PayOS
+        const canvas = document.getElementById('vietqrCanvas');
+        const fallbackBox = document.getElementById('vietqrFallbackBox');
+        if (canvas && qrPayload && typeof window.QRious === 'function') {
+            new window.QRious({
+                element: canvas,
+                value: qrPayload,
+                size: 230,
+                level: 'M',
+                foreground: '#1E2E24',
+                background: '#FFFFFF'
+            });
+        } else if (canvas && fallbackBox) {
+            canvas.classList.add('d-none');
+            fallbackBox.classList.remove('d-none');
+        }
+
+        // 2. Nút sao chép số tài khoản / nội dung chuyển khoản
+        document.querySelectorAll('.copy-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const targetId = btn.getAttribute('data-copy-target');
+                const el = targetId ? document.getElementById(targetId) : null;
+                if (!el || !navigator.clipboard) return;
+                navigator.clipboard.writeText(el.textContent.trim()).then(function () {
+                    if (typeof window.showUteToast === 'function') {
+                        window.showUteToast('Đã sao chép', el.textContent.trim(), 'bi-clipboard-check text-warning');
+                    }
+                });
+            });
+        });
+
+        // 3. Bộ đếm ngược nhẹ nhàng 15 phút + polling trạng thái thanh toán
+        const timerEl = document.getElementById('paymentCountdownTimer');
+        const activeView = document.getElementById('paymentActiveView');
+        const expiredView = document.getElementById('paymentExpiredView');
+        const deadlineMs = Date.now() + Math.max(0, secondsRemaining) * 1000;
+        let finished = false;
+
+        function formatMmSs(sec) {
+            const safe = Math.max(0, Math.floor(sec));
+            const mm = Math.floor(safe / 60);
+            const ss = safe % 60;
+            return String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0');
+        }
+
+        function showExpiredState() {
+            finished = true;
+            if (activeView) activeView.classList.add('d-none');
+            if (expiredView) expiredView.classList.remove('d-none');
+            if (window.UteBookedRooms) {
+                window.UteBookedRooms.refreshFromServer();
+            }
+        }
+
+        function updateClock() {
+            if (finished || !timerEl) return;
+            const left = Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000));
+            timerEl.textContent = formatMmSs(left);
+            if (left <= 0) {
+                pollPaymentStatus();
+            }
+        }
+        updateClock();
+        const clockInterval = window.setInterval(updateClock, 1000);
+
+        async function pollPaymentStatus() {
+            if (finished) return;
+            try {
+                const params = new URLSearchParams();
+                if (primaryBookingCode) params.set('bookingCode', primaryBookingCode);
+                if (orderCode) params.set('orderCode', orderCode);
+                if (bookingCodesCsv) params.set('bookingCodes', bookingCodesCsv);
+
+                const res = await fetch('/api/payments/status?' + params.toString());
+                if (!res.ok) return;
+                const body = await res.json();
+                const data = body && body.data ? body.data : null;
+                if (!data) return;
+
+                if (data.paid && data.redirectUrl) {
+                    finished = true;
+                    window.clearInterval(clockInterval);
+                    window.clearInterval(pollInterval);
+                    if (window.UteBookedRooms) {
+                        await window.UteBookedRooms.refreshFromServer();
+                    }
+                    window.location.href = data.redirectUrl;
+                } else if (data.status === 'EXPIRED') {
+                    window.clearInterval(clockInterval);
+                    window.clearInterval(pollInterval);
+                    showExpiredState();
+                }
+            } catch (e) {}
+        }
+
+        const pollInterval = window.setInterval(pollPaymentStatus, 3000);
+
+        // 4. Nút xác nhận mô phỏng PayOS Sandbox (chỉ hiển thị khi chưa cấu hình key thật)
+        const sandboxBtn = document.getElementById('sandboxConfirmBtn');
+        if (sandboxBtn) {
+            sandboxBtn.addEventListener('click', async function () {
+                sandboxBtn.disabled = true;
+                sandboxBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xác thực giao dịch...';
+                try {
+                    const params = new URLSearchParams();
+                    if (primaryBookingCode) params.set('bookingCode', primaryBookingCode);
+                    if (orderCode) params.set('orderCode', orderCode);
+                    if (bookingCodesCsv) params.set('bookingCodes', bookingCodesCsv);
+
+                    const res = await fetch('/api/payments/sandbox-confirm?' + params.toString(), { method: 'POST' });
+                    const body = await res.json();
+                    if (res.ok && body.success && body.data && body.data.redirectUrl) {
+                        finished = true;
+                        window.clearInterval(clockInterval);
+                        window.clearInterval(pollInterval);
+                        if (window.UteBookedRooms) {
+                            await window.UteBookedRooms.refreshFromServer();
+                        }
+                        window.location.href = body.data.redirectUrl;
+                        return;
+                    }
+                    const alertEl = document.getElementById('paymentActionAlert');
+                    if (alertEl) {
+                        alertEl.textContent = (body && body.message) || 'Không thể hoàn tất xác nhận mô phỏng.';
+                        alertEl.classList.remove('d-none');
+                    }
+                } catch (err) {
+                    const alertEl = document.getElementById('paymentActionAlert');
+                    if (alertEl) {
+                        alertEl.textContent = 'Kết nối tạm gián đoạn. Vui lòng thử lại.';
+                        alertEl.classList.remove('d-none');
+                    }
+                }
+                sandboxBtn.disabled = false;
+                sandboxBtn.innerHTML = '<i class="bi bi-check2-circle me-1"></i>Xác nhận thanh toán trước (VietQR Sandbox)';
+            });
+        }
+
+        // 5. Nút quay lại bước thông tin (nhả khóa cứng 15 phút ngay lập tức để khách thoải mái tham khảo)
+        const backBtn = document.getElementById('releaseLockBackBtn');
+        if (backBtn) {
+            backBtn.addEventListener('click', async function () {
+                backBtn.disabled = true;
+                try {
+                    const params = new URLSearchParams();
+                    if (primaryBookingCode) params.set('bookingCode', primaryBookingCode);
+                    if (bookingCodesCsv) params.set('bookingCodes', bookingCodesCsv);
+                    await fetch('/api/payments/release-lock?' + params.toString(), { method: 'POST' });
+                } catch (e) {}
+                window.location.href = (window.UteBookedRooms && typeof window.UteBookedRooms.getReviewUrl === 'function')
+                    ? window.UteBookedRooms.getReviewUrl()
+                    : '/booking/checkout?view=review';
+            });
+        }
+    });
+</script>
+</th:block>
+</body>
+</html>

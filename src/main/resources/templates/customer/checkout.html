@@ -40,7 +40,7 @@
                     </span>
                     <i class="bi bi-chevron-right text-white-50"></i>
                     <span class="px-3 py-2 text-white-50 border border-white border-opacity-25" style="border-radius: 2px;">
-                        02. Thanh toán cọc PayOS
+                        02. Xác nhận dịch vụ
                     </span>
                     <i class="bi bi-chevron-right text-white-50"></i>
                     <span class="px-3 py-2 text-white-50 border border-white border-opacity-25" style="border-radius: 2px;">
@@ -80,10 +80,10 @@
                             <div class="small">
                                 <span class="fw-semibold" style="color: var(--ute-forest);">
                                     <i class="bi bi-calendar2-check-fill me-1"></i>
-                                    Bạn đang có <strong id="existingSessionCount">1</strong> phòng đã giữ chỗ chờ thanh toán
+                                    Bạn đang có <strong id="existingSessionCount">1</strong> phòng trong lịch trình chờ xác nhận
                                 </span>
                                 <div class="text-muted mt-1" style="font-size: 0.78rem;">
-                                    Sau khi xác nhận phòng này, hệ thống sẽ gộp tất cả vào danh sách để bạn thanh toán cọc 1 lần.
+                                    Quý khách có thể thêm nhiều hạng phòng vào cùng lịch trình để tiện theo dõi. Phòng sẽ chỉ được ưu tiên giữ 15 phút khi chuyển sang bước xác nhận.
                                 </div>
                             </div>
                             <button type="button" class="btn btn-ute-outline btn-sm"
@@ -100,8 +100,17 @@
                         </div>
 
                         <div id="checkoutErrorAlert" class="alert alert-danger rounded-1 small d-none mb-4" role="alert">
-                            <i class="bi bi-exclamation-octagon-fill me-2"></i>
-                            <span id="checkoutErrorMessage">Đã xảy ra lỗi khi xử lý đặt phòng.</span>
+                            <div class="d-flex align-items-start gap-2">
+                                <i class="bi bi-exclamation-octagon-fill mt-1"></i>
+                                <div>
+                                    <span id="checkoutErrorMessage">Đã xảy ra lỗi khi xử lý đặt phòng.</span>
+                                    <div id="checkoutLoginPrompt" class="mt-2 d-none">
+                                        <a th:href="@{/login}" class="btn btn-ute-forest btn-sm text-nowrap">
+                                            <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập tài khoản
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         <form id="checkoutForm" novalidate>
@@ -276,7 +285,7 @@
                                     <i class="bi bi-arrow-left me-1"></i>Quay lại chi tiết phòng
                                 </a>
                                 <button type="submit" id="submitCheckoutBtn" class="btn btn-ute-forest px-4 py-3">
-                                    <i class="bi bi-arrow-right-circle me-2"></i>Tiếp tục thanh toán tiền cọc
+                                    <i class="bi bi-arrow-right-circle me-2"></i>Tiếp tục xác nhận
                                 </button>
                             </div>
                         </form>
@@ -284,12 +293,12 @@
 
                     <!-- BẢNG THÔNG BÁO SAU KHI TẠO/GỘP ĐƠN PENDING THÀNH CÔNG (HIỂN THỊ TẤT CẢ CÁC PHÒNG ĐÃ ĐẶT) -->
                     <div id="bookingCreatedPanel" class="bg-white border p-4 p-lg-5 d-none" style="border-color: var(--ute-forest) !important;">
-                        <div class="ute-kicker-sage mb-1">Đã ghi nhận các phòng chờ thanh toán</div>
+                        <div class="ute-kicker-sage mb-1">Đã ghi nhận lựa chọn phòng của quý khách</div>
                         <h3 class="font-serif fw-normal mb-2">
                             Mã đơn chính: <strong style="color: var(--ute-forest);" id="createdBookingCode">BK-000000</strong>
                         </h3>
                         <p class="text-secondary small mb-4">
-                            Danh sách phòng đang được tạm giữ chỗ riêng cho quý khách trong <strong>15 phút</strong>, vui lòng hoàn tất quá trình bên dưới để xác nhận đơn đặt phòng.
+                            Lựa chọn phòng đã được lưu lại để quý khách thuận tiện xem lại hoặc chọn thêm phòng khác. Khi nhấn <strong>Tiếp tục xác nhận</strong>, phòng sẽ được ưu tiên giữ riêng trong <strong>15 phút</strong>.
                         </p>
 
                         <!-- Danh sách toàn bộ các phòng đã đặt (phòng cũ + phòng mới) -->
@@ -323,7 +332,7 @@
 
                         <div class="d-flex flex-wrap gap-2">
                             <a href="#" id="goToPaymentBtn" class="btn btn-ute-forest py-2 px-4">
-                                <i class="bi bi-qr-code me-2"></i>Thanh toán ngay
+                                <i class="bi bi-qr-code me-2"></i>Tiếp tục xác nhận
                             </a>
                             <a th:href="@{/rooms}" class="btn btn-ute-outline py-2 px-3">
                                 Tìm thêm phòng khác
@@ -337,7 +346,7 @@
 
                 </div>
 
-                <!-- CỘT PHẢI: TÓM TẮT LỊCH TRÌNH VÀ TIỀN CỌC 50% -->
+                <!-- CỘT PHẢI: TÓM TẮT LỊCH TRÌNH VÀ THANH TOÁN TRƯỚC -->
                 <div class="col-lg-5">
                     <div class="bg-white border shadow-sm overflow-hidden sticky-booking-sidebar"
                          style="border-color: var(--ute-border) !important;"
@@ -366,13 +375,13 @@
                                 <div class="col-6">
                                     <div class="p-2" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
                                         <div class="text-muted">Check-in (từ 14:00)</div>
-                                        <div class="fw-semibold text-dark" th:text="${#temporals.format(checkIn, 'dd/MM/yyyy')}">20/12/2026</div>
+                                        <div class="fw-semibold text-dark" th:text="${#temporals.format(checkIn, 'dd-MM-yyyy')}">20-12-2026</div>
                                     </div>
                                 </div>
                                 <div class="col-6">
                                     <div class="p-2" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
                                         <div class="text-muted">Check-out (trước 12:00)</div>
-                                        <div class="fw-semibold text-dark" th:text="${#temporals.format(checkOut, 'dd/MM/yyyy')}">22/12/2026</div>
+                                        <div class="fw-semibold text-dark" th:text="${#temporals.format(checkOut, 'dd-MM-yyyy')}">22-12-2026</div>
                                     </div>
                                 </div>
                             </div>
@@ -472,7 +481,7 @@
                             </div>
 
                             <div class="small text-muted">
-                                <div class="mb-1"><i class="bi bi-clock-history me-2" style="color: var(--ute-forest);"></i>Miễn phí hủy và hoàn cọc trước 48 giờ</div>
+                                <div class="mb-1"><i class="bi bi-clock-history me-2" style="color: var(--ute-forest);"></i>Hỗ trợ hủy miễn phí và hoàn khoản trả trước 48 giờ</div>
                                 <div><i class="bi bi-telephone me-2" style="color: var(--ute-forest);"></i>Hotline chi nhánh: <strong th:text="${roomType.branchPhone}">0236-3988776</strong></div>
                             </div>
                         </div>
@@ -509,7 +518,7 @@
         function formatIsoDateVn(iso) {
             if (!iso || !iso.includes('-')) return iso || '';
             const p = iso.split('-');
-            return p[2] + '/' + p[1] + '/' + p[0];
+            return p[2] + '-' + p[1] + '-' + p[0];
         }
 
         function escapeText(val) {
@@ -521,9 +530,16 @@
                 .replace(/"/g, '&quot;');
         }
 
-        function showError(msg) {
+        const checkoutLoginPrompt = document.getElementById('checkoutLoginPrompt');
+
+        function showError(msg, showLoginBtn) {
             if (errorAlert && errorMsgEl) {
                 errorMsgEl.textContent = msg;
+                if (checkoutLoginPrompt) {
+                    const shouldShowLogin = Boolean(showLoginBtn)
+                        || (typeof msg === 'string' && msg.toLowerCase().includes('đăng nhập'));
+                    checkoutLoginPrompt.classList.toggle('d-none', !shouldShowLogin);
+                }
                 errorAlert.classList.remove('d-none');
                 errorAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
@@ -532,6 +548,9 @@
         function clearError() {
             if (errorAlert) {
                 errorAlert.classList.add('d-none');
+            }
+            if (checkoutLoginPrompt) {
+                checkoutLoginPrompt.classList.add('d-none');
             }
         }
 
@@ -884,7 +903,10 @@
 
                 if (!res.ok || !body.success) {
                     const detailMsg = (body.errors && body.errors.length > 0) ? body.errors[0].message : body.message;
-                    throw new Error(detailMsg || 'Không thể khởi tạo đơn đặt phòng.');
+                    const err = new Error(detailMsg || 'Không thể khởi tạo đơn đặt phòng.');
+                    err.showLoginBtn = body && body.errorCode === 'DUPLICATE_RESOURCE'
+                        && detailMsg && detailMsg.toLowerCase().includes('đăng nhập');
+                    throw err;
                 }
 
                 const booking = body.data;
@@ -929,13 +951,13 @@
                 document.getElementById('bookingCreatedPanel').classList.remove('d-none');
 
                 if (typeof window.showUteToast === 'function') {
-                    window.showUteToast('Đã ghi nhận phòng đặt', 'Hiện có ' + allItems.length + ' phòng trong danh sách chờ thanh toán 1 lần.', 'bi-check-circle-fill text-warning');
+                    window.showUteToast('Đã thêm vào lịch trình', 'Hiện có ' + allItems.length + ' phòng đang chờ quý khách xác nhận.', 'bi-check-circle-fill text-warning');
                 }
             } catch (err) {
-                showError(err.message);
+                showError(err.message, Boolean(err && err.showLoginBtn));
             } finally {
                 submitBtn.disabled = false;
-                submitBtn.innerHTML = '<i class="bi bi-arrow-right-circle me-2"></i>Tiếp tục thanh toán tiền cọc';
+                submitBtn.innerHTML = '<i class="bi bi-arrow-right-circle me-2"></i>Tiếp tục xác nhận';
             }
         });
     });

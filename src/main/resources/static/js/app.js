@@ -183,7 +183,7 @@
     function formatIsoToVn(isoStr) {
         if (!isoStr || !isoStr.includes('-')) return isoStr || '';
         const parts = isoStr.split('-');
-        return parts[2] + '/' + parts[1] + '/' + parts[0];
+        return parts[2] + '-' + parts[1] + '-' + parts[0];
     }
 
     function formatMoneyVnd(val) {
@@ -292,7 +292,7 @@
                     this.setCodes(body.data.bookingCodes || []);
                     this.renderUI();
                     document.dispatchEvent(new CustomEvent('ute:booked-rooms-updated', { detail: this.summary }));
-                    window.showUteToast('Đã cập nhật phòng đã đặt', 'Phòng đã được gỡ khỏi danh sách chờ thanh toán.', 'bi-info-circle text-warning');
+                    window.showUteToast('Đã cập nhật lịch trình', 'Phòng đã được bỏ khỏi danh sách chờ xác nhận.', 'bi-info-circle text-warning');
                 }
             } catch (e) {}
         },
@@ -319,9 +319,12 @@
                 drawer.innerHTML =
                     '<div class="text-center py-5 text-muted">' +
                         '<i class="bi bi-calendar2-check fs-1 d-block mb-2" style="color: var(--ute-bronze);"></i>' +
-                        '<div class="font-serif fs-5 text-dark mb-1">Chưa có phòng đang giữ chỗ</div>' +
-                        '<p class="small mb-3">Sau khi bạn điền thông tin và xác nhận ở bước đặt phòng, các phòng chờ thanh toán sẽ hiển thị tại đây.</p>' +
-                        '<a href="/rooms" class="btn btn-ute-forest btn-sm">Tìm phòng trống ngay</a>' +
+                        '<div class="font-serif fs-5 text-dark mb-1">Chưa có phòng đang chờ xác nhận</div>' +
+                        '<p class="small mb-3">Sau khi bạn điền thông tin ở bước đặt phòng, các phòng chờ xác nhận sẽ hiển thị tại đây. Các đơn đã hoàn tất nằm trong mục Đơn đã đặt.</p>' +
+                        '<div class="d-grid gap-2 px-3">' +
+                            '<a href="/booking/my-bookings" class="btn btn-ute-forest btn-sm">Xem đơn đã đặt</a>' +
+                            '<a href="/rooms" class="btn btn-ute-outline btn-sm">Tìm phòng trống ngay</a>' +
+                        '</div>' +
                     '</div>';
                 return;
             }
@@ -345,7 +348,7 @@
                                 '<div class="text-secondary" style="font-size: 0.72rem;">' + dateLabel + '</div>' +
                                 '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-1 pt-1 border-top" style="font-size: 0.76rem;">' +
                                     '<span class="text-muted">Mã: <strong>' + escapeHtml(item.bookingCode) + '</strong></span>' +
-                                    '<strong style="color: var(--ute-forest);">Cọc: ' + formatMoneyVnd(item.lineDeposit) + '</strong>' +
+                                    '<strong style="color: var(--ute-forest);">Trả trước: ' + formatMoneyVnd(item.lineDeposit) + '</strong>' +
                                 '</div>' +
                             '</div>' +
                         '</div>' +
@@ -380,9 +383,15 @@
 
             function syncMinCheckOut() {
                 if (checkInInput.value) {
-                    const inDate = new Date(checkInInput.value);
-                    inDate.setDate(inDate.getDate() + 1);
-                    const nextDayIso = inDate.toISOString().split('T')[0];
+                    const parts = checkInInput.value.split('-');
+                    let nextDayIso = checkInInput.value;
+                    if (parts.length === 3) {
+                        const localNext = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]) + 1);
+                        const yyyy = localNext.getFullYear();
+                        const mm = String(localNext.getMonth() + 1).padStart(2, '0');
+                        const dd = String(localNext.getDate()).padStart(2, '0');
+                        nextDayIso = yyyy + '-' + mm + '-' + dd;
+                    }
                     checkOutInput.min = nextDayIso;
                     if (checkOutInput.value && checkOutInput.value <= checkInInput.value) {
                         checkOutInput.value = nextDayIso;
@@ -406,6 +415,9 @@
                 const minIn = checkInInput.getAttribute('min') || 'today';
                 flatpickr(checkInInput, {
                     dateFormat: 'Y-m-d',
+                    altInput: true,
+                    altFormat: 'd-m-Y',
+                    altInputClass: checkInInput.className || 'form-control',
                     minDate: minIn,
                     disableMobile: true,
                     onChange: function () {
@@ -415,6 +427,9 @@
                 });
                 flatpickr(checkOutInput, {
                     dateFormat: 'Y-m-d',
+                    altInput: true,
+                    altFormat: 'd-m-Y',
+                    altInputClass: checkOutInput.className || 'form-control',
                     minDate: checkOutInput.getAttribute('min') || 'today',
                     disableMobile: true,
                     onChange: function () {
