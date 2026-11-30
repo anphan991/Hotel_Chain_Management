@@ -40,6 +40,10 @@ public class Invoice implements Serializable {
     @Builder.Default
     private BigDecimal discountAmount = BigDecimal.ZERO;
 
+    @Column(name = "service_credit_applied", precision = 12, scale = 2)
+    @Builder.Default
+    private BigDecimal serviceCreditApplied = BigDecimal.ZERO;
+
     @Column(name = "deposit_deducted", precision = 12, scale = 2)
     @Builder.Default
     private BigDecimal depositDeducted = BigDecimal.ZERO;

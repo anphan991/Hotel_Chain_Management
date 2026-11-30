@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
 public class RoomSearchServiceImpl implements RoomSearchService {
 
     private static final Set<BookingStatus> ACTIVE_BOOKING_STATUSES =
-        EnumSet.of(BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN);
+        EnumSet.of(BookingStatus.PENDING, BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN);
 
     private static final BigDecimal DEPOSIT_RATE = new BigDecimal("0.30");
 

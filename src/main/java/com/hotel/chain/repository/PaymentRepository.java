@@ -10,5 +10,7 @@ import java.util.Optional;
 @Repository
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
     List<Payment> findByInvoiceIdOrderByPaymentTimeDesc(Long invoiceId);
+    Optional<Payment> findTopByInvoiceIdOrderByPaymentTimeDesc(Long invoiceId);
     Optional<Payment> findByTransactionCode(String transactionCode);
+    List<Payment> findByTransactionCodeOrderByIdAsc(String transactionCode);
 }

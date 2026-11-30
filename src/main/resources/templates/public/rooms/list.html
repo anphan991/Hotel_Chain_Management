@@ -3,50 +3,35 @@
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layout/main}">
 <head>
-    <title>Tra Cứu Phòng Trống - UTEHotel Collection</title>
+    <title>Tra cứu phòng trống - UTEHotel Collection</title>
 </head>
 <body>
-<div layout:fragment="content" x-data="{ showMemberRate: false }">
+<div layout:fragment="content">
 
     <!-- PAGE BANNER (PUB02 / UC05) -->
     <section class="page-banner-editorial text-white py-4">
         <div class="container py-2">
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-2 small">
-                    <li class="breadcrumb-item"><a th:href="@{/}" class="text-white-50 text-decoration-none">Trang Chủ</a></li>
+                    <li class="breadcrumb-item"><a th:href="@{/}" class="text-white-50 text-decoration-none">Trang chủ</a></li>
                     <li th:if="${selectedBranch != null}" class="breadcrumb-item">
                         <a th:href="@{/branches/{id}(id=${selectedBranch.id})}" class="text-white-50 text-decoration-none"
-                           th:text="${selectedBranch.branchName}">Chi Nhánh</a>
+                           th:text="${selectedBranch.branchName}">Chi nhánh</a>
                     </li>
-                    <li class="breadcrumb-item active text-white" aria-current="page">Tra Cứu Phòng Trống</li>
+                    <li class="breadcrumb-item active text-white" aria-current="page">Tra cứu phòng trống</li>
                 </ol>
             </nav>
             <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
                 <div>
                     <h2 class="font-serif fw-normal mb-1">
-                        <span th:if="${selectedBranch != null}" th:text="${'Phòng Trống Tại ' + selectedBranch.branchName}">Phòng Trống</span>
-                        <span th:if="${selectedBranch == null}">Tra Cứu Phòng Trống và Biểu Giá Toàn&nbsp;Chuỗi</span>
+                        <span th:if="${selectedBranch != null}" th:text="${'Phòng trống tại ' + selectedBranch.branchName}">Phòng trống</span>
+                        <span th:if="${selectedBranch == null}">Tra cứu phòng trống và biểu giá toàn&nbsp;chuỗi</span>
                     </h2>
                     <p class="text-white-50 small mb-0">
-                        Check-in: <strong class="text-white" th:text="${filter.checkIn}">2026-12-20</strong>
-                        - Check-out: <strong class="text-white" th:text="${filter.checkOut}">2026-12-22</strong>
-                        - <strong class="text-white" th:text="${filter.numGuests}">2</strong> Khách
+                        Check-in: <strong class="text-white" th:text="${filter.checkIn != null ? #temporals.format(filter.checkIn, 'dd-MM-yyyy') : ''}">20-12-2026</strong>
+                        - Check-out: <strong class="text-white" th:text="${filter.checkOut != null ? #temporals.format(filter.checkOut, 'dd-MM-yyyy') : ''}">22-12-2026</strong>
+                        - <strong class="text-white" th:text="${filter.numGuests}">2</strong> khách
                     </p>
-                </div>
-                <!-- Alpine.js Sleek Segmented Rate Pill -->
-                <div class="rate-segmented-pill rate-segmented-pill--dark">
-                    <button type="button"
-                            class="rate-segmented-btn"
-                            :class="{ 'is-active-bronze': !showMemberRate }"
-                            @click="showMemberRate = false">
-                        Giá Tiêu Chuẩn
-                    </button>
-                    <button type="button"
-                            class="rate-segmented-btn"
-                            :class="{ 'is-active': showMemberRate }"
-                            @click="showMemberRate = true">
-                        <i class="bi bi-stars me-1"></i>Member Rate -15%
-                    </button>
                 </div>
             </div>
         </div>
@@ -96,7 +81,7 @@
                             <div class="d-flex justify-content-between align-items-center mb-1">
                                 <label class="ute-kicker d-block mb-0" style="font-size: 0.65rem;">Check-out</label>
                                 <span class="badge rounded-0" data-nights-badge
-                                      style="background-color: var(--ute-forest); font-size: 0.62rem;">1 Đêm</span>
+                                      style="background-color: var(--ute-forest); font-size: 0.62rem;">1 đêm</span>
                             </div>
                             <input type="date" name="checkOut" class="form-control form-control-sm"
                                    th:min="${filter.checkIn}" th:value="${filter.checkOut}" required>
@@ -108,12 +93,12 @@
                                 <option th:each="g : ${#numbers.sequence(1, 6)}"
                                         th:value="${g}"
                                         th:selected="${filter.numGuests != null and filter.numGuests == g}"
-                                        th:text="${g + ' Khách'}">2 Khách</option>
+                                        th:text="${g + ' khách'}">2 khách</option>
                             </select>
                         </div>
                         <div class="col-lg-2 col-md-6">
                             <button type="submit" class="btn btn-ute-forest w-100 py-2" title="Tìm phòng trống">
-                                <i class="bi bi-search me-1"></i>Tìm Phòng
+                                <i class="bi bi-search me-1"></i>Tìm phòng
                             </button>
                         </div>
                     </div>
@@ -124,7 +109,7 @@
                     <div class="col-lg-3">
                         <div class="bg-white border p-4 sticky-booking-sidebar" style="border-color: var(--ute-border) !important;">
                             <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom" style="border-color: var(--ute-border) !important;">
-                                <div class="ute-kicker-sage mb-0">Bộ Lọc Tìm Kiếm</div>
+                                <div class="ute-kicker-sage mb-0">Bộ lọc tìm kiếm</div>
                                 <a th:href="@{/rooms}" class="small text-decoration-none text-muted">Đặt lại</a>
                             </div>
 
@@ -201,7 +186,7 @@
                             </div>
 
                             <button type="submit" class="btn btn-ute-primary w-100">
-                                Áp Dụng Bộ Lọc
+                                Áp dụng bộ lọc
                             </button>
                         </div>
                     </div>
@@ -213,16 +198,13 @@
                                 <span class="text-secondary small">
                                     Tìm thấy <strong class="text-dark" th:text="${roomPage.totalElements}">0</strong> hạng phòng còn trống
                                 </span>
-                                <span class="ute-member-badge" x-text="showMemberRate ? 'Đang hiển thị giá Member Rate' : 'Giá tiêu chuẩn'">
-                                    Giá tiêu chuẩn
-                                </span>
                             </div>
                             <div class="d-flex align-items-center gap-2">
                                 <label class="small text-muted text-nowrap mb-0" for="resultsSortBySelect">Sắp xếp:</label>
                                 <select name="sortBy" id="resultsSortBySelect" class="form-select form-select-sm" style="min-width: 175px;"
                                         onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">
-                                    <option value="price_asc" th:selected="${filter.sortBy == 'price_asc'}">Giá: Thấp đến Cao</option>
-                                    <option value="price_desc" th:selected="${filter.sortBy == 'price_desc'}">Giá: Cao đến Thấp</option>
+                                    <option value="price_asc" th:selected="${filter.sortBy == 'price_asc'}">Giá: Thấp đến cao</option>
+                                    <option value="price_desc" th:selected="${filter.sortBy == 'price_desc'}">Giá: Cao đến thấp</option>
                                     <option value="rating_desc" th:selected="${filter.sortBy == 'rating_desc'}">Đánh giá cao nhất</option>
                                     <option value="area_desc" th:selected="${filter.sortBy == 'area_desc'}">Diện tích lớn nhất</option>
                                     <option value="capacity_desc" th:selected="${filter.sortBy == 'capacity_desc'}">Sức chứa tối đa</option>
@@ -239,7 +221,7 @@
                                     Gợi ý: Bạn hãy thử chọn lại ngày Check-in hoặc Check-out khác, giảm tiêu chí lọc hoặc tìm kiếm trên toàn hệ thống.
                                 </p>
                                 <a th:href="@{/rooms}" class="btn btn-ute-primary btn-sm">
-                                    Xem Tất Cả Hạng Phòng
+                                    Xem tất cả hạng phòng
                                 </a>
                             </div>
                         </div>
@@ -316,8 +298,7 @@
                                                     Giá gốc: <span th:text="${#numbers.formatDecimal(room.basePrice, 0, 'COMMA', 0, 'POINT') + ' đ/đêm'}">1,200,000 đ/đêm</span>
                                                 </div>
 
-                                                <!-- Chế độ Giá Tiêu Chuẩn (Wrapper không dùng .d-flex để tránh ghi đè x-show) -->
-                                                <div x-show="!showMemberRate">
+                                                <div>
                                                     <div class="d-flex align-items-baseline gap-1">
                                                         <span class="fs-4 fw-bold text-dark"
                                                               th:text="${#numbers.formatDecimal(room.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">
@@ -332,33 +313,15 @@
                                                         (Đã gồm thuế phí)
                                                     </div>
                                                 </div>
-
-                                                <!-- Chế độ Giá Member Rate (-15%) -->
-                                                <div x-show="showMemberRate" x-cloak style="display: none;">
-                                                    <div class="d-flex align-items-baseline gap-1">
-                                                        <span class="fs-4 fw-bold" style="color: var(--ute-forest);"
-                                                              th:text="${#numbers.formatDecimal(room.memberPrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">
-                                                            1,020,000 đ
-                                                        </span>
-                                                        <span class="text-muted small">/ đêm</span>
-                                                        <span class="ute-member-badge ms-1">Member Rate -15%</span>
-                                                    </div>
-                                                    <div class="text-secondary small">
-                                                        Tổng <strong th:text="${room.totalNights}">1</strong> đêm:
-                                                        <strong style="color: var(--ute-forest);"
-                                                                th:text="${#numbers.formatDecimal(room.memberPrice * room.totalNights, 0, 'COMMA', 0, 'POINT') + ' đ'}">1,020,000 đ</strong>
-                                                        (Đã gồm thuế phí)
-                                                    </div>
-                                                </div>
                                             </div>
                                             <div class="d-flex gap-2">
                                                 <a th:href="@{/rooms/{id}(id=${room.id}, checkIn=${filter.checkIn}, checkOut=${filter.checkOut}, numGuests=${filter.numGuests})}"
                                                    class="btn btn-ute-outline btn-sm">
-                                                    Xem Chi Tiết
+                                                    Xem chi tiết
                                                 </a>
-                                                <a th:href="@{/rooms/{id}(id=${room.id}, checkIn=${filter.checkIn}, checkOut=${filter.checkOut}, numGuests=${filter.numGuests}, bookNow=true)}"
+                                                <a th:href="@{/booking/checkout(branchId=${room.branchId}, roomTypeId=${room.id}, checkIn=${filter.checkIn}, checkOut=${filter.checkOut}, quantity=1, numGuests=${filter.numGuests})}"
                                                    class="btn btn-ute-forest btn-sm">
-                                                    Đặt Phòng
+                                                    Đặt phòng
                                                 </a>
                                             </div>
                                         </div>

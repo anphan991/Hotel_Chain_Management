@@ -81,6 +81,14 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
         JOIN bd.room r
         WHERE (:branchId IS NULL OR r.branch.id = :branchId)
           AND b.status IN :activeStatuses
+          AND (
+              b.status <> com.hotel.chain.entity.enums.BookingStatus.PENDING
+              OR (
+                  b.paymentLocked = true
+                  AND b.holdExpiresAt IS NOT NULL
+                  AND b.holdExpiresAt > CURRENT_TIMESTAMP
+              )
+          )
           AND (bd.status IS NULL OR bd.status <> 'CANCELLED')
           AND NOT (b.checkOutDate <= :checkIn OR b.checkInDate >= :checkOut)
         """)
@@ -98,6 +106,14 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
         JOIN bd.room r
         WHERE r.roomType.id = :roomTypeId
           AND b.status IN :activeStatuses
+          AND (
+              b.status <> com.hotel.chain.entity.enums.BookingStatus.PENDING
+              OR (
+                  b.paymentLocked = true
+                  AND b.holdExpiresAt IS NOT NULL
+                  AND b.holdExpiresAt > CURRENT_TIMESTAMP
+              )
+          )
           AND (bd.status IS NULL OR bd.status <> 'CANCELLED')
           AND NOT (b.checkOutDate <= :checkIn OR b.checkInDate >= :checkOut)
         """)

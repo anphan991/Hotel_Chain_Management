@@ -28,7 +28,7 @@ public class GlobalExceptionHandler {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(ApiErrorResponse.of("RESOURCE_NOT_FOUND", ex.getMessage(), Collections.emptyList()));
         }
-        model.addAttribute("pageTitle", "404 Không Tìm Thấy");
+        model.addAttribute("pageTitle", "404 Không tìm thấy");
         model.addAttribute("message", ex.getMessage());
         return "error/404";
     }
@@ -50,6 +50,12 @@ public class GlobalExceptionHandler {
             .body(ApiErrorResponse.of("DUPLICATE_RESOURCE", ex.getMessage(), Collections.emptyList()));
     }
 
+    @ExceptionHandler(RoomUnavailableException.class)
+    public ResponseEntity<ApiErrorResponse> handleRoomUnavailable(RoomUnavailableException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+            .body(ApiErrorResponse.of("ROOM_UNAVAILABLE", ex.getMessage(), Collections.emptyList()));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiErrorResponse> handleValidationErrors(MethodArgumentNotValidException ex) {
         List<ApiErrorResponse.FieldErrorDetail> errors = ex.getBindingResult().getFieldErrors().stream()
@@ -61,6 +67,18 @@ public class GlobalExceptionHandler {
             .collect(Collectors.toList());
         return ResponseEntity.badRequest()
             .body(ApiErrorResponse.of("VALIDATION_FAILED", "Dữ liệu gửi lên không hợp lệ", errors));
+    }
+
+    @ExceptionHandler({IllegalStateException.class, IllegalArgumentException.class})
+    public Object handleIllegalStateOrArgument(
+        RuntimeException ex,
+        HttpServletRequest request
+    ) {
+        if (isApiRequest(request)) {
+            return ResponseEntity.badRequest()
+                .body(ApiErrorResponse.of("BAD_REQUEST", ex.getMessage(), Collections.emptyList()));
+        }
+        throw ex;
     }
 
     private boolean isApiRequest(HttpServletRequest request) {

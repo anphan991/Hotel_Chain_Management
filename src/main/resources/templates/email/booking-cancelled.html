@@ -65,13 +65,13 @@
                             <tr>
                                 <td style="padding:18px 20px;">
                                     <div th:if="${refundEligible}" style="font-size:15px; line-height:1.7; color:#5D5850;">
-                                        <div style="color:#24382C; font-weight:bold; margin-bottom:6px;">&#10003; Đủ điều kiện hoàn cọc</div>
-                                        Số tiền cọc <strong th:text="${refundAmount}">0 ₫</strong> sẽ được hoàn lại trong vòng
-                                        <strong>3 &ndash; 5 ngày làm việc</strong> tới tài khoản thanh toán của bạn.
+                                        <div style="color:#24382C; font-weight:bold; margin-bottom:6px;">&#10003; Đủ điều kiện hoàn khoản phí trả trước</div>
+                                        Khoản trả trước <strong th:text="${refundAmount}">0 ₫</strong> sẽ được hoàn lại trong vòng
+                                        <strong>3 &ndash; 5 ngày làm việc</strong> tới tài khoản của quý khách.
                                     </div>
                                     <div th:unless="${refundEligible}" style="font-size:15px; line-height:1.7; color:#5D5850;">
-                                        <div style="color:#9E5E44; font-weight:bold; margin-bottom:6px;">! Không đủ điều kiện hoàn cọc</div>
-                                        Theo chính sách, đơn hủy trong vòng 48 giờ trước giờ nhận phòng sẽ không được hoàn lại tiền cọc.
+                                        <div style="color:#9E5E44; font-weight:bold; margin-bottom:6px;">Thông tin chính sách hủy trong vòng 48 giờ</div>
+                                        Theo chính sách lưu trú, đơn hủy trong vòng 48 giờ trước giờ nhận phòng tiêu chuẩn (14:00) không áp dụng hoàn lại khoản phí đã xác nhận trước.
                                     </div>
                                 </td>
                             </tr>

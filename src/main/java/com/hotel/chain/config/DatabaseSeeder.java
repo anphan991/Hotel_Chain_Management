@@ -39,6 +39,8 @@ public class DatabaseSeeder implements CommandLineRunner {
     private final BookingRepository bookingRepository;
     private final BookingDetailRepository bookingDetailRepository;
     private final ReviewRepository reviewRepository;
+    private final MembershipTierPolicyRepository membershipTierPolicyRepository;
+    private final LoyaltyTransactionRepository loyaltyTransactionRepository;
     private final PasswordEncoder passwordEncoder;
 
     public DatabaseSeeder(
@@ -53,6 +55,8 @@ public class DatabaseSeeder implements CommandLineRunner {
         BookingRepository bookingRepository,
         BookingDetailRepository bookingDetailRepository,
         ReviewRepository reviewRepository,
+        MembershipTierPolicyRepository membershipTierPolicyRepository,
+        LoyaltyTransactionRepository loyaltyTransactionRepository,
         PasswordEncoder passwordEncoder
     ) {
         this.branchRepository = branchRepository;
@@ -66,6 +70,8 @@ public class DatabaseSeeder implements CommandLineRunner {
         this.bookingRepository = bookingRepository;
         this.bookingDetailRepository = bookingDetailRepository;
         this.reviewRepository = reviewRepository;
+        this.membershipTierPolicyRepository = membershipTierPolicyRepository;
+        this.loyaltyTransactionRepository = loyaltyTransactionRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -205,6 +211,8 @@ public class DatabaseSeeder implements CommandLineRunner {
             .email("khach1@gmail.com")
             .address("Ba Đình, Hà Nội")
             .vipRank(VipRank.GOLD)
+            .totalSpent(new BigDecimal("18500000.00"))
+            .loyaltyPoints(650)
             .build());
 
         Customer cust2 = customerRepository.save(Customer.builder()
@@ -214,6 +222,8 @@ public class DatabaseSeeder implements CommandLineRunner {
             .email("minhngoc@gmail.com")
             .address("Quận 7, TP.HCM")
             .vipRank(VipRank.PLATINUM)
+            .totalSpent(new BigDecimal("36000000.00"))
+            .loyaltyPoints(1200)
             .build());
 
         // 4. Amenities (natural hospitality terminology)
@@ -475,6 +485,8 @@ public class DatabaseSeeder implements CommandLineRunner {
             .status("APPROVED")
             .build());
 
+        seedMembershipPoliciesAndSamplePoints(danang, saigon, cust1);
+
         log.info("Sample data initialization completed successfully.");
     }
 
@@ -549,6 +561,123 @@ public class DatabaseSeeder implements CommandLineRunner {
                 }
             }
         }
+
+        HotelBranch danang = branchRepository.findByBranchCode("CN-DANANG").orElse(null);
+        HotelBranch saigon = branchRepository.findByBranchCode("CN-SAIGON").orElse(null);
+        Customer cust1 = accountRepository.findByUsername("customer1")
+            .flatMap(acc -> customerRepository.findByAccountId(acc.getId()))
+            .orElse(null);
+        seedMembershipPoliciesAndSamplePoints(danang, saigon, cust1);
+    }
+
+    private void seedMembershipPoliciesAndSamplePoints(HotelBranch danang, HotelBranch saigon, Customer cust1) {
+        if (membershipTierPolicyRepository.findByBranchIsNullOrderByMinTotalSpentAsc().isEmpty()) {
+            savePolicyIfMissing(null, VipRank.STANDARD, "Standard Member",
+                "0", "0.00", "1.00", 1000, 0,
+                "0", 0, false, true, 50, "0",
+                "Tích điểm cơ bản x1.0 và tặng +50 điểm thưởng khi đặt giai đoạn mùa cao điểm.");
+
+            savePolicyIfMissing(null, VipRank.SILVER, "Silver Member",
+                "5000000", "5.00", "1.20", 1000, 20,
+                "0", 1, false, true, 150, "100000",
+                "Giảm 5% giá phòng thường, tích điểm x1.2, đổi điểm tối đa 20%, nhận/trả phòng linh hoạt +1 giờ; mùa cao điểm tặng +150 điểm và 100.000 đ credit dịch vụ.");
+
+            savePolicyIfMissing(null, VipRank.GOLD, "Gold Member",
+                "15000000", "10.00", "1.50", 1000, 25,
+                "200000", 2, true, true, 300, "150000",
+                "Giảm 10% giá phòng thường, tích điểm x1.5, đổi điểm tối đa 25%, ưu tiên nâng hạng phòng miễn phí, linh hoạt +2 giờ, tặng 200.000 đ credit dịch vụ; mùa cao điểm tặng thêm +300 điểm và 150.000 đ credit.");
+
+            savePolicyIfMissing(null, VipRank.PLATINUM, "Platinum Member",
+                "30000000", "15.00", "2.00", 1000, 30,
+                "500000", 4, true, true, 600, "300000",
+                "Giảm 15% giá phòng thường, tích điểm x2.0, đổi điểm tối đa 30%, nâng hạng phòng miễn phí khi còn trống, linh hoạt +4 giờ, tặng 500.000 đ credit dịch vụ; mùa cao điểm tặng thêm +600 điểm và 300.000 đ credit.");
+        }
+
+        if (danang != null) {
+            savePolicyIfMissing(danang, VipRank.GOLD, "Gold Member",
+                "15000000", "10.00", "1.50", 1000, 25,
+                "300000", 2, true, true, 350, "200000",
+                "Đặc quyền Sanctuary Đà Nẵng: Tặng 300.000 đ Spa và Ẩm thực Credit, nâng hạng phòng hướng biển (nếu còn trống), linh hoạt +2 giờ.");
+
+            savePolicyIfMissing(danang, VipRank.PLATINUM, "Platinum Member",
+                "30000000", "15.00", "2.00", 1000, 30,
+                "700000", 4, true, true, 700, "400000",
+                "Đặc quyền Sanctuary Đà Nẵng: Tặng 700.000 đ Spa và Villa Credit, nâng hạng phòng miễn phí, linh hoạt +4 giờ.");
+        }
+
+        if (saigon != null) {
+            savePolicyIfMissing(saigon, VipRank.GOLD, "Gold Member",
+                "15000000", "10.00", "1.50", 1000, 25,
+                "250000", 3, true, true, 300, "150000",
+                "Đặc quyền Riverside Sài Gòn: Tặng 250.000 đ Lounge Credit và trả phòng muộn linh hoạt +3 giờ cho lịch công tác.");
+        }
+
+        if (cust1 != null) {
+            boolean updated = false;
+            if (cust1.getTotalSpent() == null || cust1.getTotalSpent().compareTo(BigDecimal.ZERO) == 0) {
+                cust1.setTotalSpent(new BigDecimal("18500000.00"));
+                updated = true;
+            }
+            if (cust1.getLoyaltyPoints() == null || cust1.getLoyaltyPoints() == 0) {
+                cust1.setLoyaltyPoints(650);
+                updated = true;
+            }
+            if (updated) {
+                cust1 = customerRepository.save(cust1);
+                if (loyaltyTransactionRepository.findTop30ByCustomerIdOrderByCreatedAtDescIdDesc(cust1.getId()).isEmpty()) {
+                    loyaltyTransactionRepository.save(LoyaltyTransaction.builder()
+                        .customer(cust1)
+                        .transactionType(LoyaltyTransactionType.EARN)
+                        .pointsDelta(650)
+                        .balanceAfter(cust1.getSafeLoyaltyPoints())
+                        .amountReferenceVnd(cust1.getSafeTotalSpent())
+                        .description("Điểm tích lũy hội viên Gold Member từ các kỳ lưu trú trước")
+                        .build());
+                }
+            }
+        }
+    }
+
+    private void savePolicyIfMissing(
+        HotelBranch branch,
+        VipRank rank,
+        String tierName,
+        String minSpent,
+        String discountPercent,
+        String multiplier,
+        int redeemValueVnd,
+        int redeemMaxPercent,
+        String serviceCredit,
+        int flexibleHours,
+        boolean allowUpgrade,
+        boolean blockSeasonal,
+        int seasonalBonusPoints,
+        String seasonalBonusCredit,
+        String perkSummary
+    ) {
+        String key = MembershipTierPolicy.buildScopeKey(branch != null ? branch.getId() : null, rank);
+        if (membershipTierPolicyRepository.findByPolicyScopeKey(key).isPresent()) {
+            return;
+        }
+        membershipTierPolicyRepository.save(MembershipTierPolicy.builder()
+            .policyScopeKey(key)
+            .branch(branch)
+            .vipRank(rank)
+            .tierName(tierName)
+            .minTotalSpent(new BigDecimal(minSpent))
+            .discountPercent(new BigDecimal(discountPercent))
+            .pointsMultiplier(new BigDecimal(multiplier))
+            .pointRedeemValueVnd(redeemValueVnd)
+            .redeemMaxPercent(redeemMaxPercent)
+            .serviceCreditAmount(new BigDecimal(serviceCredit))
+            .flexibleHours(flexibleHours)
+            .allowFreeUpgrade(allowUpgrade)
+            .blockDiscountOnSeasonal(blockSeasonal)
+            .seasonalBonusPoints(seasonalBonusPoints)
+            .seasonalBonusCredit(new BigDecimal(seasonalBonusCredit))
+            .perkSummary(perkSummary)
+            .isActive(true)
+            .build());
     }
 
     private void seedImagesForRoomType(RoomType rt, String primaryUrl, String secondaryUrl) {

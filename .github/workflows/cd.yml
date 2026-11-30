@@ -1,0 +1,244 @@
+name: CD - Build, Publish and Deploy
+
+on:
+  push:
+    branches:
+      - main
+      - developing
+  workflow_dispatch:
+    inputs:
+      deploy_target:
+        description: 'Moi truong trien khai'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: cd-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-before-release:
+    name: Verify Suite Before Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Run clean Maven verify suite
+        run: |
+          chmod +x mvnw
+          ./mvnw -B clean verify
+
+      - name: Upload release JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-jar
+          path: |
+            target/hotel-chain-*.jar
+            !target/*.jar.original
+          retention-days: 30
+
+  publish-container-image:
+    name: Build and Push GHCR Image
+    needs: verify-before-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      image_name: ${{ steps.repo.outputs.image_name }}
+      image_ref: ${{ steps.repo.outputs.image_name }}:sha-${{ steps.repo.outputs.short_sha }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compute lowercase GHCR image name
+        id: repo
+        run: |
+          IMAGE_NAME=$(echo "ghcr.io/${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          SHORT_SHA=$(git rev-parse --short=7 HEAD)
+          echo "image_name=$IMAGE_NAME" >> "$GITHUB_OUTPUT"
+          echo "short_sha=$SHORT_SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.repo.outputs.image_name }}
+          tags: |
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+            type=raw,value=main,enable=${{ github.ref == 'refs/heads/main' }}
+            type=raw,value=developing,enable=${{ github.ref == 'refs/heads/developing' }}
+            type=sha,prefix=sha-,format=short
+
+      - name: Build and push Docker image to GHCR
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  smoke-test-container:
+    name: Container PostgreSQL Smoke Test
+    needs: publish-container-image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Start PostgreSQL and verify application container boots cleanly
+        run: |
+          NETWORK_NAME="utehotel-smoke-net"
+          PG_NAME="utehotel-smoke-pg"
+          APP_NAME="utehotel-smoke-app"
+          IMAGE_REF="${{ needs.publish-container-image.outputs.image_ref }}"
+
+          cleanup() {
+            docker rm -f "$APP_NAME" "$PG_NAME" >/dev/null 2>&1 || true
+            docker network rm "$NETWORK_NAME" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          docker network create "$NETWORK_NAME"
+          docker run -d --name "$PG_NAME" --network "$NETWORK_NAME" \
+            -e POSTGRES_USER=postgres \
+            -e POSTGRES_PASSWORD=postgres \
+            -e POSTGRES_DB=hotel_chain_db \
+            postgres:16-alpine
+
+          for i in $(seq 1 30); do
+            if docker exec "$PG_NAME" pg_isready -U postgres -d hotel_chain_db >/dev/null 2>&1; then
+              echo "PostgreSQL is ready."
+              break
+            fi
+            sleep 2
+          done
+
+          docker run -d --name "$APP_NAME" --network "$NETWORK_NAME" -p 18080:8080 \
+            -e SPRING_PROFILES_ACTIVE=postgres \
+            -e DB_URL="jdbc:postgresql://${PG_NAME}:5432/hotel_chain_db" \
+            -e DB_USERNAME=postgres \
+            -e DB_PASSWORD=postgres \
+            -e JWT_SECRET="ci-smoke-test-secret-key-with-more-than-256-bits-2026" \
+            "$IMAGE_REF"
+
+          for i in $(seq 1 45); do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:18080/login || true)
+            if [ "$STATUS" = "200" ]; then
+              echo "Container smoke test passed: GET /login returned HTTP 200."
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "::error::Container failed to respond with HTTP 200 on /login within timeout."
+          docker logs "$APP_NAME" || true
+          exit 1
+
+  release-on-main:
+    name: Create GitHub Release on Main
+    needs:
+      - verify-before-release
+      - publish-container-image
+      - smoke-test-container
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download verified JAR
+        uses: actions/download-artifact@v4
+        with:
+          name: release-jar
+          path: dist
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG_NAME="v1.0.${{ github.run_number }}"
+          IMAGE_REF="${{ needs.publish-container-image.outputs.image_ref }}"
+          JAR_FILE=$(ls dist/hotel-chain-*.jar | head -n 1)
+          gh release create "$TAG_NAME" "$JAR_FILE" \
+            --title "UTEHotel Collection $TAG_NAME" \
+            --notes "Verified release from main branch. Docker image: $IMAGE_REF" \
+            --target "${{ github.sha }}"
+
+  deploy-remote:
+    name: Deploy via SSH (Optional Server)
+    needs:
+      - publish-container-image
+      - smoke-test-container
+    if: vars.DEPLOY_ENABLED == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/developing' || github.event_name == 'workflow_dispatch')
+    environment: ${{ (github.ref == 'refs/heads/main' || github.event.inputs.deploy_target == 'production') && 'production' || 'staging' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy new container over SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          IMAGE_REF: ${{ needs.publish-container-image.outputs.image_ref }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: |
+          if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_USER" ] || [ -z "$DEPLOY_SSH_KEY" ] || [ -z "$DEPLOY_PATH" ]; then
+            echo "::error::Missing required DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY or DEPLOY_PATH secrets."
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          PORT="${DEPLOY_PORT:-22}"
+          ssh-keyscan -p "$PORT" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -p "$PORT" "$DEPLOY_USER@$DEPLOY_HOST" bash -s <<EOF
+          set -euo pipefail
+          cd "$DEPLOY_PATH"
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+          export APP_IMAGE="$IMAGE_REF"
+          docker compose -f docker/docker-compose.yml --profile full pull app
+          docker compose -f docker/docker-compose.yml --profile full up -d
+          EOF
+          rm -f ~/.ssh/deploy_key

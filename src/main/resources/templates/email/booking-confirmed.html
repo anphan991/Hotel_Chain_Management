@@ -12,83 +12,149 @@
             <table role="presentation" width="600" cellpadding="0" cellspacing="0"
                    style="width:600px; max-width:600px; background-color:#FFFFFF; border:1px solid #E5DDD0;">
                 <tr>
-                    <td style="background-color:#24382C; padding:28px 32px;">
-                        <div style="font-family:Georgia,'Times New Roman',serif; font-size:22px; letter-spacing:5px; color:#FAF8F4;">UTEHOTEL</div>
-                        <div style="font-size:11px; letter-spacing:3px; color:#9C7E54; margin-top:6px;">RESORTS &middot; HERITAGE</div>
+                    <td style="background-color:#24382C; padding:24px 32px;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                            <tr>
+                                <td style="vertical-align:middle;">
+                                    <table role="presentation" cellpadding="0" cellspacing="0">
+                                        <tr>
+                                            <td style="width:38px; height:38px; border:1px solid #9C7E54; text-align:center; vertical-align:middle; font-family:Georgia,'Times New Roman',serif; font-size:15px; letter-spacing:1px; color:#FAF8F4; font-weight:bold;">
+                                                UH
+                                            </td>
+                                            <td style="padding-left:12px; vertical-align:middle;">
+                                                <div style="font-family:Georgia,'Times New Roman',serif; font-size:21px; letter-spacing:4px; color:#FAF8F4; line-height:1.1;">UTEHOTEL</div>
+                                                <div style="font-size:10px; letter-spacing:3px; color:#9C7E54; margin-top:4px; text-transform:uppercase;">Resorts - Heritage</div>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                                <td style="text-align:right; vertical-align:middle;">
+                                    <div style="font-size:10px; letter-spacing:2px; text-transform:uppercase; color:#B9B3AA;">Mã đặt phòng</div>
+                                    <div style="font-family:'Courier New',monospace; font-size:15px; font-weight:bold; color:#FAF8F4; margin-top:3px;" th:text="${bookingCode}">BK-000000</div>
+                                </td>
+                            </tr>
+                        </table>
                     </td>
                 </tr>
+
                 <tr>
-                    <td style="padding:36px 32px 8px 32px;">
-                        <div style="font-size:11px; letter-spacing:2px; text-transform:uppercase; color:#9C7E54; font-weight:bold;">Đặt phòng thành công</div>
-                        <h1 style="font-family:Georgia,'Times New Roman',serif; font-weight:normal; font-size:26px; color:#191816; margin:12px 0 0 0;">
-                            Đơn đặt phòng đã được xác nhận
+                    <td style="padding:32px 32px 8px 32px;">
+                        <div style="font-size:11px; letter-spacing:2px; text-transform:uppercase; color:#9C7E54; font-weight:bold;">Xác nhận lưu trú</div>
+                        <h1 style="font-family:Georgia,'Times New Roman',serif; font-weight:normal; font-size:25px; color:#191816; margin:10px 0 0 0;">
+                            Đơn đặt phòng của quý khách đã được xác nhận
                         </h1>
                     </td>
                 </tr>
+
                 <tr>
-                    <td style="padding:16px 32px 8px 32px; font-size:15px; line-height:1.7; color:#5D5850;">
-                        <p style="margin:0 0 14px 0;">Kính gửi <strong style="color:#24382C;" th:text="${customerName}">Quý khách</strong>,</p>
+                    <td style="padding:14px 32px 8px 32px; font-size:14px; line-height:1.7; color:#5D5850;">
+                        <p style="margin:0 0 12px 0;">Kính gửi <strong style="color:#24382C;" th:text="${customerName}">Quý khách</strong>,</p>
                         <p style="margin:0;">
-                            Cảm ơn bạn đã tin chọn UTEHotel. Chúng tôi xác nhận đơn đặt phòng với mã
-                            <strong style="color:#24382C;" th:text="${bookingCode}">BK-000000</strong>.
+                            Cảm ơn quý khách đã tin chọn UTEHotel Collection. Phòng và lịch trình lưu trú theo mã đơn
+                            <strong style="color:#24382C;" th:text="${bookingCode}">BK-000000</strong> đã sẵn sàng đón tiếp quý khách.
                         </p>
                     </td>
                 </tr>
+
                 <tr>
-                    <td style="padding:12px 32px;">
+                    <td style="padding:14px 32px;">
                         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E5DDD0;">
                             <tr>
-                                <td colspan="2" style="background-color:#24382C; color:#FAF8F4; font-size:13px; letter-spacing:1px; padding:12px 18px;">
-                                    THÔNG TIN LƯU TRÚ
+                                <td colspan="2" style="background-color:#24382C; color:#FAF8F4; font-size:12px; letter-spacing:1.5px; padding:11px 18px; text-transform:uppercase;">
+                                    Thông tin chi tiết lưu trú
                                 </td>
                             </tr>
                             <tr>
                                 <td style="width:38%; padding:11px 18px; font-size:14px; color:#5D5850; background-color:#FAF8F4; border-top:1px solid #E5DDD0;">Chi nhánh</td>
                                 <td style="padding:11px 18px; font-size:14px; color:#191816; border-top:1px solid #E5DDD0;">
-                                    <span th:text="${branchName}">UTEHotel</span>
-                                    <div style="font-size:12px; color:#5D5850;" th:text="${branchAddress}">Địa chỉ</div>
+                                    <strong th:text="${branchName}">UTEHotel</strong>
+                                    <div style="font-size:12px; color:#5D5850; margin-top:2px;" th:text="${branchAddress}">Địa chỉ</div>
+                                    <div style="font-size:12px; color:#5D5850; margin-top:2px;" th:if="${branchPhone != null}">
+                                        Hotline chi nhánh: <strong th:text="${branchPhone}">1900 6868</strong>
+                                    </div>
                                 </td>
                             </tr>
                             <tr>
                                 <td style="padding:11px 18px; font-size:14px; color:#5D5850; background-color:#FAF8F4; border-top:1px solid #E5DDD0;">Nhận phòng</td>
-                                <td style="padding:11px 18px; font-size:14px; color:#191816; border-top:1px solid #E5DDD0;" th:text="${checkIn}">01/01/2026</td>
+                                <td style="padding:11px 18px; font-size:14px; color:#191816; border-top:1px solid #E5DDD0;">
+                                    <strong th:text="${checkIn}">01-12-2026</strong>
+                                    <span style="color:#5D5850;"> (từ 14:00)</span>
+                                </td>
                             </tr>
                             <tr>
                                 <td style="padding:11px 18px; font-size:14px; color:#5D5850; background-color:#FAF8F4; border-top:1px solid #E5DDD0;">Trả phòng</td>
                                 <td style="padding:11px 18px; font-size:14px; color:#191816; border-top:1px solid #E5DDD0;">
-                                    <span th:text="${checkOut}">02/01/2026</span>
-                                    <span style="color:#5D5850;">&nbsp;(<span th:text="${nights}">1</span> đêm)</span>
+                                    <strong th:text="${checkOut}">02-12-2026</strong>
+                                    <span style="color:#5D5850;"> (trước 12:00, <span th:text="${nights}">1</span> đêm)</span>
                                 </td>
                             </tr>
                             <tr>
                                 <td style="padding:11px 18px; font-size:14px; color:#5D5850; background-color:#FAF8F4; border-top:1px solid #E5DDD0; vertical-align:top;">Hạng phòng</td>
                                 <td style="padding:11px 18px; font-size:14px; color:#191816; border-top:1px solid #E5DDD0;">
                                     <div th:each="roomType : ${roomTypes}" th:text="${roomType}">Deluxe</div>
+                                    <div th:if="${roomNumbers != null and !#lists.isEmpty(roomNumbers)}" style="font-size:12px; color:#5D5850; margin-top:4px;">
+                                        Số phòng: <strong style="color:#24382C;" th:text="${#strings.listJoin(roomNumbers, ', ')}">101</strong>
+                                    </div>
                                 </td>
                             </tr>
                             <tr>
-                                <td style="padding:11px 18px; font-size:14px; color:#5D5850; background-color:#FAF8F4; border-top:1px solid #E5DDD0;">Tổng tiền</td>
-                                <td style="padding:11px 18px; font-size:16px; color:#24382C; font-weight:bold; border-top:1px solid #E5DDD0;" th:text="${totalAmount}">0 ₫</td>
+                                <td style="padding:11px 18px; font-size:14px; color:#5D5850; background-color:#FAF8F4; border-top:1px solid #E5DDD0;">Tổng giá trị đơn</td>
+                                <td style="padding:11px 18px; font-size:15px; color:#191816; font-weight:bold; border-top:1px solid #E5DDD0;" th:text="${totalAmount}">0 ₫</td>
                             </tr>
                             <tr>
-                                <td style="padding:11px 18px; font-size:14px; color:#5D5850; background-color:#FAF8F4; border-top:1px solid #E5DDD0;">Đã đặt cọc</td>
-                                <td style="padding:11px 18px; font-size:14px; color:#191816; border-top:1px solid #E5DDD0;" th:text="${depositAmount}">0 ₫</td>
+                                <td style="padding:11px 18px; font-size:14px; color:#5D5850; background-color:#FAF8F4; border-top:1px solid #E5DDD0;">Đã thanh toán trước</td>
+                                <td style="padding:11px 18px; font-size:14px; color:#24382C; font-weight:bold; border-top:1px solid #E5DDD0;" th:text="${depositAmount}">0 ₫</td>
+                            </tr>
+                            <tr th:if="${remainingAmount != null}">
+                                <td style="padding:11px 18px; font-size:14px; color:#5D5850; background-color:#FAF8F4; border-top:1px solid #E5DDD0;">Còn lại khi trả phòng</td>
+                                <td style="padding:11px 18px; font-size:14px; color:#191816; border-top:1px solid #E5DDD0;" th:text="${remainingAmount}">0 ₫</td>
                             </tr>
                         </table>
                     </td>
                 </tr>
+
                 <tr>
-                    <td style="padding:12px 32px 36px 32px; font-size:13px; line-height:1.7; color:#5D5850;">
+                    <td style="padding:8px 32px 16px 32px;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                               style="background-color:#FAF8F4; border:1px solid #E5DDD0;">
+                            <tr>
+                                <td style="padding:18px; vertical-align:middle;">
+                                    <div style="font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:#9C7E54; font-weight:bold;">
+                                        Tra cứu hóa đơn trực tuyến
+                                    </div>
+                                    <div style="font-size:13px; line-height:1.6; color:#5D5850; margin-top:6px;">
+                                        Quét mã QR bên cạnh hoặc nhấn nút dưới đây để tra cứu hóa đơn, kiểm tra chi tiết phòng và tải bản PDF bất cứ lúc nào.
+                                    </div>
+                                    <div style="margin-top:14px;">
+                                        <a th:href="${lookupUrl}"
+                                           style="display:inline-block; background-color:#24382C; color:#FAF8F4; text-decoration:none; padding:10px 18px; font-size:12px; letter-spacing:1px; text-transform:uppercase;">
+                                            Tra cứu hóa đơn
+                                        </a>
+                                    </div>
+                                </td>
+                                <td th:if="${hasLookupQr}" style="width:166px; padding:14px 18px 14px 8px; text-align:center; vertical-align:middle;">
+                                    <img src="cid:lookupQr" width="136" height="136" alt="QR Tra cứu hóa đơn UTEHotel"
+                                         style="display:block; margin:0 auto; border:1px solid #E5DDD0; padding:6px; background-color:#FFFFFF;">
+                                    <div style="font-size:11px; color:#5D5850; margin-top:6px;">Quét QR để tra cứu hóa đơn</div>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td style="padding:6px 32px 32px 32px; font-size:13px; line-height:1.7; color:#5D5850;">
                         <p style="margin:0;">
-                            Giờ nhận phòng từ <strong>14:00</strong>, trả phòng trước <strong>12:00</strong>.
-                            Miễn phí hủy và hoàn cọc trước 48 giờ. Vui lòng xuất trình giấy tờ tùy thân khi nhận phòng.
+                            Hỗ trợ hủy miễn phí và hoàn khoản trả trước 48 giờ trước thời gian nhận phòng (14:00).
+                            Quý khách vui lòng mang theo giấy tờ tùy thân hợp lệ khi làm thủ tục nhận phòng.
                         </p>
                     </td>
                 </tr>
+
                 <tr>
                     <td style="background-color:#191816; padding:20px 32px; color:#B9B3AA; font-size:12px; line-height:1.7;">
-                        <div>UTEHotel Collection &middot; Hotline <strong style="color:#FAF8F4;">1900 6868</strong> &middot; concierge@utehotel.vn</div>
-                        <div style="margin-top:6px;">&copy; 2026 UTEHotel Collection. Email tự động, vui lòng không trả lời.</div>
+                        <div>UTEHotel Collection - Hotline <strong style="color:#FAF8F4;">1900 6868</strong> - concierge@utehotel.vn</div>
+                        <div style="margin-top:6px;">© 2026 UTEHotel Collection. Email tự động, vui lòng không trả lời.</div>
                     </td>
                 </tr>
             </table>

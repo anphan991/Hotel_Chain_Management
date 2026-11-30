@@ -17,6 +17,43 @@ public record ReceptionBookingDTO(
     BigDecimal depositAmount,
     BookingStatus status,
     String statusLabel,
-    String statusClass
+    String statusClass,
+    String vipRankLabel,
+    BigDecimal serviceCreditGranted,
+    Integer flexibleHoursGranted,
+    String requestedPerks
 ) {
+    public ReceptionBookingDTO(
+        Long id,
+        String bookingCode,
+        String customerName,
+        String customerPhone,
+        String roomNumber,
+        String roomTypeName,
+        LocalDate checkInDate,
+        LocalDate checkOutDate,
+        BigDecimal depositAmount,
+        BookingStatus status,
+        String statusLabel,
+        String statusClass
+    ) {
+        this(
+            id,
+            bookingCode,
+            customerName,
+            customerPhone,
+            roomNumber,
+            roomTypeName,
+            checkInDate,
+            checkOutDate,
+            depositAmount,
+            status,
+            statusLabel,
+            statusClass,
+            "STANDARD",
+            BigDecimal.ZERO,
+            0,
+            "Tiêu chuẩn"
+        );
+    }
 }

@@ -2,6 +2,7 @@ package com.hotel.chain.service.impl;
 
 import com.hotel.chain.entity.Booking;
 import com.hotel.chain.service.EmailService;
+import com.hotel.chain.service.QrInvoiceService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -11,6 +12,7 @@ import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -26,16 +28,19 @@ import java.util.Map;
 @Service
 public class EmailServiceImpl implements EmailService {
 
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd-MM-yyyy");
 
     private final AsyncEmailSender asyncEmailSender;
+    private final QrInvoiceService qrInvoiceService;
     private final String baseUrl;
 
     public EmailServiceImpl(
         AsyncEmailSender asyncEmailSender,
-        @Value("${app.base-url:http://localhost:8080}") String baseUrl
+        QrInvoiceService qrInvoiceService,
+        @Value("${app.base-url:http://localhost:8889}") String baseUrl
     ) {
         this.asyncEmailSender = asyncEmailSender;
+        this.qrInvoiceService = qrInvoiceService;
         this.baseUrl = baseUrl;
     }
 
@@ -63,9 +68,29 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public void sendBookingConfirmationEmail(Booking booking) {
-        asyncEmailSender.send(emailOf(booking),
+        Map<String, Object> context = bookingContext(booking);
+        String lookupUrl = (String) context.get("lookupUrl");
+        Map<String, byte[]> inlineImages = Collections.emptyMap();
+        try {
+            byte[] qrBytes = qrInvoiceService.generateQrPng(lookupUrl, 180);
+            if (qrBytes != null && qrBytes.length > 0) {
+                context.put("hasLookupQr", true);
+                inlineImages = Map.of("lookupQr", qrBytes);
+            } else {
+                context.put("hasLookupQr", false);
+            }
+        } catch (Exception ex) {
+            log.warn("Không thể tạo mã QR đính kèm email cho đơn {}: {}", booking.getBookingCode(), ex.getMessage());
+            context.put("hasLookupQr", false);
+        }
+
+        asyncEmailSender.send(
+            emailOf(booking),
             "Xác nhận đặt phòng " + booking.getBookingCode() + " - UTEHotel",
-            "email/booking-confirmed", bookingContext(booking));
+            "email/booking-confirmed",
+            context,
+            inlineImages
+        );
     }
 
     @Override
@@ -80,24 +105,51 @@ public class EmailServiceImpl implements EmailService {
 
     private Map<String, Object> bookingContext(Booking booking) {
         Map<String, Object> context = new HashMap<>();
+        String customerPhone = booking.getCustomer() != null ? booking.getCustomer().getPhone() : null;
+        String lookupUrl = qrInvoiceService.buildDefaultLookupUrl(booking.getBookingCode(), customerPhone);
+
         context.put("bookingCode", booking.getBookingCode());
         context.put("customerName",
             booking.getCustomer() != null ? booking.getCustomer().getFullName() : "Quý khách");
+        context.put("customerPhone", customerPhone != null ? customerPhone : "");
 
         if (booking.getBranch() != null) {
             context.put("branchName", booking.getBranch().getBranchName());
             context.put("branchAddress",
                 booking.getBranch().getAddress() + ", " + booking.getBranch().getCity());
+            context.put("branchPhone",
+                booking.getBranch().getPhone() != null ? booking.getBranch().getPhone() : "1900 6868");
+        } else {
+            context.put("branchPhone", "1900 6868");
         }
+
+        BigDecimal total = booking.getTotalAmount() != null ? booking.getTotalAmount() : BigDecimal.ZERO;
+        BigDecimal deposit = booking.getDepositAmount() != null ? booking.getDepositAmount() : BigDecimal.ZERO;
+        BigDecimal remaining = total.subtract(deposit).max(BigDecimal.ZERO);
 
         context.put("checkIn", formatDate(booking.getCheckInDate()));
         context.put("checkOut", formatDate(booking.getCheckOutDate()));
         context.put("nights", nightsBetween(booking.getCheckInDate(), booking.getCheckOutDate()));
         context.put("roomTypes", roomTypeNames(booking));
-        context.put("totalAmount", formatMoney(booking.getTotalAmount()));
-        context.put("depositAmount", formatMoney(booking.getDepositAmount()));
+        context.put("roomNumbers", roomNumbers(booking));
+        context.put("totalAmount", formatMoney(total));
+        context.put("depositAmount", formatMoney(deposit));
+        context.put("remainingAmount", formatMoney(remaining));
+        context.put("lookupUrl", lookupUrl);
         context.put("homeUrl", baseUrl + "/rooms");
         return context;
+    }
+
+    private List<String> roomNumbers(Booking booking) {
+        if (booking.getBookingDetails() == null) {
+            return List.of();
+        }
+        return booking.getBookingDetails().stream()
+            .filter(detail -> !"CANCELLED".equalsIgnoreCase(detail.getStatus()))
+            .map(detail -> detail.getRoom() != null ? detail.getRoom().getRoomNumber() : null)
+            .filter(num -> num != null && !num.isBlank())
+            .distinct()
+            .toList();
     }
 
     private List<String> roomTypeNames(Booking booking) {
@@ -105,6 +157,7 @@ public class EmailServiceImpl implements EmailService {
             return List.of();
         }
         return booking.getBookingDetails().stream()
+            .filter(detail -> !"CANCELLED".equalsIgnoreCase(detail.getStatus()))
             .map(detail -> detail.getRoom() != null && detail.getRoom().getRoomType() != null
                 ? detail.getRoom().getRoomType().getTypeName()
                 : "Phòng")

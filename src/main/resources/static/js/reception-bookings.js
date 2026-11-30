@@ -27,12 +27,19 @@ document.addEventListener("DOMContentLoaded", () => {
         setText("[data-detail-booking-code]", data.bookingCode);
         setText("[data-detail-customer]", data.customerName);
         setText("[data-detail-phone]", data.customerPhone);
-        setText("[data-detail-room]", `Phòng ${data.roomNumber} · ${data.roomType}`);
+        setText("[data-detail-room]", `Phòng ${data.roomNumber} (${data.roomType})`);
         setText("[data-detail-check-in]", formatDate(data.checkIn));
         setText("[data-detail-check-out]", formatDate(data.checkOut));
 
         const deposit = Number(data.deposit || 0);
         setText("[data-detail-deposit]", currencyFormatter.format(Number.isFinite(deposit) ? deposit : 0));
+
+        setText("[data-detail-vip-rank]", data.vipRank || "STANDARD");
+        const serviceCredit = Number(data.serviceCredit || 0);
+        setText("[data-detail-service-credit]", currencyFormatter.format(Number.isFinite(serviceCredit) ? serviceCredit : 0));
+        const flexHours = Number(data.flexibleHours || 0);
+        setText("[data-detail-flexible-hours]", flexHours > 0 ? `Linh hoạt ${flexHours} giờ` : "Tiêu chuẩn");
+        setText("[data-detail-perks]", data.requestedPerks || "Tiêu chuẩn");
 
         const status = modal.querySelector("[data-detail-status]");
         if (status) {

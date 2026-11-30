@@ -3,11 +3,14 @@ package com.hotel.chain.controller.web.pub;
 import com.hotel.chain.dto.request.RoomSearchFilterRequest;
 import com.hotel.chain.dto.response.*;
 import com.hotel.chain.exception.InvalidDateRangeException;
+import com.hotel.chain.security.CustomUserDetails;
+import com.hotel.chain.service.MembershipService;
 import com.hotel.chain.service.RoomSearchService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -22,9 +25,11 @@ import java.util.List;
 public class RoomPublicController {
 
     private final RoomSearchService roomSearchService;
+    private final MembershipService membershipService;
 
-    public RoomPublicController(RoomSearchService roomSearchService) {
+    public RoomPublicController(RoomSearchService roomSearchService, MembershipService membershipService) {
         this.roomSearchService = roomSearchService;
+        this.membershipService = membershipService;
     }
 
     @GetMapping
@@ -88,7 +93,7 @@ public class RoomPublicController {
                 .orElse(null);
         }
 
-        model.addAttribute("pageTitle", "Tìm Kiếm và Lọc Phòng Trống");
+        model.addAttribute("pageTitle", "Tìm kiếm và lọc phòng trống");
         model.addAttribute("roomPage", roomPage);
         model.addAttribute("rooms", roomPage.getContent());
         model.addAttribute("filter", filter);
@@ -111,6 +116,7 @@ public class RoomPublicController {
         @RequestParam(required = false) Integer rating,
         @RequestParam(required = false) Boolean hasImages,
         @RequestParam(defaultValue = "0") int reviewPage,
+        @AuthenticationPrincipal CustomUserDetails userDetails,
         Model model
     ) {
         LocalDate effCheckIn = checkIn != null ? checkIn : LocalDate.now().plusDays(1);
@@ -132,6 +138,11 @@ public class RoomPublicController {
         if (roomType.getAvailableRoomCount() > 0 && safeQuantity > roomType.getAvailableRoomCount()) {
             safeQuantity = roomType.getAvailableRoomCount();
         }
+        int safeGuests = numGuests != null && numGuests > 0 ? numGuests : 2;
+        Long accountId = userDetails != null ? userDetails.getAccountId() : null;
+        BookingPricingQuoteDTO memberQuote = membershipService.calculateQuote(
+            roomTypeId, effCheckIn, effCheckOut, safeQuantity, safeGuests, 0, accountId
+        );
 
         model.addAttribute("pageTitle", roomType.getTypeName() + " - " + roomType.getBranchName());
         model.addAttribute("roomType", roomType);
@@ -139,8 +150,9 @@ public class RoomPublicController {
         model.addAttribute("reviews", reviewsPage.getContent());
         model.addAttribute("checkIn", effCheckIn);
         model.addAttribute("checkOut", effCheckOut);
-        model.addAttribute("numGuests", numGuests != null && numGuests > 0 ? numGuests : 2);
+        model.addAttribute("numGuests", safeGuests);
         model.addAttribute("quantity", safeQuantity);
+        model.addAttribute("memberQuote", memberQuote);
         model.addAttribute("selectedRating", rating);
         model.addAttribute("hasImages", hasImages);
         model.addAttribute("dateError", dateError);

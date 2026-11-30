@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -34,6 +35,78 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
         LocalDate checkOutDate,
         Collection<BookingStatus> statuses
     );
+
+    List<Booking> findByBookingCodeIn(Collection<String> bookingCodes);
+
+    List<Booking> findByPayosOrderCode(Long payosOrderCode);
+
+    @Query("""
+        SELECT DISTINCT b
+        FROM Booking b
+        LEFT JOIN FETCH b.branch
+        LEFT JOIN FETCH b.customer c
+        LEFT JOIN FETCH c.account
+        LEFT JOIN FETCH b.bookingDetails bd
+        LEFT JOIN FETCH bd.room r
+        LEFT JOIN FETCH r.roomType
+        WHERE c.id = :customerId
+        ORDER BY b.createdAt DESC, b.id DESC
+        """)
+    List<Booking> findDetailedByCustomerIdOrderByCreatedAtDesc(@Param("customerId") Long customerId);
+
+    @Query("""
+        SELECT DISTINCT b
+        FROM Booking b
+        LEFT JOIN FETCH b.branch
+        LEFT JOIN FETCH b.customer c
+        LEFT JOIN FETCH c.account
+        LEFT JOIN FETCH b.bookingDetails bd
+        LEFT JOIN FETCH bd.room r
+        LEFT JOIN FETCH r.roomType
+        WHERE UPPER(b.bookingCode) = UPPER(:bookingCode)
+          AND c.phone = :phone
+        """)
+    Optional<Booking> findDetailedByBookingCodeIgnoreCaseAndCustomerPhone(
+        @Param("bookingCode") String bookingCode,
+        @Param("phone") String phone
+    );
+
+    @Query("""
+        SELECT DISTINCT b
+        FROM Booking b
+        LEFT JOIN FETCH b.branch
+        LEFT JOIN FETCH b.customer c
+        LEFT JOIN FETCH c.account
+        LEFT JOIN FETCH b.bookingDetails bd
+        LEFT JOIN FETCH bd.room r
+        LEFT JOIN FETCH r.roomType
+        WHERE b.bookingCode = :bookingCode
+        """)
+    Optional<Booking> findDetailedByBookingCode(@Param("bookingCode") String bookingCode);
+
+    @Query("""
+        SELECT DISTINCT b
+        FROM Booking b
+        LEFT JOIN FETCH b.branch
+        LEFT JOIN FETCH b.customer c
+        LEFT JOIN FETCH c.account
+        LEFT JOIN FETCH b.bookingDetails bd
+        LEFT JOIN FETCH bd.room r
+        LEFT JOIN FETCH r.roomType
+        WHERE b.bookingCode IN :bookingCodes
+        ORDER BY b.id ASC
+        """)
+    List<Booking> findDetailedByBookingCodeIn(@Param("bookingCodes") Collection<String> bookingCodes);
+
+    @Query("""
+        SELECT b
+        FROM Booking b
+        WHERE b.status = com.hotel.chain.entity.enums.BookingStatus.PENDING
+          AND b.paymentLocked = true
+          AND b.holdExpiresAt IS NOT NULL
+          AND b.holdExpiresAt <= :now
+        """)
+    List<Booking> findExpiredPaymentLockedBookings(@Param("now") LocalDateTime now);
 
     boolean existsByBookingCode(String bookingCode);
 

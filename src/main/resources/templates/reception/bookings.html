@@ -106,6 +106,9 @@
                     <td>
                         <span class="reception-cell-title" th:text="${booking.customerName}">Nguyễn Văn A</span>
                         <small th:text="${booking.customerPhone}">0900000000</small>
+                        <small class="d-inline-block mt-1 px-2 py-0 rounded-pill border bg-light text-dark fw-semibold"
+                               th:if="${booking.vipRankLabel != null}"
+                               th:text="|Hạng ${booking.vipRankLabel}|">Hạng STANDARD</small>
                     </td>
                     <td>
                         <span class="reception-cell-title" th:text="|Phòng ${booking.roomNumber}|">Phòng 101</span>
@@ -142,6 +145,10 @@
                                              data-check-in=${booking.checkInDate},
                                              data-check-out=${booking.checkOutDate},
                                              data-deposit=${booking.depositAmount},
+                                             data-vip-rank=${booking.vipRankLabel},
+                                             data-service-credit=${booking.serviceCreditGranted},
+                                             data-flexible-hours=${booking.flexibleHoursGranted},
+                                             data-requested-perks=${booking.requestedPerks},
                                              data-status-label=${booking.statusLabel},
                                              data-status-class=${booking.statusClass}">
                                 <i class="bi bi-eye" aria-hidden="true"></i>
@@ -202,6 +209,10 @@
                         <div><dt>Ngày nhận</dt><dd data-detail-check-in>--</dd></div>
                         <div><dt>Ngày trả</dt><dd data-detail-check-out>--</dd></div>
                         <div><dt>Tiền cọc</dt><dd data-detail-deposit>--</dd></div>
+                        <div><dt>Hạng thành viên</dt><dd data-detail-vip-rank>--</dd></div>
+                        <div><dt>Credit dịch vụ</dt><dd data-detail-service-credit>--</dd></div>
+                        <div><dt>Nhận/trả linh hoạt</dt><dd data-detail-flexible-hours>--</dd></div>
+                        <div><dt>Đặc quyền yêu cầu</dt><dd data-detail-perks>--</dd></div>
                         <div><dt>Trạng thái</dt><dd><span class="reception-status" data-detail-status>--</span></dd></div>
                     </dl>
                 </div>

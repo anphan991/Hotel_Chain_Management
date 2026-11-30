@@ -87,7 +87,7 @@ git push origin feature/UC-05-dat-phong
 
 ### Bước 7: Code review & merge
 *   Nhãn comment: `[BLOCKING]` bắt buộc sửa · `[SUGGESTION]` gợi ý · `[NIT]` lỗi vặt.
-*   Khi PR được **Approve** và **CI pass** → **Squash and Merge** → xoá nhánh feature.
+*   Khi PR được **Approve** và **CI pass** (`Test and Verify (JDK 17)` + `Docker Build Check`) -> **Squash and Merge** -> xoá nhánh feature (xem hướng dẫn bật Ruleset tại [CI_CD_SETUP.md](CI_CD_SETUP.md)).
 
 ---
 
