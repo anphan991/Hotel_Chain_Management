@@ -6,6 +6,7 @@ import com.hotel.chain.entity.Room;
 import com.hotel.chain.entity.enums.RoomStatus;
 import com.hotel.chain.repository.AccountRepository;
 import com.hotel.chain.repository.BookingRepository;
+import com.hotel.chain.repository.CustomerRepository;
 import com.hotel.chain.repository.RoomRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -46,6 +47,9 @@ class ReceptionBookingControllerTest {
 
     @Autowired
     private BookingRepository bookingRepository;
+
+    @Autowired
+    private CustomerRepository customerRepository;
 
     @Test
     @DisplayName("Bàn lễ tân mở dashboard thật thay vì chuyển hướng sang danh sách đơn")
@@ -133,6 +137,34 @@ class ReceptionBookingControllerTest {
             .andExpect(status().isOk())
             .andExpect(view().name("reception/walk-in"))
             .andExpect(model().attributeHasFieldErrors("walkInBookingRequest", "checkOutDate"));
+    }
+
+    @Test
+    @DisplayName("Walk-in cho phép hai khách có CCCD khác nhau dùng chung số điện thoại")
+    @WithUserDetails(value = "reception_hn", userDetailsServiceBeanName = "customUserDetailsService")
+    void walkInResolvesCustomerByIdentityWhenPhoneIsShared() throws Exception {
+        Account receptionist = accountRepository.findByUsername("reception_hn").orElseThrow();
+        Room availableRoom = roomRepository.findByBranchIdAndStatus(
+            receptionist.getBranch().getId(), RoomStatus.AVAILABLE
+        ).stream().findFirst().orElseThrow();
+        LocalDate checkIn = LocalDate.now().plusDays(1);
+
+        mockMvc.perform(post("/reception/walk-in")
+                .with(csrf())
+                .param("checkInDate", checkIn.toString())
+                .param("checkOutDate", checkIn.plusDays(1).toString())
+                .param("roomId", availableRoom.getId().toString())
+                .param("fullName", "Khách dùng chung số")
+                .param("identityCard", "SHARED-PHONE-001")
+                .param("phone", "0912345678")
+                .param("email", "shared-phone@example.test")
+                .param("depositAmount", "0")
+                .param("paymentMethod", "CASH"))
+            .andExpect(status().is3xxRedirection());
+
+        assertThat(customerRepository.findByIdentityCard("SHARED-PHONE-001").orElseThrow().getPhone())
+            .isEqualTo("0912345678");
+        assertThat(customerRepository.findByIdentityCard("001200000123")).isPresent();
     }
 
     @Test

@@ -266,19 +266,9 @@ public class FrontOfficeService {
             ? request.getEmail().trim().toLowerCase(Locale.ROOT)
             : null;
 
-        Optional<Customer> byIdentity = customerRepository.findByIdentityCard(identityCard);
-        Optional<Customer> byPhone = customerRepository.findByPhone(phone);
-        if (byIdentity.isPresent() && byPhone.isPresent()
-            && !byIdentity.get().getId().equals(byPhone.get().getId())) {
-            throw new FrontOfficeOperationException("CCCD/Hộ chiếu và số điện thoại đang thuộc hai hồ sơ khách khác nhau.");
-        }
-        if (byIdentity.isEmpty() && byPhone.isPresent()
-            && StringUtils.hasText(byPhone.get().getIdentityCard())
-            && !identityCard.equalsIgnoreCase(byPhone.get().getIdentityCard())) {
-            throw new FrontOfficeOperationException("Số điện thoại đã thuộc một khách có CCCD/Hộ chiếu khác.");
-        }
-
-        Customer customer = byIdentity.or(() -> byPhone).orElseGet(Customer::new);
+        // Phone numbers are not unique: a guest may share one with another customer.
+        // The verified identity document is the safe key for a walk-in profile.
+        Customer customer = customerRepository.findByIdentityCard(identityCard).orElseGet(Customer::new);
         customer.setFullName(request.getFullName().trim());
         customer.setIdentityCard(identityCard);
         customer.setPhone(phone);

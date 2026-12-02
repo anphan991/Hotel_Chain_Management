@@ -166,7 +166,8 @@ class FrontOfficeWorkflowTest {
     @WithUserDetails(value = "reception_hn", userDetailsServiceBeanName = "customUserDetailsService")
     void cannotAccessAnotherBranchBooking() throws Exception {
         Account other = accounts.findByUsername("reception_dn").orElseThrow();
-        Customer customer = customers.findByPhone("0912345678").orElseThrow();
+        // PayOS tests also create a guest with this phone; identity card is unique.
+        Customer customer = customers.findByIdentityCard("001200000123").orElseThrow();
         Booking booking = bookings.save(Booking.builder().bookingCode("C2-OTHER-BRANCH")
             .branch(other.getBranch()).customer(customer)
             .checkInDate(LocalDate.now()).checkOutDate(LocalDate.now().plusDays(1))
