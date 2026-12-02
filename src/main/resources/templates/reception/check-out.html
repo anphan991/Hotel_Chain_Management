@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/reception}">
+<body>
+<main layout:fragment="content">
+    <div class="reception-content-header"><div><p class="reception-eyebrow">FO05 · Quyết toán</p>
+        <h2 th:text="|Trả phòng · ${bill.bookingCode()}|">Trả phòng</h2>
+        <p th:text="|${bill.customerName()} · ${bill.customerPhone()}|"></p></div>
+        <a class="btn reception-secondary-button" th:href="@{/reception/bookings}">Về danh sách đơn</a></div>
+    <div class="alert alert-danger" role="alert" th:if="${error}" th:text="${error}"></div>
+    <section class="reception-panel mb-4"><div class="reception-panel-heading"><h3>Tiền phòng theo số đêm thực tế</h3></div>
+        <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Phòng</th><th>Hạng</th><th>Số đêm</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead>
+            <tbody><tr th:each="room : ${bill.rooms()}"><td th:text="${room.roomNumber()}"></td><td th:text="${room.roomType()}"></td>
+                <td th:text="${room.nights()}"></td><td th:text="|${#numbers.formatDecimal(room.rate(), 0, 'POINT', 0, 'COMMA')} ₫|"></td>
+                <td th:text="|${#numbers.formatDecimal(room.total(), 0, 'POINT', 0, 'COMMA')} ₫|"></td></tr></tbody></table></div></section>
+    <section class="reception-panel mb-4"><div class="reception-panel-heading"><h3>Dịch vụ phát sinh</h3>
+        <a th:href="@{/reception/services/record(detailId=${bill.rooms().get(0).detailId()})}"
+           class="btn reception-secondary-button">Ghi thêm dịch vụ</a></div>
+        <div class="table-responsive" th:unless="${#lists.isEmpty(bill.usages())}"><table class="table align-middle"><thead><tr><th>Phòng</th><th>Dịch vụ</th><th>Số lượng</th><th>Thành tiền</th></tr></thead>
+            <tbody><tr th:each="usage : ${bill.usages()}"><td th:text="${usage.roomNumber()}"></td><td th:text="${usage.serviceName()}"></td>
+                <td th:text="|${usage.quantity()} ${usage.unit()}|"></td><td th:text="|${#numbers.formatDecimal(usage.total(), 0, 'POINT', 0, 'COMMA')} ₫|"></td></tr></tbody></table></div>
+        <p class="text-muted mb-0" th:if="${#lists.isEmpty(bill.usages())}">Không có dịch vụ phát sinh.</p></section>
+    <section class="reception-panel mb-4"><div class="reception-panel-heading"><h3>Tổng kết thanh toán</h3></div>
+        <dl class="reception-bill-summary">
+            <div><dt>Tiền phòng</dt><dd th:text="|${#numbers.formatDecimal(bill.roomCharge(), 0, 'POINT', 0, 'COMMA')} ₫|"></dd></div>
+            <div><dt>Dịch vụ</dt><dd th:text="|+ ${#numbers.formatDecimal(bill.serviceCharge(), 0, 'POINT', 0, 'COMMA')} ₫|"></dd></div>
+            <div><dt>Ưu đãi phòng</dt><dd th:text="|- ${#numbers.formatDecimal(bill.roomDiscount(), 0, 'POINT', 0, 'COMMA')} ₫|"></dd></div>
+            <div><dt>Credit dịch vụ</dt><dd th:text="|- ${#numbers.formatDecimal(bill.serviceCredit(), 0, 'POINT', 0, 'COMMA')} ₫|"></dd></div>
+            <div><dt>Tổng hóa đơn (đã gồm VAT)</dt><dd th:text="|${#numbers.formatDecimal(bill.total(), 0, 'POINT', 0, 'COMMA')} ₫|"></dd></div>
+            <div><dt>Tiền cọc đã thu</dt><dd th:text="|- ${#numbers.formatDecimal(bill.deposit(), 0, 'POINT', 0, 'COMMA')} ₫|"></dd></div>
+            <div class="reception-bill-due"><dt>Còn phải thu</dt><dd th:text="|${#numbers.formatDecimal(bill.due(), 0, 'POINT', 0, 'COMMA')} ₫|"></dd></div>
+        </dl>
+    </section>
+    <form method="post" th:action="@{/reception/check-out/{id}(id=${bill.bookingId()})}" class="reception-panel">
+        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <label class="form-label" for="paymentMethod">Phương thức đã thu khoản còn lại</label>
+        <select class="form-select mb-3" id="paymentMethod" name="paymentMethod" required>
+            <option value="">Chọn phương thức</option><option value="CASH">Tiền mặt</option>
+            <option value="CREDIT_CARD">Thẻ POS</option><option value="BANK_TRANSFER">Chuyển khoản</option>
+        </select>
+        <p class="text-muted">Chỉ xác nhận sau khi đã thu đủ số tiền còn lại. Phòng sẽ chuyển sang chờ dọn.</p>
+        <button class="btn reception-primary-button" type="submit">Hoàn tất trả phòng &amp; in hóa đơn</button>
+    </form>
+</main>
+</body>
+</html>

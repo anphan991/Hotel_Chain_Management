@@ -41,6 +41,8 @@ public class DatabaseSeeder implements CommandLineRunner {
     private final ReviewRepository reviewRepository;
     private final MembershipTierPolicyRepository membershipTierPolicyRepository;
     private final LoyaltyTransactionRepository loyaltyTransactionRepository;
+    private final ServiceCategoryRepository serviceCategoryRepository;
+    private final HotelServiceRepository hotelServiceRepository;
     private final PasswordEncoder passwordEncoder;
 
     public DatabaseSeeder(
@@ -57,6 +59,8 @@ public class DatabaseSeeder implements CommandLineRunner {
         ReviewRepository reviewRepository,
         MembershipTierPolicyRepository membershipTierPolicyRepository,
         LoyaltyTransactionRepository loyaltyTransactionRepository,
+        ServiceCategoryRepository serviceCategoryRepository,
+        HotelServiceRepository hotelServiceRepository,
         PasswordEncoder passwordEncoder
     ) {
         this.branchRepository = branchRepository;
@@ -72,6 +76,8 @@ public class DatabaseSeeder implements CommandLineRunner {
         this.reviewRepository = reviewRepository;
         this.membershipTierPolicyRepository = membershipTierPolicyRepository;
         this.loyaltyTransactionRepository = loyaltyTransactionRepository;
+        this.serviceCategoryRepository = serviceCategoryRepository;
+        this.hotelServiceRepository = hotelServiceRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -383,6 +389,23 @@ public class DatabaseSeeder implements CommandLineRunner {
         roomRepository.save(Room.builder().branch(saigon).roomType(sgDlx).roomNumber("501").floorNum(5).status(RoomStatus.AVAILABLE).cleaningStatus(CleaningStatus.CLEAN).build());
         roomRepository.save(Room.builder().branch(saigon).roomType(sgDlx).roomNumber("502").floorNum(5).status(RoomStatus.AVAILABLE).cleaningStatus(CleaningStatus.CLEAN).build());
         roomRepository.save(Room.builder().branch(saigon).roomType(sgSui).roomNumber("801").floorNum(8).status(RoomStatus.AVAILABLE).cleaningStatus(CleaningStatus.CLEAN).build());
+
+        // Danh mục mẫu để lễ tân demo ghi nhận minibar và giặt ủi.
+        ServiceCategory minibarCategory = serviceCategoryRepository.save(ServiceCategory.builder()
+            .categoryName("Đồ uống minibar").build());
+        ServiceCategory laundryCategory = serviceCategoryRepository.save(ServiceCategory.builder()
+            .categoryName("Giặt ủi").build());
+        for (HotelBranch branch : List.of(hanoi, danang, saigon)) {
+            hotelServiceRepository.save(HotelService.builder().branch(branch).category(minibarCategory)
+                .serviceCode("COCA").serviceName("Coca-cola").unit("lon")
+                .unitPrice(new BigDecimal("35000.00")).isActive(true).build());
+            hotelServiceRepository.save(HotelService.builder().branch(branch).category(minibarCategory)
+                .serviceCode("WATER").serviceName("Nước suối").unit("chai")
+                .unitPrice(new BigDecimal("20000.00")).isActive(true).build());
+            hotelServiceRepository.save(HotelService.builder().branch(branch).category(laundryCategory)
+                .serviceCode("LAUNDRY").serviceName("Giặt ủi").unit("lần")
+                .unitPrice(new BigDecimal("80000.00")).isActive(true).build());
+        }
 
         // 7. Room Images
         seedImagesForRoomType(hnStd,

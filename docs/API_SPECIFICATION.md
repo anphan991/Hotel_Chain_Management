@@ -491,7 +491,7 @@ Base Path: `/api/branch/{branchId}/operations`
 
 #### 5.4 `POST /api/branch/{branchId}/bookings/{bookingId}/check-in` - Thực hiện thủ tục nhận phòng
 - **Quyền truy cập:** `ROLE_RECEPTIONIST`, `ROLE_MANAGER`
-- **Nguồn truy vết:** `UC22`, `FO03`, `REQ-022`, `REQ-023`
+- **Nguồn truy vết:** `UC32`, `FO03`, `Sprint 2 C2.1` (API dự kiến; hiện triển khai web `/reception/check-in/{bookingId}`)
 - **Request Body:**
 ```json
 {
@@ -511,7 +511,7 @@ Base Path: `/api/branch/{branchId}/operations`
 
 #### 5.5 `POST /api/branch/{branchId}/booking-details/{detailId}/services` - Ghi nhận phát sinh dịch vụ
 - **Quyền truy cập:** `ROLE_RECEPTIONIST`, `ROLE_HOUSEKEEPER`, `ROLE_MANAGER`
-- **Nguồn truy vết:** `UC23`, `FO04`, `REQ-025`
+- **Nguồn truy vết:** `UC33`, `FO04`, `Sprint 2 C2.2` (API dự kiến; hiện triển khai web `/reception/services/record`)
 - **Request Body:**
 ```json
 {
@@ -526,7 +526,7 @@ Base Path: `/api/branch/{branchId}/operations`
 
 #### 5.6 `POST /api/branch/{branchId}/bookings/{bookingId}/check-out` - Trả phòng & Quyết toán hóa đơn
 - **Quyền truy cập:** `ROLE_RECEPTIONIST`, `ROLE_MANAGER`
-- **Nguồn truy vết:** `UC24`, `FO05`, `REQ-014`, `REQ-023`
+- **Nguồn truy vết:** `UC34`, `FO05`, `Sprint 2 C2.3` (API dự kiến; hiện triển khai web `/reception/check-out/{bookingId}`)
 - **Request Body:**
 ```json
 {

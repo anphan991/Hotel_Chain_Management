@@ -128,6 +128,9 @@ Với mỗi yêu cầu Functional (REQ-001 → REQ-034), xác định mục tiê
 | **UC29** | Xem báo cáo tài chính toàn chuỗi | Chủ chuỗi / Quản trị viên | - |
 | **UC30** | Tải lên hình ảnh *(sub-UC)* | Quản lý chi nhánh, Quản trị viên, Khách hàng | Dịch vụ lưu trữ đám mây |
 | **UC31** | Gửi email thông báo *(sub-UC)* | Hệ thống | Dịch vụ Email |
+| **UC32** | Thực hiện check-in | Lễ tân, Quản lý chi nhánh | - |
+| **UC33** | Ghi nhận dịch vụ phòng | Lễ tân, Quản lý chi nhánh | - |
+| **UC34** | Thực hiện check-out và quyết toán | Lễ tân, Quản lý chi nhánh | - |
 
 ---
 
@@ -139,7 +142,8 @@ Với mỗi yêu cầu Functional (REQ-001 → REQ-034), xác định mục tiê
 |---|---|
 | **Khách vãng lai (Guest)** | UC01, UC02, UC04, UC05, UC06, UC07, UC08 |
 | **Khách hàng thành viên (Customer)** | UC02, UC03, UC04, UC05, UC06, UC07, UC08, UC09, UC10, UC11, UC12, UC13, UC14, UC15, UC16 |
-| **Quản lý chi nhánh (Manager)** | UC02, UC03, UC12, UC17, UC18, UC19, UC20, UC21, UC22 |
+| **Quản lý chi nhánh (Manager)** | UC02, UC03, UC12, UC17, UC18, UC19, UC20, UC21, UC22, UC32, UC33, UC34 |
+| **Lễ tân (Receptionist)** | UC32, UC33, UC34 |
 | **Chủ chuỗi / Quản trị viên (Admin)** | UC02, UC03, UC12, UC23, UC24, UC25, UC26, UC27, UC28, UC29 |
 
 ### 3.2 Quan hệ Include / Extend giữa các Use Case

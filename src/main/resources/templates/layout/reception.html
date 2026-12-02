@@ -68,18 +68,18 @@
                 <i class="bi bi-grid-3x3-gap" aria-hidden="true"></i>
                 <span>Sơ đồ phòng</span>
             </span>
-            <span class="reception-nav-item disabled" aria-disabled="true">
+            <a class="reception-nav-item" th:classappend="${activeMenu == 'check-in'} ? ' active'" th:href="@{/reception/bookings(status='CONFIRMED')}">
                 <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
                 <span>Check-in</span>
-            </span>
-            <span class="reception-nav-item disabled" aria-disabled="true">
+            </a>
+            <a class="reception-nav-item" th:classappend="${activeMenu == 'services'} ? ' active'" th:href="@{/reception/services/record}">
                 <i class="bi bi-cup-straw" aria-hidden="true"></i>
                 <span>Dịch vụ phòng</span>
-            </span>
-            <span class="reception-nav-item disabled" aria-disabled="true">
+            </a>
+            <a class="reception-nav-item" th:classappend="${activeMenu == 'check-out'} ? ' active'" th:href="@{/reception/bookings(status='CHECKED_IN')}">
                 <i class="bi bi-receipt" aria-hidden="true"></i>
                 <span>Check-out</span>
-            </span>
+            </a>
         </nav>
 
         <div class="reception-sidebar-footer">

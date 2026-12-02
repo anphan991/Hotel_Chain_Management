@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|Hóa đơn ${invoice.invoiceNumber()}|">Hóa đơn</title>
+    <style>
+        body{font-family:Arial,sans-serif;color:#24382c;margin:0;background:#f5f4f0}main{max-width:820px;margin:32px auto;padding:40px;background:white;box-shadow:0 8px 30px #0001}h1,h2{color:#24382c}header{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid #24382c;padding-bottom:18px}.muted{color:#686868}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;margin:22px 0}table{width:100%;border-collapse:collapse;margin:16px 0}th,td{border-bottom:1px solid #ddd;padding:10px 6px;text-align:left}th:last-child,td:last-child{text-align:right}.totals{margin-left:auto;max-width:380px}.totals div{display:flex;justify-content:space-between;padding:7px 0}.due{border-top:2px solid #24382c;font-size:1.2rem;font-weight:bold}.actions{max-width:820px;margin:20px auto;display:flex;gap:10px}button,a{background:#24382c;color:white;padding:10px 18px;border:0;text-decoration:none;cursor:pointer}@media print{body{background:white}main{box-shadow:none;margin:0;padding:0;max-width:none}.actions{display:none}@page{size:A4;margin:15mm}}
+    </style></head>
+<body>
+<div class="actions"><button onclick="window.print()">In hóa đơn</button><a th:href="@{/reception/bookings}">Về danh sách đơn</a></div>
+<main th:with="bill=${invoice.settlement()}">
+    <header><div><strong>UTEHOTEL</strong><h1>Hóa đơn thanh toán</h1><p class="muted">Bản in nội bộ · Giá đã gồm VAT</p></div>
+        <div><strong th:text="${invoice.invoiceNumber()}"></strong><p th:text="${#temporals.format(invoice.closedAt(), 'dd/MM/yyyy HH:mm')}"></p></div></header>
+    <div class="grid"><div><strong>Chi nhánh:</strong> <span th:text="${bill.branchName()}"></span></div>
+        <div><strong>Mã đặt phòng:</strong> <span th:text="${bill.bookingCode()}"></span></div>
+        <div><strong>Địa chỉ:</strong> <span th:text="${bill.branchAddress()}"></span></div>
+        <div><strong>Khách hàng:</strong> <span th:text="${bill.customerName()}"></span></div>
+        <div><strong>Ngày nhận:</strong> <span th:text="${#temporals.format(bill.checkInDate(), 'dd/MM/yyyy')}"></span></div>
+        <div><strong>Ngày trả:</strong> <span th:text="${#temporals.format(bill.checkOutDate(), 'dd/MM/yyyy')}"></span></div></div>
+    <h2>Tiền phòng</h2><table><thead><tr><th>Phòng / hạng</th><th>Số đêm</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead>
+        <tbody><tr th:each="room : ${bill.rooms()}"><td th:text="|${room.roomNumber()} · ${room.roomType()}|"></td><td th:text="${room.nights()}"></td>
+            <td th:text="|${#numbers.formatDecimal(room.rate(), 0, 'POINT', 0, 'COMMA')} ₫|"></td>
+            <td th:text="|${#numbers.formatDecimal(room.total(), 0, 'POINT', 0, 'COMMA')} ₫|"></td></tr></tbody></table>
+    <h2>Dịch vụ</h2><table><thead><tr><th>Phòng / dịch vụ</th><th>Số lượng</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead>
+        <tbody><tr th:each="usage : ${bill.usages()}"><td th:text="|${usage.roomNumber()} · ${usage.serviceName()}|"></td>
+            <td th:text="|${usage.quantity()} ${usage.unit()}|"></td>
+            <td th:text="|${#numbers.formatDecimal(usage.unitPrice(), 0, 'POINT', 0, 'COMMA')} ₫|"></td>
+            <td th:text="|${#numbers.formatDecimal(usage.total(), 0, 'POINT', 0, 'COMMA')} ₫|"></td></tr></tbody></table>
+    <p th:if="${#lists.isEmpty(bill.usages())}" class="muted">Không có dịch vụ phát sinh.</p>
+    <div class="totals"><div><span>Tiền phòng</span><strong th:text="|${#numbers.formatDecimal(bill.roomCharge(), 0, 'POINT', 0, 'COMMA')} ₫|"></strong></div>
+        <div><span>Tiền dịch vụ</span><strong th:text="|${#numbers.formatDecimal(bill.serviceCharge(), 0, 'POINT', 0, 'COMMA')} ₫|"></strong></div>
+        <div><span>Ưu đãi phòng</span><strong th:text="|- ${#numbers.formatDecimal(bill.roomDiscount(), 0, 'POINT', 0, 'COMMA')} ₫|"></strong></div>
+        <div><span>Credit dịch vụ</span><strong th:text="|- ${#numbers.formatDecimal(bill.serviceCredit(), 0, 'POINT', 0, 'COMMA')} ₫|"></strong></div>
+        <div><span>Giá trước VAT</span><strong th:text="|${#numbers.formatDecimal(invoice.netBeforeVat(), 0, 'POINT', 0, 'COMMA')} ₫|"></strong></div>
+        <div><span th:text="|VAT (${invoice.vatPercent()}%) đã gồm trong giá|"></span><strong th:text="|${#numbers.formatDecimal(invoice.vatAmount(), 0, 'POINT', 0, 'COMMA')} ₫|"></strong></div>
+        <div><span>Tổng thanh toán</span><strong th:text="|${#numbers.formatDecimal(bill.total(), 0, 'POINT', 0, 'COMMA')} ₫|"></strong></div>
+        <div><span>Đã thanh toán cọc</span><strong th:text="|- ${#numbers.formatDecimal(bill.deposit(), 0, 'POINT', 0, 'COMMA')} ₫|"></strong></div>
+        <div class="due"><span>Đã thu khi trả phòng</span><strong th:text="|${#numbers.formatDecimal(bill.due(), 0, 'POINT', 0, 'COMMA')} ₫|"></strong></div>
+        <div><span>Phương thức</span><strong th:text="${invoice.paymentMethod()}"></strong></div></div>
+    <p class="muted">Hóa đơn thanh toán bản in nội bộ. Hóa đơn điện tử hợp lệ được phát hành theo quy trình kế toán của khách sạn.</p>
+</main>
+<script th:if="${autoPrint}">window.addEventListener('load', () => window.print());</script>
+</body></html>

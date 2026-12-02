@@ -606,3 +606,60 @@
 | 10 | **Exception Flow** | 4a. Địa chỉ email người nhận không tồn tại hoặc máy chủ SMTP gặp sự cố kết nối -> ghi nhật ký lỗi gửi thư; không làm gián đoạn hay rollback giao dịch nghiệp vụ chính. |
 | 11 | **Post-condition** | Thư điện tử thông báo được gửi thành công đến hòm thư người dùng; bản ghi nhật ký gửi mail được lưu trữ. |
 | 12 | **NFR liên quan** | REQ-037 (Reliability) |
+
+---
+
+## UC32 - Thực hiện check-in (FO03, Sprint 2 C2.1)
+
+| # | Trường | Nội dung |
+|---|---|---|
+| 1 | **Use Case ID** | UC32 |
+| 2 | **Tên Use Case** | Thực hiện check-in |
+| 3 | **Mô tả ngắn** | Lễ tân xác minh giấy tờ và bàn giao phòng vật lý đúng hạng. |
+| 4 | **Actor chính** | Lễ tân / Quản lý chi nhánh |
+| 5 | **Actor phụ** | - |
+| 6 | **Pre-condition** | Đơn thuộc chi nhánh đang đăng nhập, ở trạng thái `CONFIRMED`; phòng được chọn sạch, khả dụng và không bị đơn khác giữ. |
+| 7 | **Trigger** | Chọn Check-in tại `/reception/bookings`. |
+| 8 | **Main Flow** | Mở `/reception/check-in/{bookingId}`; đối chiếu CCCD/Hộ chiếu; chọn phòng cho từng chi tiết đặt; xác nhận. Hệ thống gán phòng, ghi `actual_check_in`, chuyển đơn sang `CHECKED_IN` và phòng sang `OCCUPIED`. |
+| 9 | **Alternative Flow** | Giữ phòng đã gán sẵn hoặc đổi sang phòng sạch cùng hạng. |
+| 10 | **Exception Flow** | Giấy tờ không khớp, phòng sai hạng/bẩn/bị giữ, đơn không thuộc chi nhánh hoặc đã check-in: từ chối thao tác. |
+| 11 | **Post-condition** | Đơn và mọi chi tiết đặt phòng đã nhận phòng. |
+| 12 | **NFR liên quan** | Phân quyền chi nhánh, khóa giao dịch chống gán trùng. |
+
+---
+
+## UC33 - Ghi nhận dịch vụ phòng (FO04, Sprint 2 C2.2)
+
+| # | Trường | Nội dung |
+|---|---|---|
+| 1 | **Use Case ID** | UC33 |
+| 2 | **Tên Use Case** | Ghi nhận dịch vụ phòng |
+| 3 | **Mô tả ngắn** | Lễ tân ghi số lượng dịch vụ cho phòng đang có khách. |
+| 4 | **Actor chính** | Lễ tân / Quản lý chi nhánh |
+| 5 | **Actor phụ** | - |
+| 6 | **Pre-condition** | Phòng thuộc chi nhánh và đơn ở trạng thái `CHECKED_IN`; dịch vụ đang hoạt động tại chi nhánh. |
+| 7 | **Trigger** | Mở `/reception/services/record`. |
+| 8 | **Main Flow** | Chọn phòng, dịch vụ, số lượng; hệ thống chụp đơn giá hiện tại, tính thành tiền và lưu `service_usages`. |
+| 9 | **Alternative Flow** | Ghi nhiều lượt dịch vụ cho cùng phòng; mỗi lượt là một bản ghi riêng. |
+| 10 | **Exception Flow** | Phòng đã trả, dịch vụ thuộc chi nhánh khác hoặc số lượng không hợp lệ: từ chối thao tác. |
+| 11 | **Post-condition** | Dịch vụ xuất hiện trong bảng kê check-out. |
+| 12 | **NFR liên quan** | Phân quyền chi nhánh, tính tiền bằng số thập phân. |
+
+---
+
+## UC34 - Thực hiện check-out và quyết toán (FO05, Sprint 2 C2.3)
+
+| # | Trường | Nội dung |
+|---|---|---|
+| 1 | **Use Case ID** | UC34 |
+| 2 | **Tên Use Case** | Thực hiện check-out và quyết toán |
+| 3 | **Mô tả ngắn** | Lễ tân tổng hợp chi phí và thu khoản còn lại để trả phòng. |
+| 4 | **Actor chính** | Lễ tân / Quản lý chi nhánh |
+| 5 | **Actor phụ** | - |
+| 6 | **Pre-condition** | Đơn thuộc chi nhánh, đang `CHECKED_IN`; lễ tân đã xác nhận nhận đủ tiền còn phải thu. |
+| 7 | **Trigger** | Chọn Check-out tại `/reception/bookings`. |
+| 8 | **Main Flow** | Xem tiền phòng theo đêm thực tế và dịch vụ; trừ ưu đãi, credit, cọc; chọn phương thức đã thu; xác nhận. Hệ thống ghi thanh toán cuối, đóng hóa đơn, chuyển đơn sang `CHECKED_OUT`, phòng sang `AVAILABLE/CLEANING` và mở bản in. |
+| 9 | **Alternative Flow** | Cọc đã đủ toàn bộ khoản phải trả: không tạo thêm giao dịch thanh toán cuối. |
+| 10 | **Exception Flow** | Cọc vượt tổng hóa đơn cần hoàn tiền, hoặc đơn đã trả: từ chối tất toán lặp. |
+| 11 | **Post-condition** | Hóa đơn `PAID`; phòng chờ buồng phòng dọn. |
+| 12 | **NFR liên quan** | Giao dịch nguyên tử, bản in A4; tỷ lệ VAT cấu hình được và bản in nội bộ không thay hóa đơn điện tử hợp lệ. |

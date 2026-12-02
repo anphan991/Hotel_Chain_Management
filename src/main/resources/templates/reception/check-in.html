@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/reception}">
+<body>
+<main layout:fragment="content">
+    <div class="reception-content-header">
+        <div>
+            <p class="reception-eyebrow">FO03 · Thủ tục nhận phòng</p>
+            <h2>Đối chiếu khách và bàn giao phòng</h2>
+            <p>Kiểm tra CCCD/Hộ chiếu, chọn phòng sạch đúng hạng rồi xác nhận nhận phòng.</p>
+        </div>
+        <a class="btn reception-secondary-button" th:href="@{/reception/bookings}">Về danh sách đơn</a>
+    </div>
+    <div class="alert alert-danger" role="alert" th:if="${error}" th:text="${error}"></div>
+    <section class="reception-panel mb-4" aria-label="Thông tin đơn đặt phòng">
+        <div class="reception-panel-heading"><h3 th:text="|Đơn ${checkIn.bookingCode()}|">Đơn đặt phòng</h3></div>
+        <div class="row g-3">
+            <div class="col-md-6"><small class="text-muted">Khách hàng</small><p class="fw-bold mb-0" th:text="${checkIn.customerName()}"></p></div>
+            <div class="col-md-6"><small class="text-muted">Số điện thoại</small><p class="fw-bold mb-0" th:text="${checkIn.customerPhone()}"></p></div>
+            <div class="col-md-6"><small class="text-muted">Ngày nhận / trả</small><p class="mb-0" th:text="|${#temporals.format(checkIn.checkInDate(), 'dd/MM/yyyy')} – ${#temporals.format(checkIn.checkOutDate(), 'dd/MM/yyyy')}|"></p></div>
+            <div class="col-md-6"><small class="text-muted">Tiền cọc</small><p class="mb-0 fw-bold" th:text="|${#numbers.formatDecimal(checkIn.deposit(), 0, 'POINT', 0, 'COMMA')} ₫|"></p></div>
+        </div>
+    </section>
+    <form method="post" th:action="@{/reception/check-in/{id}(id=${checkIn.bookingId()})}">
+        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <section class="reception-panel mb-4" aria-labelledby="identity-title">
+            <div class="reception-panel-heading"><h3 id="identity-title">1. Xác minh giấy tờ</h3></div>
+            <label class="form-label" for="identityCard">Số CCCD hoặc hộ chiếu thực tế</label>
+            <input class="form-control" id="identityCard" name="identityCard" type="text"
+                   maxlength="25" required autocomplete="off" th:value="${checkIn.identityCard()}"
+                   placeholder="Nhập hoặc quét giấy tờ của khách">
+        </section>
+        <section class="reception-panel mb-4" aria-labelledby="room-title">
+            <div class="reception-panel-heading"><h3 id="room-title">2. Gán phòng vật lý</h3></div>
+            <div class="row g-3" th:each="line : ${checkIn.lines()}">
+                <div class="col-md-5">
+                    <strong th:text="${line.roomType()}"></strong>
+                    <p class="text-muted mb-0" th:text="|Phòng đang giữ: ${line.assignedRoom()}|"></p>
+                </div>
+                <div class="col-md-7">
+                    <input type="hidden" name="detailIds" th:value="${line.detailId()}">
+                    <label class="form-label" th:for="|room-${line.detailId()}|">Phòng sạch, đúng hạng</label>
+                    <select class="form-select" name="roomIds" required th:id="|room-${line.detailId()}|">
+                        <option value="">Chọn phòng</option>
+                        <option th:each="room : ${line.choices()}" th:value="${room.id()}"
+                                th:selected="${room.id() == line.assignedRoomId()}"
+                                th:text="|Phòng ${room.number()} · Tầng ${room.floor()}|"></option>
+                    </select>
+                </div>
+                <hr class="my-3">
+            </div>
+        </section>
+        <button class="btn reception-primary-button" type="submit">
+            <i class="bi bi-check-circle" aria-hidden="true"></i> Xác nhận nhận phòng
+        </button>
+    </form>
+</main>
+</body>
+</html>
