@@ -134,7 +134,7 @@ public class BookingPaymentController {
         Long accountId = userDetails != null ? userDetails.getAccountId() : null;
         try {
             BookingStatusResponseDTO syncResult = paymentService.checkAndSyncPaymentStatus(
-                bookingCode, orderCode, bookingCodes, accountId
+                bookingCode, orderCode, bookingCodes, accountId, true
             );
             List<OnlineBookingResponseDTO> bookings = paymentService.getBookingsForSuccessPage(
                 syncResult.getBookingCode(), syncResult.getBookingCodes()

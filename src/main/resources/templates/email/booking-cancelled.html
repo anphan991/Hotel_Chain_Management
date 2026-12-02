@@ -14,7 +14,7 @@
                 <tr>
                     <td style="background-color:#24382C; padding:28px 32px;">
                         <div style="font-family:Georgia,'Times New Roman',serif; font-size:22px; letter-spacing:5px; color:#FAF8F4;">UTEHOTEL</div>
-                        <div style="font-size:11px; letter-spacing:3px; color:#9C7E54; margin-top:6px;">RESORTS &middot; HERITAGE</div>
+                        <div style="font-size:11px; letter-spacing:3px; color:#9C7E54; margin-top:6px;">RESORTS - HERITAGE</div>
                     </td>
                 </tr>
                 <tr>
@@ -65,9 +65,9 @@
                             <tr>
                                 <td style="padding:18px 20px;">
                                     <div th:if="${refundEligible}" style="font-size:15px; line-height:1.7; color:#5D5850;">
-                                        <div style="color:#24382C; font-weight:bold; margin-bottom:6px;">&#10003; Đủ điều kiện hoàn khoản phí trả trước</div>
+                                        <div style="color:#24382C; font-weight:bold; margin-bottom:6px;">✓ Đủ điều kiện hoàn khoản phí trả trước</div>
                                         Khoản trả trước <strong th:text="${refundAmount}">0 ₫</strong> sẽ được hoàn lại trong vòng
-                                        <strong>3 &ndash; 5 ngày làm việc</strong> tới tài khoản của quý khách.
+                                        <strong>3 - 5 ngày làm việc</strong> tới tài khoản của quý khách.
                                     </div>
                                     <div th:unless="${refundEligible}" style="font-size:15px; line-height:1.7; color:#5D5850;">
                                         <div style="color:#9E5E44; font-weight:bold; margin-bottom:6px;">Thông tin chính sách hủy trong vòng 48 giờ</div>
@@ -83,14 +83,14 @@
                         <p style="margin:0;">
                             Bạn muốn lên lịch trình mới? Ghé thăm
                             <a th:href="${homeUrl}" style="color:#24382C;">UTEHotel</a> để khám phá ưu đãi phòng trống.
-                            Mọi thắc mắc xin liên hệ <span style="color:#24382C;">concierge@utehotel.vn</span>.
+                            Mọi thắc mắc xin liên hệ <span style="color:#24382C;" th:text="${supportEmail != null ? supportEmail : 'no-reply@utehotel.vn'}">support@utehotel.vn</span> hoặc phản hồi trực tiếp email này.
                         </p>
                     </td>
                 </tr>
                 <tr>
                     <td style="background-color:#191816; padding:20px 32px; color:#B9B3AA; font-size:12px; line-height:1.7;">
-                        <div>UTEHotel Collection &middot; Hotline <strong style="color:#FAF8F4;">1900 6868</strong> &middot; concierge@utehotel.vn</div>
-                        <div style="margin-top:6px;">&copy; 2026 UTEHotel Collection. Email tự động, vui lòng không trả lời.</div>
+                        <div>UTEHotel Collection - Hotline <strong style="color:#FAF8F4;">1900 6868</strong> - <span style="color:#B9B3AA;" th:text="${supportEmail != null ? supportEmail : 'no-reply@utehotel.vn'}">support@utehotel.vn</span></div>
+                        <div style="margin-top:6px;">© 2026 UTEHotel Collection. Quý khách có thể phản hồi trực tiếp email này khi cần hỗ trợ.</div>
                     </td>
                 </tr>
             </table>

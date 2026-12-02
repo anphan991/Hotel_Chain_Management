@@ -43,3 +43,7 @@ Mở http://localhost:8080
 ```bash
 ./mvnw test      # dùng H2 in-memory, không cần DB thật
 ```
+
+## 6. Cấu hình PayOS và CI/CD
+- Hướng dẫn kích hoạt PayOS thật khi cần: xem [PAYOS_INTEGRATION_GUIDE.md](PAYOS_INTEGRATION_GUIDE.md).
+- Hướng dẫn CI/CD và bảo vệ nhánh: xem [CI_CD_SETUP.md](CI_CD_SETUP.md).

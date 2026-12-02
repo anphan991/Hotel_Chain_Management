@@ -39,6 +39,27 @@ public interface PaymentService {
     );
 
     /**
+     * Kiểm tra trạng thái thanh toán với tùy chọn ép đồng bộ tức thì từ PayOS (dùng khi redirect từ cổng thanh toán về).
+     */
+    BookingStatusResponseDTO checkAndSyncPaymentStatus(
+        String bookingCode,
+        Long orderCode,
+        List<String> bookingCodes,
+        Long authenticatedAccountId,
+        boolean forceRemoteSync
+    );
+
+    /**
+     * Lấy chuỗi dữ liệu VietQR đang hoạt động của phiên thanh toán (đã kiểm tra quyền sở hữu).
+     */
+    String getActivePaymentQrPayload(
+        String bookingCode,
+        Long orderCode,
+        List<String> bookingCodes,
+        Long authenticatedAccountId
+    );
+
+    /**
      * Xác nhận mô phỏng thanh toán thành công khi chạy chế độ Sandbox (chưa có key thật trong .env).
      */
     BookingStatusResponseDTO confirmSandboxPayment(

@@ -36,6 +36,11 @@
                class="btn btn-ute-outline btn-sm text-nowrap">
                 <i class="bi bi-file-earmark-check me-1"></i>Xem phiếu xác nhận
             </a>
+            <a th:if="${bk.status.name() == 'CONFIRMED' or bk.status.name() == 'CHECKED_IN' or bk.status.name() == 'CHECKED_OUT'}"
+               th:href="@{/lookup(bookingCode=${bk.bookingCode}, phone=${bk.customerPhone})}"
+               class="btn btn-ute-outline btn-sm text-nowrap">
+                <i class="bi bi-receipt me-1"></i>Tra cứu hóa đơn
+            </a>
             <button type="button"
                     th:if="${bk.canCancelOnline}"
                     class="btn btn-outline-danger btn-sm text-nowrap js-open-cancel-modal"

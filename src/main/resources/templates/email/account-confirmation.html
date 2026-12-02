@@ -14,7 +14,7 @@
                 <tr>
                     <td style="background-color:#24382C; padding:28px 32px;">
                         <div style="font-family:Georgia,'Times New Roman',serif; font-size:22px; letter-spacing:5px; color:#FAF8F4;">UTEHOTEL</div>
-                        <div style="font-size:11px; letter-spacing:3px; color:#9C7E54; margin-top:6px;">RESORTS &middot; HERITAGE</div>
+                        <div style="font-size:11px; letter-spacing:3px; color:#9C7E54; margin-top:6px;">RESORTS - HERITAGE</div>
                     </td>
                 </tr>
                 <tr>
@@ -48,9 +48,9 @@
                             <tr>
                                 <td style="padding:18px 20px; font-size:14px; line-height:1.9; color:#5D5850;">
                                     <div style="color:#24382C; font-weight:bold; margin-bottom:6px;">Sau khi xác nhận, bạn có thể</div>
-                                    <div>&#10003;&nbsp; Đặt phòng trực tuyến với ưu đãi Member Rate</div>
-                                    <div>&#10003;&nbsp; Theo dõi lịch trình lưu trú và tích lũy hạng VIP</div>
-                                    <div>&#10003;&nbsp; Nhận thông báo ưu đãi theo mùa qua email</div>
+                                    <div>✓ Đặt phòng trực tuyến với ưu đãi Member Rate</div>
+                                    <div>✓ Theo dõi lịch trình lưu trú và tích lũy hạng VIP</div>
+                                    <div>✓ Nhận thông báo ưu đãi theo mùa qua email</div>
                                 </td>
                             </tr>
                         </table>
@@ -67,14 +67,14 @@
                         </p>
                         <p style="margin:0;">
                             Nếu bạn không thực hiện đăng ký này, vui lòng bỏ qua email hoặc liên hệ
-                            <span style="color:#24382C;">concierge@utehotel.vn</span>.
+                            <span style="color:#24382C;" th:text="${supportEmail != null ? supportEmail : 'no-reply@utehotel.vn'}">support@utehotel.vn</span>.
                         </p>
                     </td>
                 </tr>
                 <tr>
                     <td style="background-color:#191816; padding:20px 32px; color:#B9B3AA; font-size:12px; line-height:1.7;">
-                        <div>UTEHotel Collection &middot; Hotline <strong style="color:#FAF8F4;">1900 6868</strong> &middot; concierge@utehotel.vn</div>
-                        <div style="margin-top:6px;">&copy; 2026 UTEHotel Collection. Email tự động, vui lòng không trả lời.</div>
+                        <div>UTEHotel Collection - Hotline <strong style="color:#FAF8F4;">1900 6868</strong> - <span style="color:#B9B3AA;" th:text="${supportEmail != null ? supportEmail : 'no-reply@utehotel.vn'}">support@utehotel.vn</span></div>
+                        <div style="margin-top:6px;">© 2026 UTEHotel Collection. Quý khách có thể phản hồi trực tiếp email này khi cần hỗ trợ.</div>
                     </td>
                 </tr>
             </table>
