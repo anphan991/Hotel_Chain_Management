@@ -32,6 +32,13 @@ docker compose -f docker/docker-compose.yml up -d postgres    # hoặc mysql / s
 | `mysql` | 3306 | hotel_chain_db | root / root |
 | `sqlserver` | 1433 | hotel_chain_db (tạo tay) | sa / YourStrong@Passw0rd |
 
+Nếu PostgreSQL đã có dữ liệu từ trước khi thêm seed FO04, danh mục dịch vụ có thể còn trống. Để thêm **dịch vụ demo** cho ba chi nhánh mẫu (chạy lại không tạo trùng):
+
+```powershell
+docker cp database/demo/seed_front_office_services_postgres.sql hotelchain-postgres:/tmp/seed_front_office_services_postgres.sql
+docker exec hotelchain-postgres psql -v ON_ERROR_STOP=1 -U postgres -d hotel_chain_db -f /tmp/seed_front_office_services_postgres.sql
+```
+
 ## 4. Chạy ứng dụng
 ```bash
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres
