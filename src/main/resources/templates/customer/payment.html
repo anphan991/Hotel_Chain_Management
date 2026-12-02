@@ -140,6 +140,7 @@
                             <div class="col-md-6 text-center">
                                 <div class="p-3 d-inline-block bg-white border shadow-sm" style="border-color: var(--ute-border) !important; border-radius: 3px;">
                                     <canvas id="vietqrCanvas" width="230" height="230" class="d-block mx-auto"></canvas>
+                                    <img id="vietqrServerImg" width="230" height="230" class="d-none mx-auto" alt="Mã VietQR thanh toán">
                                     <div id="vietqrFallbackBox" class="d-none p-3 small text-muted" style="width: 230px;">
                                         <i class="bi bi-qr-code fs-1 d-block mb-2" style="color: var(--ute-forest);"></i>
                                         <div class="text-break" style="font-size: 0.72rem;" th:text="${payment.qrCode}">QR</div>
@@ -301,8 +302,9 @@
             return;
         }
 
-        // 1. Vẽ mã VietQR từ chuỗi qrCode của PayOS
+        // 1. Vẽ mã VietQR từ chuỗi qrCode (tự động dự phòng sang PNG từ backend nếu CDN QR chưa tải được)
         const canvas = document.getElementById('vietqrCanvas');
+        const serverImg = document.getElementById('vietqrServerImg');
         const fallbackBox = document.getElementById('vietqrFallbackBox');
         if (canvas && qrPayload && typeof window.QRious === 'function') {
             new window.QRious({
@@ -313,6 +315,20 @@
                 foreground: '#1E2E24',
                 background: '#FFFFFF'
             });
+        } else if (serverImg && primaryBookingCode) {
+            if (canvas) canvas.classList.add('d-none');
+            const imgParams = new URLSearchParams();
+            imgParams.set('bookingCode', primaryBookingCode);
+            if (orderCode) imgParams.set('orderCode', orderCode);
+            if (bookingCodesCsv) imgParams.set('bookingCodes', bookingCodesCsv);
+            serverImg.onload = function () {
+                serverImg.classList.remove('d-none');
+            };
+            serverImg.onerror = function () {
+                serverImg.classList.add('d-none');
+                if (fallbackBox) fallbackBox.classList.remove('d-none');
+            };
+            serverImg.src = '/api/payments/vietqr-image?' + imgParams.toString();
         } else if (canvas && fallbackBox) {
             canvas.classList.add('d-none');
             fallbackBox.classList.remove('d-none');
@@ -338,6 +354,7 @@
         const expiredView = document.getElementById('paymentExpiredView');
         const deadlineMs = Date.now() + Math.max(0, secondsRemaining) * 1000;
         let finished = false;
+        let expiryTriggered = false;
 
         function formatMmSs(sec) {
             const safe = Math.max(0, Math.floor(sec));
@@ -359,7 +376,8 @@
             if (finished || !timerEl) return;
             const left = Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000));
             timerEl.textContent = formatMmSs(left);
-            if (left <= 0) {
+            if (left <= 0 && !expiryTriggered) {
+                expiryTriggered = true;
                 pollPaymentStatus();
             }
         }
@@ -396,7 +414,7 @@
             } catch (e) {}
         }
 
-        const pollInterval = window.setInterval(pollPaymentStatus, 3000);
+        const pollInterval = window.setInterval(pollPaymentStatus, 5000);
 
         // 4. Nút xác nhận mô phỏng PayOS Sandbox (chỉ hiển thị khi chưa cấu hình key thật)
         const sandboxBtn = document.getElementById('sandboxConfirmBtn');

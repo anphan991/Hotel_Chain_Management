@@ -25,9 +25,15 @@ import com.hotel.chain.repository.InvoiceRepository;
 import com.hotel.chain.repository.PaymentRepository;
 import com.hotel.chain.repository.RoomTypeRepository;
 import com.hotel.chain.service.QrInvoiceService;
+import com.hotel.chain.service.impl.AsyncEmailSender;
 import com.hotel.chain.service.impl.PayosGatewayService;
+import jakarta.mail.BodyPart;
+import jakarta.mail.Multipart;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeMessage;
 import jakarta.servlet.http.Cookie;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.thymeleaf.context.Context;
 import org.thymeleaf.spring6.SpringTemplateEngine;
 import org.junit.jupiter.api.DisplayName;
@@ -35,7 +41,6 @@ import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -104,6 +109,12 @@ class PayosPaymentFlowTest {
 
     @Autowired
     private SpringTemplateEngine templateEngine;
+
+    @Autowired
+    private AsyncEmailSender asyncEmailSender;
+
+    @Value("${app.mail.from:no-reply@utehotel.vn}")
+    private String configuredMailFrom;
 
     private Cookie loginAs(String username, String password) throws Exception {
         MvcResult res = mockMvc.perform(post("/login")
@@ -740,11 +751,38 @@ class PayosPaymentFlowTest {
         String guestOkCode = objectMapper.readTree(guestOkRes.getResponse().getContentAsString())
             .path("data").path("bookingCode").asText();
 
+        assertThat(payosGatewayService.isLiveConfigured()).isFalse();
+
         mockMvc.perform(get("/booking/payment")
                 .param("bookingCode", guestOkCode))
             .andExpect(status().isOk())
             .andExpect(view().name("customer/payment"))
-            .andExpect(model().attributeDoesNotExist("paymentError"));
+            .andExpect(model().attributeDoesNotExist("paymentError"))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("vietqrServerImg")));
+
+        // Kiểm tra endpoint dự phòng ảnh QR ZXing cho VietQR trả về PNG hợp lệ
+        MvcResult qrImgRes = mockMvc.perform(get("/api/payments/vietqr-image")
+                .param("bookingCode", guestOkCode))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.IMAGE_PNG))
+            .andReturn();
+        byte[] qrImgBytes = qrImgRes.getResponse().getContentAsByteArray();
+        assertThat(qrImgBytes.length).isGreaterThan(200);
+        assertThat(qrImgBytes[0]).isEqualTo((byte) 0x89);
+        assertThat(qrImgBytes[1]).isEqualTo((byte) 0x50);
+        assertThat(qrImgBytes[2]).isEqualTo((byte) 0x4E);
+        assertThat(qrImgBytes[3]).isEqualTo((byte) 0x47);
+
+        mockMvc.perform(post("/api/payments/sandbox-confirm")
+                .param("bookingCode", guestOkCode))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.paid").value(true));
+
+        mockMvc.perform(get("/booking/my-bookings")
+                .param("bookingCode", guestOkCode)
+                .param("phone", "0912345678"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Tra cứu hóa đơn")));
 
         // 2. Khách chưa đăng nhập dùng đúng CCCD đang gắn tài khoản thành viên customer1 (001200000123) -> báo 409 ngay ở Bước 1, không tạo đơn mồ côi
         String guestMemberCccdPayload = String.format(
@@ -799,5 +837,171 @@ class PayosPaymentFlowTest {
             .andExpect(content().string(org.hamcrest.Matchers.containsString("Đơn đặt phòng này thuộc tài khoản hội viên")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/login\"")))
             .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Phòng vừa có thay đổi về tình trạng trống"))));
+    }
+
+    @Test
+    @Order(8)
+    @DisplayName("UC31 - Email gửi đi dựng chuẩn multipart/alternative (plain-text + HTML), có Reply-To và đồng bộ supportEmail")
+    void emailDeliverability_multipartAlternativeReplyToAndMatchingSupportEmail() throws Exception {
+        String lookupUrl = qrInvoiceService.buildDefaultLookupUrl("BK-TEST-MIME-01", "0901234567");
+
+        Map<String, Object> confirmedVars = new LinkedHashMap<>();
+        confirmedVars.put("bookingCode", "BK-TEST-MIME-01");
+        confirmedVars.put("customerName", "Nguyễn Văn Kiểm Tra");
+        confirmedVars.put("branchName", "UTEHotel Đà Nẵng");
+        confirmedVars.put("branchAddress", "01 Võ Nguyên Giáp, Đà Nẵng");
+        confirmedVars.put("branchPhone", "0236-3888999");
+        confirmedVars.put("checkIn", "13-12-2026");
+        confirmedVars.put("checkOut", "15-12-2026");
+        confirmedVars.put("nights", 2);
+        confirmedVars.put("roomTypes", List.of("Deluxe Ocean View"));
+        confirmedVars.put("roomNumbers", List.of("502"));
+        confirmedVars.put("totalAmount", "4.000.000 ₫");
+        confirmedVars.put("depositAmount", "2.000.000 ₫");
+        confirmedVars.put("remainingAmount", "2.000.000 ₫");
+        confirmedVars.put("lookupUrl", lookupUrl);
+        confirmedVars.put("hasLookupQr", true);
+
+        byte[] qrBytes = qrInvoiceService.generateQrPng(lookupUrl, 180);
+        assertDeliverableMimeMessage(
+            "Xác nhận đặt phòng BK-TEST-MIME-01 - UTEHotel",
+            "email/booking-confirmed",
+            confirmedVars,
+            Map.of("lookupQr", qrBytes),
+            List.of("BK-TEST-MIME-01", "48 giờ", lookupUrl, configuredMailFrom),
+            List.of("BK-TEST-MIME-01", "cid:lookupQr", "48 giờ", configuredMailFrom),
+            "lookupQr"
+        );
+
+        Map<String, Object> cancelledVars = new LinkedHashMap<>();
+        cancelledVars.put("bookingCode", "BK-TEST-MIME-02");
+        cancelledVars.put("customerName", "Nguyễn Văn Kiểm Tra");
+        cancelledVars.put("branchName", "UTEHotel Đà Nẵng");
+        cancelledVars.put("branchAddress", "01 Võ Nguyên Giáp, Đà Nẵng");
+        cancelledVars.put("branchPhone", "0236-3888999");
+        cancelledVars.put("checkIn", "20-12-2026");
+        cancelledVars.put("checkOut", "22-12-2026");
+        cancelledVars.put("nights", 2);
+        cancelledVars.put("refundEligible", true);
+        cancelledVars.put("refundAmount", "2.000.000 ₫");
+        cancelledVars.put("homeUrl", "http://localhost:8080/rooms");
+
+        assertDeliverableMimeMessage(
+            "Hủy đặt phòng BK-TEST-MIME-02 - UTEHotel",
+            "email/booking-cancelled",
+            cancelledVars,
+            null,
+            List.of("BK-TEST-MIME-02", configuredMailFrom),
+            List.of("BK-TEST-MIME-02", configuredMailFrom),
+            null
+        );
+
+        assertDeliverableMimeMessage(
+            "Xác nhận tài khoản UTEHotel của bạn",
+            "email/account-confirmation",
+            Map.of(
+                "fullName", "Trần Bảo Minh",
+                "confirmationUrl", "http://localhost:8080/confirm-account?token=verify-123"
+            ),
+            null,
+            List.of("http://localhost:8080/confirm-account?token=verify-123", configuredMailFrom),
+            List.of("Trần Bảo Minh", configuredMailFrom),
+            null
+        );
+
+        assertDeliverableMimeMessage(
+            "Mã xác thực khôi phục mật khẩu UTEHotel",
+            "email/password-reset",
+            Map.of(
+                "fullName", "Trần Bảo Minh",
+                "otp", "654321",
+                "expiryMinutes", 15L
+            ),
+            null,
+            List.of("654321", configuredMailFrom),
+            List.of("654321", configuredMailFrom),
+            null
+        );
+    }
+
+    private void assertDeliverableMimeMessage(
+        String subject,
+        String templateName,
+        Map<String, Object> variables,
+        Map<String, byte[]> inlinePngImages,
+        List<String> expectedPlainSnippets,
+        List<String> expectedHtmlSnippets,
+        String expectedInlineCid
+    ) throws Exception {
+        MimeMessage message = asyncEmailSender.buildMimeMessage(
+            "guest.test@example.com", subject, templateName, variables, inlinePngImages
+        );
+        message.saveChanges();
+
+        assertThat(message.getFrom()).isNotEmpty();
+        assertThat(((InternetAddress) message.getFrom()[0]).getAddress()).isEqualTo(configuredMailFrom);
+        assertThat(message.getReplyTo()).isNotEmpty();
+        assertThat(((InternetAddress) message.getReplyTo()[0]).getAddress()).isEqualTo(configuredMailFrom);
+
+        StringBuilder plainBuilder = new StringBuilder();
+        StringBuilder htmlBuilder = new StringBuilder();
+        List<String> inlineCids = new java.util.ArrayList<>();
+        collectMimeParts(message.getContent(), null, plainBuilder, htmlBuilder, inlineCids);
+
+        String plainText = plainBuilder.toString();
+        String htmlBody = htmlBuilder.toString();
+
+        assertThat(plainText).isNotBlank();
+        assertThat(htmlBody).isNotBlank();
+        assertThat(plainText).doesNotContain("<html").doesNotContain("<table");
+        assertThat(plainText.toLowerCase(java.util.Locale.ROOT))
+            .doesNotContain("vui lòng không trả lời")
+            .doesNotContain("concierge@utehotel.vn");
+        assertThat(htmlBody.toLowerCase(java.util.Locale.ROOT))
+            .doesNotContain("vui lòng không trả lời")
+            .doesNotContain("concierge@utehotel.vn");
+
+        for (String expected : expectedPlainSnippets) {
+            assertThat(plainText).contains(expected);
+        }
+        for (String expected : expectedHtmlSnippets) {
+            assertThat(htmlBody).contains(expected);
+        }
+        if (expectedInlineCid != null) {
+            assertThat(inlineCids).anySatisfy(cid -> assertThat(cid).contains(expectedInlineCid));
+        }
+    }
+
+    private void collectMimeParts(
+        Object content,
+        String mimeTypeHint,
+        StringBuilder plainOut,
+        StringBuilder htmlOut,
+        List<String> inlineCids
+    ) throws Exception {
+        if (content instanceof Multipart multipart) {
+            for (int i = 0; i < multipart.getCount(); i++) {
+                BodyPart part = multipart.getBodyPart(i);
+                String[] cids = part.getHeader("Content-ID");
+                if (cids != null) {
+                    for (String cid : cids) {
+                        inlineCids.add(cid);
+                    }
+                }
+                if (part.isMimeType("multipart/*")) {
+                    collectMimeParts(part.getContent(), part.getContentType(), plainOut, htmlOut, inlineCids);
+                } else if (part.isMimeType("text/plain")) {
+                    plainOut.append(part.getContent().toString());
+                } else if (part.isMimeType("text/html")) {
+                    htmlOut.append(part.getContent().toString());
+                }
+            }
+        } else if (content instanceof String text) {
+            if (mimeTypeHint != null && mimeTypeHint.toLowerCase(java.util.Locale.ROOT).contains("text/html")) {
+                htmlOut.append(text);
+            } else {
+                plainOut.append(text);
+            }
+        }
     }
 }

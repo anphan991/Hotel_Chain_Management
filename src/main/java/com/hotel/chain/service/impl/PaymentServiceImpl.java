@@ -47,6 +47,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Slf4j
@@ -59,10 +60,12 @@ public class PaymentServiceImpl implements PaymentService {
         BookingStatus.CHECKED_IN
     );
     private static final BigDecimal ONLINE_DEPOSIT_RATE = new BigDecimal("0.50");
+    private static final long REMOTE_SYNC_COOLDOWN_SECONDS = 4L;
     private static final String DEFAULT_ROOM_IMAGE =
         "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=400&q=80";
 
     private final Object paymentLock = new Object();
+    private final Map<Long, LocalDateTime> lastRemoteSyncAt = new ConcurrentHashMap<>();
 
     private final BookingRepository bookingRepository;
     private final BookingDetailRepository bookingDetailRepository;
@@ -294,9 +297,10 @@ public class PaymentServiceImpl implements PaymentService {
 
         String bankRef = payload.getData().get("reference") != null
             ? String.valueOf(payload.getData().get("reference"))
-            : ("PAYOS-" + orderCode);
+            : ("VQR-" + orderCode);
 
         markBookingsAsPaid(bookings, orderCode, bankRef);
+        lastRemoteSyncAt.remove(orderCode);
         return true;
     }
 
@@ -307,6 +311,18 @@ public class PaymentServiceImpl implements PaymentService {
         Long orderCode,
         List<String> bookingCodes,
         Long authenticatedAccountId
+    ) {
+        return checkAndSyncPaymentStatus(bookingCode, orderCode, bookingCodes, authenticatedAccountId, false);
+    }
+
+    @Override
+    @Transactional
+    public BookingStatusResponseDTO checkAndSyncPaymentStatus(
+        String bookingCode,
+        Long orderCode,
+        List<String> bookingCodes,
+        Long authenticatedAccountId,
+        boolean forceRemoteSync
     ) {
         expireOverduePaymentLocks();
 
@@ -323,19 +339,56 @@ public class PaymentServiceImpl implements PaymentService {
 
         if (targets.stream().anyMatch(b -> b.getStatus() == BookingStatus.PENDING)
             && effectiveOrderCode != null
-            && payosGatewayService.isLiveConfigured()) {
+            && payosGatewayService.isLiveConfigured()
+            && (forceRemoteSync || shouldQueryPayosRemote(effectiveOrderCode))) {
             String remoteStatus = payosGatewayService.queryPaymentLinkStatus(effectiveOrderCode);
             if ("PAID".equalsIgnoreCase(remoteStatus)) {
                 List<Booking> pendingTargets = targets.stream()
                     .filter(b -> b.getStatus() == BookingStatus.PENDING)
                     .toList();
                 markBookingsAsPaid(pendingTargets, effectiveOrderCode, "VQR-" + effectiveOrderCode);
+                lastRemoteSyncAt.remove(effectiveOrderCode);
                 targets = loadTargetsByCodesOrOrder(bookingCode, effectiveOrderCode, bookingCodes);
                 primary = targets.get(0);
             }
         }
 
         return buildStatusResponse(targets, primary);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public String getActivePaymentQrPayload(
+        String bookingCode,
+        Long orderCode,
+        List<String> bookingCodes,
+        Long authenticatedAccountId
+    ) {
+        List<Booking> targets = loadTargetsByCodesOrOrder(bookingCode, orderCode, bookingCodes);
+        if (targets.isEmpty()) {
+            throw new ResourceNotFoundException("Không tìm thấy đơn đặt phòng để tạo mã VietQR.");
+        }
+        for (Booking booking : targets) {
+            validateBookingOwnership(booking, authenticatedAccountId);
+        }
+        Booking primary = targets.get(0);
+        if (primary.getStatus() != BookingStatus.PENDING || !StringUtils.hasText(primary.getPayosQrCode())) {
+            return null;
+        }
+        return primary.getPayosQrCode();
+    }
+
+    private boolean shouldQueryPayosRemote(long orderCode) {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime lastQueried = lastRemoteSyncAt.get(orderCode);
+        if (lastQueried != null && Duration.between(lastQueried, now).getSeconds() < REMOTE_SYNC_COOLDOWN_SECONDS) {
+            return false;
+        }
+        if (lastRemoteSyncAt.size() > 500) {
+            lastRemoteSyncAt.clear();
+        }
+        lastRemoteSyncAt.put(orderCode, now);
+        return true;
     }
 
     @Override

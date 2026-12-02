@@ -5,18 +5,23 @@ import com.hotel.chain.dto.request.CreatePayosUrlRequest;
 import com.hotel.chain.dto.request.PayosWebhookPayload;
 import com.hotel.chain.dto.response.BookingStatusResponseDTO;
 import com.hotel.chain.dto.response.PayosPaymentResponseDTO;
+import com.hotel.chain.exception.ResourceNotFoundException;
 import com.hotel.chain.security.CustomUserDetails;
 import com.hotel.chain.service.PaymentService;
+import com.hotel.chain.service.QrInvoiceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
@@ -26,9 +31,11 @@ import java.util.Map;
 public class PaymentApiController {
 
     private final PaymentService paymentService;
+    private final QrInvoiceService qrInvoiceService;
 
-    public PaymentApiController(PaymentService paymentService) {
+    public PaymentApiController(PaymentService paymentService, QrInvoiceService qrInvoiceService) {
         this.paymentService = paymentService;
+        this.qrInvoiceService = qrInvoiceService;
     }
 
     @PostMapping("/create-payos-url")
@@ -45,13 +52,24 @@ public class PaymentApiController {
                 .build()
                 .toUriString();
             if (StringUtils.hasText(origin)) {
-                String codeParam = StringUtils.hasText(request.getBookingCode())
-                    ? request.getBookingCode().trim()
-                    : "";
-                if (StringUtils.hasText(codeParam)) {
-                    request.setReturnUrl(origin + "/booking/success?bookingCode=" + codeParam);
+                LinkedHashSet<String> allCodes = new LinkedHashSet<>();
+                if (StringUtils.hasText(request.getBookingCode())) {
+                    allCodes.add(request.getBookingCode().trim());
+                }
+                if (request.getBookingCodes() != null) {
+                    request.getBookingCodes().stream()
+                        .filter(StringUtils::hasText)
+                        .map(String::trim)
+                        .forEach(allCodes::add);
+                }
+                if (!allCodes.isEmpty()) {
+                    String primaryCode = allCodes.iterator().next();
+                    String multiParam = allCodes.size() > 1 ? "&bookingCodes=" + String.join(",", allCodes) : "";
+                    request.setReturnUrl(origin + "/booking/success?bookingCode=" + primaryCode + multiParam);
                     if (!StringUtils.hasText(request.getCancelUrl())) {
-                        request.setCancelUrl(origin + "/booking/payment?bookingCode=" + codeParam + "&cancelled=true");
+                        request.setCancelUrl(
+                            origin + "/booking/payment?bookingCode=" + primaryCode + multiParam + "&cancelled=true"
+                        );
                     }
                 }
             }
@@ -95,6 +113,32 @@ public class PaymentApiController {
             bookingCode, orderCode, bookingCodes, accountId
         );
         return ResponseEntity.ok(ApiResponse.ok(dto));
+    }
+
+    @GetMapping("/vietqr-image")
+    @Operation(summary = "Sinh ảnh PNG mã VietQR trực tiếp từ backend (dự phòng khi trình duyệt không tải được CDN QR)")
+    public ResponseEntity<byte[]> getVietQrImage(
+        @RequestParam(value = "bookingCode", required = false) String bookingCode,
+        @RequestParam(value = "orderCode", required = false) Long orderCode,
+        @RequestParam(value = "bookingCodes", required = false) List<String> bookingCodes,
+        @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        try {
+            Long accountId = userDetails != null ? userDetails.getAccountId() : null;
+            String qrPayload = paymentService.getActivePaymentQrPayload(bookingCode, orderCode, bookingCodes, accountId);
+            if (!StringUtils.hasText(qrPayload)) {
+                return ResponseEntity.notFound().build();
+            }
+            byte[] png = qrInvoiceService.generateQrPng(qrPayload, 240);
+            return ResponseEntity.ok()
+                .contentType(MediaType.IMAGE_PNG)
+                .cacheControl(CacheControl.noStore())
+                .body(png);
+        } catch (ResourceNotFoundException ex) {
+            return ResponseEntity.notFound().build();
+        } catch (IllegalStateException | IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().build();
+        }
     }
 
     @PostMapping("/sandbox-confirm")
