@@ -42,6 +42,23 @@ class FrontOfficeWorkflowTest {
 
     @Test
     @WithUserDetails(value = "reception_hn", userDetailsServiceBeanName = "customUserDetailsService")
+    void freshDatabaseContainsConfirmedDemoBookingReadyForCheckIn() throws Exception {
+        Booking demo = bookings.findByBookingCode("BK-DEMO-CHECKIN").orElseThrow();
+        assertThat(demo.getStatus()).isEqualTo(BookingStatus.CONFIRMED);
+        assertThat(demo.getCheckInDate()).isEqualTo(LocalDate.now());
+        BookingDetail detail = details.findByBookingId(demo.getId()).get(0);
+        assertThat(detail.getRoom().getRoomNumber()).isEqualTo("201");
+        assertThat(detail.getRoom().getStatus()).isEqualTo(RoomStatus.RESERVED);
+        Invoice invoice = invoices.findByBookingId(demo.getId()).orElseThrow();
+        assertThat(invoice.getDepositDeducted()).isEqualByComparingTo("1400000");
+        assertThat(payments.findByInvoiceIdOrderByPaymentTimeDesc(invoice.getId())).hasSize(1);
+        mvc.perform(get("/reception/check-in/{id}", demo.getId()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("BK-DEMO-CHECKIN")));
+    }
+
+    @Test
+    @WithUserDetails(value = "reception_hn", userDetailsServiceBeanName = "customUserDetailsService")
     void checkInServicesAndCheckOutSettleExactAmountAndReleaseRoomForCleaning() throws Exception {
         Account receptionist = accounts.findByUsername("reception_hn").orElseThrow();
         Room room = rooms.findByBranchIdAndStatus(receptionist.getBranch().getId(), RoomStatus.AVAILABLE)
