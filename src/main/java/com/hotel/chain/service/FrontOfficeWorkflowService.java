@@ -35,6 +35,7 @@ public class FrontOfficeWorkflowService {
     private final PaymentRepository payments;
     private final MembershipService membership;
     private final UserNotificationService userNotificationService;
+    private final RoomRealtimeService realtime;
     private final BigDecimal vatPercent;
 
     public FrontOfficeWorkflowService(
@@ -42,6 +43,7 @@ public class FrontOfficeWorkflowService {
         CustomerRepository customers, AccountRepository accounts, HotelServiceRepository services,
         ServiceUsageRepository usages, InvoiceRepository invoices, PaymentRepository payments,
         MembershipService membership, UserNotificationService userNotificationService,
+        RoomRealtimeService realtime,
         @Value("${app.invoice.vat-percent:8}") BigDecimal vatPercent
     ) {
         this.bookings = bookings;
@@ -55,6 +57,7 @@ public class FrontOfficeWorkflowService {
         this.payments = payments;
         this.membership = membership;
         this.userNotificationService = userNotificationService;
+        this.realtime = realtime;
         this.vatPercent = vatPercent;
     }
 
@@ -170,6 +173,7 @@ public class FrontOfficeWorkflowService {
             details.save(detail);
             chosen.setStatus(RoomStatus.OCCUPIED);
             rooms.save(chosen);
+            realtime.roomChanged(chosen, booking.getCustomer().getFullName());
         }
         Set<Long> futureBooked = new HashSet<>(rooms.findFutureBookedRoomIdsExcludingBooking(
             branchId, bookingId, ACTIVE_STATUSES));
@@ -178,6 +182,7 @@ public class FrontOfficeWorkflowService {
                 Room old = lockedRooms.get(oldRoomId);
                 old.setStatus(futureBooked.contains(oldRoomId) ? RoomStatus.RESERVED : RoomStatus.AVAILABLE);
                 rooms.save(old);
+                realtime.roomChanged(old, null);
             }
         }
         booking.setStatus(BookingStatus.CHECKED_IN);
@@ -301,6 +306,7 @@ public class FrontOfficeWorkflowService {
             room.setStatus(RoomStatus.AVAILABLE);
             room.setCleaningStatus(CleaningStatus.CLEANING);
             rooms.save(room);
+            realtime.roomChanged(room, null);
         }
         booking.setStatus(BookingStatus.CHECKED_OUT);
         bookings.save(booking);

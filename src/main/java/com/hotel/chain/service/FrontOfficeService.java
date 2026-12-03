@@ -65,6 +65,7 @@ public class FrontOfficeService {
     private final PaymentRepository paymentRepository;
     private final MembershipService membershipService;
     private final UserNotificationService userNotificationService;
+    private final RoomRealtimeService realtime;
 
     public FrontOfficeService(
         BookingRepository bookingRepository,
@@ -76,7 +77,8 @@ public class FrontOfficeService {
         InvoiceRepository invoiceRepository,
         PaymentRepository paymentRepository,
         MembershipService membershipService,
-        UserNotificationService userNotificationService
+        UserNotificationService userNotificationService,
+        RoomRealtimeService realtime
     ) {
         this.bookingRepository = bookingRepository;
         this.bookingDetailRepository = bookingDetailRepository;
@@ -88,6 +90,7 @@ public class FrontOfficeService {
         this.paymentRepository = paymentRepository;
         this.membershipService = membershipService;
         this.userNotificationService = userNotificationService;
+        this.realtime = realtime;
     }
 
     @Transactional(readOnly = true)
@@ -259,6 +262,7 @@ public class FrontOfficeService {
 
         room.setStatus(RoomStatus.RESERVED);
         roomRepository.save(room);
+        realtime.roomChanged(room, customer.getFullName());
         return booking.getBookingCode();
     }
 

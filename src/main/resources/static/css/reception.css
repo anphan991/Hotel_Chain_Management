@@ -1384,3 +1384,10 @@ a.reception-kpi-card:hover {
         animation-iteration-count: 1 !important;
     }
 }
+:root{--fo-notice-offset:1.5rem}
+.reception-notice-stack{position:fixed;z-index:1090;right:var(--fo-notice-offset);bottom:var(--fo-notice-offset);display:grid;gap:.65rem;max-width:min(380px,calc(100vw - 2rem))}
+.reception-notice{display:grid;gap:.25rem;padding:1rem 1.1rem;background:var(--fo-navy-950);color:var(--fo-white);border-radius:var(--fo-radius-md);box-shadow:var(--fo-shadow-md)}
+.reception-notice strong{font-size:.95rem}
+.reception-notice span{font-size:.88rem}
+.reception-notice a{color:var(--fo-white);font-size:.85rem;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+@media(max-width:600px){:root{--fo-notice-offset:1rem}}
