@@ -1352,6 +1352,28 @@ a.reception-kpi-card:hover {
     }
 }
 
+.reception-bill-summary {
+    max-width: 580px;
+    margin: 0;
+}
+
+.reception-bill-summary > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 9px 0;
+    border-bottom: 1px solid #e7e2d9;
+}
+
+.reception-bill-summary dt { font-weight: 500; }
+.reception-bill-summary dd { margin: 0; font-weight: 700; text-align: right; }
+.reception-bill-summary .reception-bill-due {
+    color: #24382c;
+    font-size: 1.35rem;
+    border-top: 2px solid #24382c;
+    border-bottom: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

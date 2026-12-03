@@ -84,9 +84,9 @@ Các màn hình được phân loại theo **5 dạng màn hình chuẩn kỹ ng
 |---|---|---|---|---|---|
 | `FO01` | Sơ đồ phòng trực quan Realtime (`/branch/room-grid`) | Tra cứu & Danh sách | Quản lý chi nhánh, Lễ tân | Lưới sơ đồ phòng theo tầng hiển thị màu sắc trạng thái realtime (Xanh=Trống, Đỏ=Đang ở, Vàng=Đã đặt, Lam=Đang dọn, Xám=Bảo trì) qua WebSocket | UC17 · REQ-020, REQ-038 |
 | `FO02` | Đặt phòng trực tiếp tại quầy (`/branch/walk-in`) | Nhập liệu & Lưu trữ | Lễ tân, Quản lý | Tạo phiếu đặt phòng cho khách vãng lai đến trực tiếp: chọn phòng trống ngay, nhập thông tin khách, thu tiền cọc mặt tiền | UC21 · REQ-021, REQ-027 |
-| `FO03` | Thủ tục Check-in nhận phòng (`/branch/check-in/{id}`) | Xử lý giao dịch | Lễ tân, Quản lý | Đối chiếu mã đặt phòng, kiểm tra và cập nhật CCCD/Hộ chiếu khách, gán số phòng vật lý chính thức, bàn giao thẻ phòng | UC22 · REQ-022, REQ-023 |
-| `FO04` | Ghi nhận dịch vụ phòng (`/branch/services/record`) | Nhập liệu & Lưu trữ | Lễ tân, Buồng phòng | Chọn số phòng đang ở, tra cứu dịch vụ khách sạn (Minibar, Giặt ủi, Ăn uống), chọn số lượng; hệ thống tự tính tổng tiền | UC23 · REQ-025 |
-| `FO05` | Check-out & Quyết toán hóa đơn (`/branch/check-out/{id}`) | Xử lý giao dịch | Lễ tân, Quản lý | Tổng hợp tiền phòng + dịch vụ phát sinh - tiền cọc; thu tiền mặt hoặc quét thẻ; xuất và in hóa đơn thanh toán VAT | UC24 · REQ-014, REQ-015, REQ-023 |
+| `FO03` | Thủ tục Check-in nhận phòng (`/reception/check-in/{id}`) | Xử lý giao dịch | Lễ tân, Quản lý | Đối chiếu mã đặt phòng, kiểm tra CCCD/Hộ chiếu khách, gán phòng sạch đúng hạng | UC32 · Sprint 2 C2.1 |
+| `FO04` | Ghi nhận dịch vụ phòng (`/reception/services/record`) | Nhập liệu & Lưu trữ | Lễ tân, Quản lý | Chọn phòng đang ở, tra cứu dịch vụ chi nhánh, nhập số lượng và lưu đơn giá tại thời điểm dùng | UC33 · Sprint 2 C2.2 |
+| `FO05` | Check-out & Quyết toán hóa đơn (`/reception/check-out/{id}`) | Xử lý giao dịch | Lễ tân, Quản lý | Tổng hợp tiền phòng thực tế, dịch vụ, ưu đãi và cọc; ghi nhận thu tiền, chuyển phòng sang chờ dọn và in hóa đơn thanh toán | UC34 · Sprint 2 C2.3 |
 | `FO06` | Quản lý danh sách đơn đặt phòng (`/branch/bookings`) | Tra cứu & Danh sách | Lễ tân, Quản lý | Danh sách đơn đặt tại chi nhánh có lọc theo ngày nhận/trả phòng, trạng thái xử lý; thao tác tiếp nhận hoặc hủy đơn | UC13, UC21 · REQ-014, REQ-021 |
 
 ---

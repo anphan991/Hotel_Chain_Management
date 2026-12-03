@@ -52,6 +52,14 @@ public class Invoice implements Serializable {
     @Builder.Default
     private BigDecimal totalAmount = BigDecimal.ZERO;
 
+    @Column(name = "vat_percent", precision = 5, scale = 2)
+    @Builder.Default
+    private BigDecimal vatPercent = BigDecimal.ZERO;
+
+    @Column(name = "vat_amount", precision = 12, scale = 2)
+    @Builder.Default
+    private BigDecimal vatAmount = BigDecimal.ZERO;
+
     @Column(name = "remaining_amount", nullable = false, precision = 12, scale = 2)
     @Builder.Default
     private BigDecimal remainingAmount = BigDecimal.ZERO;

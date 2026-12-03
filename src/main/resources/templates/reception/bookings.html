@@ -21,6 +21,8 @@
         <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
         <span>Đã tạo đơn tại quầy <strong th:text="${createdCode}">WI-20261121-ABC123</strong> và giữ phòng thành công.</span>
     </div>
+    <div class="alert alert-success" role="status" th:if="${success}" th:text="${success}"></div>
+    <div class="alert alert-danger" role="alert" th:if="${error}" th:text="${error}"></div>
 
     <section class="reception-panel" aria-labelledby="booking-filter-title">
         <div class="reception-panel-heading">
@@ -154,10 +156,21 @@
                                 <i class="bi bi-eye" aria-hidden="true"></i>
                                 <span class="visually-hidden">Xem chi tiết</span>
                             </button>
-                            <button class="btn reception-table-action" type="button" disabled title="Chức năng chưa được triển khai">
+                            <a class="btn reception-table-action" th:if="${booking.status.name() == 'CONFIRMED'}"
+                               th:href="@{/reception/check-in/{id}(id=${booking.id})}" title="Tiến hành Check-in">
                                 <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
                                 <span class="visually-hidden">Tiến hành Check-in</span>
-                            </button>
+                            </a>
+                            <a class="btn reception-table-action" th:if="${booking.status.name() == 'CHECKED_IN'}"
+                               th:href="@{/reception/check-out/{id}(id=${booking.id})}" title="Tiến hành Check-out">
+                                <i class="bi bi-receipt" aria-hidden="true"></i>
+                                <span class="visually-hidden">Tiến hành Check-out</span>
+                            </a>
+                            <a class="btn reception-table-action" th:if="${booking.status.name() == 'CHECKED_OUT'}"
+                               th:href="@{/reception/invoices/{id}/print(id=${booking.id})}" title="In hóa đơn">
+                                <i class="bi bi-printer" aria-hidden="true"></i>
+                                <span class="visually-hidden">In hóa đơn</span>
+                            </a>
                         </div>
                     </td>
                 </tr>

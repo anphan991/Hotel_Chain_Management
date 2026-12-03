@@ -48,6 +48,10 @@ server:
 app:
   base-url: ${APP_BASE_URL:http://localhost:8080}
 
+  invoice:
+    # Giá phòng/dịch vụ đã gồm VAT; đặt mức phù hợp với thời điểm và từng nghiệp vụ khi triển khai thực tế.
+    vat-percent: ${APP_INVOICE_VAT_PERCENT:8}
+
   payos:
     client-id: ${PAYOS_CLIENT_ID:}
     api-key: ${PAYOS_API_KEY:}

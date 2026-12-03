@@ -41,6 +41,10 @@ public class DatabaseSeeder implements CommandLineRunner {
     private final ReviewRepository reviewRepository;
     private final MembershipTierPolicyRepository membershipTierPolicyRepository;
     private final LoyaltyTransactionRepository loyaltyTransactionRepository;
+    private final InvoiceRepository invoiceRepository;
+    private final PaymentRepository paymentRepository;
+    private final ServiceCategoryRepository serviceCategoryRepository;
+    private final HotelServiceRepository hotelServiceRepository;
     private final PasswordEncoder passwordEncoder;
 
     public DatabaseSeeder(
@@ -57,6 +61,10 @@ public class DatabaseSeeder implements CommandLineRunner {
         ReviewRepository reviewRepository,
         MembershipTierPolicyRepository membershipTierPolicyRepository,
         LoyaltyTransactionRepository loyaltyTransactionRepository,
+        InvoiceRepository invoiceRepository,
+        PaymentRepository paymentRepository,
+        ServiceCategoryRepository serviceCategoryRepository,
+        HotelServiceRepository hotelServiceRepository,
         PasswordEncoder passwordEncoder
     ) {
         this.branchRepository = branchRepository;
@@ -72,6 +80,10 @@ public class DatabaseSeeder implements CommandLineRunner {
         this.reviewRepository = reviewRepository;
         this.membershipTierPolicyRepository = membershipTierPolicyRepository;
         this.loyaltyTransactionRepository = loyaltyTransactionRepository;
+        this.invoiceRepository = invoiceRepository;
+        this.paymentRepository = paymentRepository;
+        this.serviceCategoryRepository = serviceCategoryRepository;
+        this.hotelServiceRepository = hotelServiceRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -370,7 +382,7 @@ public class DatabaseSeeder implements CommandLineRunner {
         // 6. Physical Rooms
         roomRepository.save(Room.builder().branch(hanoi).roomType(hnStd).roomNumber("101").floorNum(1).status(RoomStatus.AVAILABLE).cleaningStatus(CleaningStatus.CLEAN).build());
         roomRepository.save(Room.builder().branch(hanoi).roomType(hnStd).roomNumber("102").floorNum(1).status(RoomStatus.AVAILABLE).cleaningStatus(CleaningStatus.CLEAN).build());
-        roomRepository.save(Room.builder().branch(hanoi).roomType(hnDlx).roomNumber("201").floorNum(2).status(RoomStatus.AVAILABLE).cleaningStatus(CleaningStatus.CLEAN).build());
+        Room room201Hn = roomRepository.save(Room.builder().branch(hanoi).roomType(hnDlx).roomNumber("201").floorNum(2).status(RoomStatus.RESERVED).cleaningStatus(CleaningStatus.CLEAN).build());
         Room room202Hn = roomRepository.save(Room.builder().branch(hanoi).roomType(hnDlx).roomNumber("202").floorNum(2).status(RoomStatus.OCCUPIED).cleaningStatus(CleaningStatus.CLEAN).build());
         roomRepository.save(Room.builder().branch(hanoi).roomType(hnSui).roomNumber("301").floorNum(3).status(RoomStatus.AVAILABLE).cleaningStatus(CleaningStatus.CLEAN).build());
 
@@ -383,6 +395,23 @@ public class DatabaseSeeder implements CommandLineRunner {
         roomRepository.save(Room.builder().branch(saigon).roomType(sgDlx).roomNumber("501").floorNum(5).status(RoomStatus.AVAILABLE).cleaningStatus(CleaningStatus.CLEAN).build());
         roomRepository.save(Room.builder().branch(saigon).roomType(sgDlx).roomNumber("502").floorNum(5).status(RoomStatus.AVAILABLE).cleaningStatus(CleaningStatus.CLEAN).build());
         roomRepository.save(Room.builder().branch(saigon).roomType(sgSui).roomNumber("801").floorNum(8).status(RoomStatus.AVAILABLE).cleaningStatus(CleaningStatus.CLEAN).build());
+
+        // Danh mục mẫu để lễ tân demo ghi nhận minibar và giặt ủi.
+        ServiceCategory minibarCategory = serviceCategoryRepository.save(ServiceCategory.builder()
+            .categoryName("Đồ uống minibar").build());
+        ServiceCategory laundryCategory = serviceCategoryRepository.save(ServiceCategory.builder()
+            .categoryName("Giặt ủi").build());
+        for (HotelBranch branch : List.of(hanoi, danang, saigon)) {
+            hotelServiceRepository.save(HotelService.builder().branch(branch).category(minibarCategory)
+                .serviceCode("COCA").serviceName("Coca-cola").unit("lon")
+                .unitPrice(new BigDecimal("35000.00")).isActive(true).build());
+            hotelServiceRepository.save(HotelService.builder().branch(branch).category(minibarCategory)
+                .serviceCode("WATER").serviceName("Nước suối").unit("chai")
+                .unitPrice(new BigDecimal("20000.00")).isActive(true).build());
+            hotelServiceRepository.save(HotelService.builder().branch(branch).category(laundryCategory)
+                .serviceCode("LAUNDRY").serviceName("Giặt ủi").unit("lần")
+                .unitPrice(new BigDecimal("80000.00")).isActive(true).build());
+        }
 
         // 7. Room Images
         seedImagesForRoomType(hnStd,
@@ -449,6 +478,45 @@ public class DatabaseSeeder implements CommandLineRunner {
             .pricePerNight(new BigDecimal("1400000.00"))
             .numGuests(2)
             .status("CHECKED_IN")
+            .build());
+
+        // Đơn CONFIRMED có cọc và phòng vật lý để demo FO03 ngay trên DB mới.
+        Booking checkInDemo = bookingRepository.save(Booking.builder()
+            .bookingCode("BK-DEMO-CHECKIN")
+            .branch(hanoi)
+            .customer(cust2)
+            .createdByStaff(receptionHn)
+            .bookingChannel("DIRECT")
+            .checkInDate(LocalDate.now())
+            .checkOutDate(LocalDate.now().plusDays(2))
+            .totalAmount(new BigDecimal("2800000.00"))
+            .depositAmount(new BigDecimal("1400000.00"))
+            .status(BookingStatus.CONFIRMED)
+            .build());
+        bookingDetailRepository.save(BookingDetail.builder()
+            .booking(checkInDemo)
+            .room(room201Hn)
+            .pricePerNight(new BigDecimal("1400000.00"))
+            .numGuests(1)
+            .status("BOOKED")
+            .build());
+        Invoice checkInInvoice = invoiceRepository.save(Invoice.builder()
+            .invoiceNumber("INV-BK-DEMO-CHECKIN")
+            .booking(checkInDemo)
+            .roomCharge(new BigDecimal("2800000.00"))
+            .depositDeducted(new BigDecimal("1400000.00"))
+            .totalAmount(new BigDecimal("2800000.00"))
+            .remainingAmount(new BigDecimal("1400000.00"))
+            .status(InvoiceStatus.PARTIALLY_PAID)
+            .build());
+        paymentRepository.save(Payment.builder()
+            .invoice(checkInInvoice)
+            .amount(new BigDecimal("1400000.00"))
+            .paymentMethod(PaymentMethod.CASH)
+            .transactionType(TransactionType.DEPOSIT)
+            .transactionCode("SEED-BK-DEMO-CHECKIN")
+            .paymentStatus(PaymentStatus.SUCCESS)
+            .receivedByStaff(receptionHn)
             .build());
 
         reviewRepository.save(Review.builder()

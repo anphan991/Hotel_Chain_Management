@@ -100,6 +100,38 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
     );
 
     @Query("""
+        SELECT DISTINCT bd.room.id FROM BookingDetail bd JOIN bd.booking b
+        WHERE bd.room.branch.id = :branchId AND b.id <> :bookingId
+          AND b.status IN :activeStatuses
+          AND (b.status <> com.hotel.chain.entity.enums.BookingStatus.PENDING
+               OR (b.paymentLocked = true AND b.holdExpiresAt > CURRENT_TIMESTAMP))
+          AND (bd.status IS NULL OR bd.status <> 'CANCELLED')
+          AND NOT (b.checkOutDate <= :checkIn OR b.checkInDate >= :checkOut)
+        """)
+    List<Long> findBookedRoomIdsExcludingBooking(
+        @Param("branchId") Long branchId,
+        @Param("bookingId") Long bookingId,
+        @Param("checkIn") LocalDate checkIn,
+        @Param("checkOut") LocalDate checkOut,
+        @Param("activeStatuses") Collection<BookingStatus> activeStatuses
+    );
+
+    @Query("""
+        SELECT DISTINCT bd.room.id FROM BookingDetail bd JOIN bd.booking b
+        WHERE bd.room.branch.id = :branchId AND b.id <> :bookingId
+          AND b.status IN :activeStatuses
+          AND (b.status <> com.hotel.chain.entity.enums.BookingStatus.PENDING
+               OR (b.paymentLocked = true AND b.holdExpiresAt > CURRENT_TIMESTAMP))
+          AND (bd.status IS NULL OR bd.status <> 'CANCELLED')
+          AND b.checkOutDate > CURRENT_DATE
+        """)
+    List<Long> findFutureBookedRoomIdsExcludingBooking(
+        @Param("branchId") Long branchId,
+        @Param("bookingId") Long bookingId,
+        @Param("activeStatuses") Collection<BookingStatus> activeStatuses
+    );
+
+    @Query("""
         SELECT DISTINCT bd.room.id
         FROM BookingDetail bd
         JOIN bd.booking b

@@ -10,11 +10,14 @@ import com.hotel.chain.entity.BookingDetail;
 import com.hotel.chain.entity.Customer;
 import com.hotel.chain.entity.HotelBranch;
 import com.hotel.chain.entity.Invoice;
+import com.hotel.chain.entity.Payment;
 import com.hotel.chain.entity.Room;
 import com.hotel.chain.entity.enums.BookingStatus;
 import com.hotel.chain.entity.enums.CleaningStatus;
 import com.hotel.chain.entity.enums.InvoiceStatus;
+import com.hotel.chain.entity.enums.PaymentStatus;
 import com.hotel.chain.entity.enums.RoomStatus;
+import com.hotel.chain.entity.enums.TransactionType;
 import com.hotel.chain.entity.enums.VipRank;
 import com.hotel.chain.exception.FrontOfficeOperationException;
 import com.hotel.chain.repository.AccountRepository;
@@ -23,6 +26,7 @@ import com.hotel.chain.repository.BookingRepository;
 import com.hotel.chain.repository.CustomerRepository;
 import com.hotel.chain.repository.HotelBranchRepository;
 import com.hotel.chain.repository.InvoiceRepository;
+import com.hotel.chain.repository.PaymentRepository;
 import com.hotel.chain.repository.RoomRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -58,6 +62,7 @@ public class FrontOfficeService {
     private final AccountRepository accountRepository;
     private final HotelBranchRepository branchRepository;
     private final InvoiceRepository invoiceRepository;
+    private final PaymentRepository paymentRepository;
     private final MembershipService membershipService;
 
     public FrontOfficeService(
@@ -68,6 +73,7 @@ public class FrontOfficeService {
         AccountRepository accountRepository,
         HotelBranchRepository branchRepository,
         InvoiceRepository invoiceRepository,
+        PaymentRepository paymentRepository,
         MembershipService membershipService
     ) {
         this.bookingRepository = bookingRepository;
@@ -77,6 +83,7 @@ public class FrontOfficeService {
         this.accountRepository = accountRepository;
         this.branchRepository = branchRepository;
         this.invoiceRepository = invoiceRepository;
+        this.paymentRepository = paymentRepository;
         this.membershipService = membershipService;
     }
 
@@ -226,6 +233,27 @@ public class FrontOfficeService {
             .status("BOOKED")
             .build());
 
+        Invoice invoice = invoiceRepository.save(Invoice.builder()
+            .invoiceNumber("INV-" + booking.getBookingCode())
+            .booking(booking)
+            .roomCharge(totalAmount)
+            .depositDeducted(depositAmount)
+            .totalAmount(totalAmount)
+            .remainingAmount(totalAmount.subtract(depositAmount))
+            .status(depositAmount.compareTo(totalAmount) == 0 ? InvoiceStatus.PAID
+                : (depositAmount.signum() > 0 ? InvoiceStatus.PARTIALLY_PAID : InvoiceStatus.UNPAID))
+            .build());
+        if (depositAmount.signum() > 0) {
+            paymentRepository.save(Payment.builder()
+                .invoice(invoice)
+                .amount(depositAmount)
+                .paymentMethod(request.getPaymentMethod())
+                .transactionType(TransactionType.DEPOSIT)
+                .paymentStatus(PaymentStatus.SUCCESS)
+                .receivedByStaff(staff)
+                .build());
+        }
+
         room.setStatus(RoomStatus.RESERVED);
         roomRepository.save(room);
         return booking.getBookingCode();
@@ -238,19 +266,9 @@ public class FrontOfficeService {
             ? request.getEmail().trim().toLowerCase(Locale.ROOT)
             : null;
 
-        Optional<Customer> byIdentity = customerRepository.findByIdentityCard(identityCard);
-        Optional<Customer> byPhone = customerRepository.findByPhone(phone);
-        if (byIdentity.isPresent() && byPhone.isPresent()
-            && !byIdentity.get().getId().equals(byPhone.get().getId())) {
-            throw new FrontOfficeOperationException("CCCD/Hộ chiếu và số điện thoại đang thuộc hai hồ sơ khách khác nhau.");
-        }
-        if (byIdentity.isEmpty() && byPhone.isPresent()
-            && StringUtils.hasText(byPhone.get().getIdentityCard())
-            && !identityCard.equalsIgnoreCase(byPhone.get().getIdentityCard())) {
-            throw new FrontOfficeOperationException("Số điện thoại đã thuộc một khách có CCCD/Hộ chiếu khác.");
-        }
-
-        Customer customer = byIdentity.or(() -> byPhone).orElseGet(Customer::new);
+        // Phone numbers are not unique: a guest may share one with another customer.
+        // The verified identity document is the safe key for a walk-in profile.
+        Customer customer = customerRepository.findByIdentityCard(identityCard).orElseGet(Customer::new);
         customer.setFullName(request.getFullName().trim());
         customer.setIdentityCard(identityCard);
         customer.setPhone(phone);

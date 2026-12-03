@@ -243,6 +243,8 @@ CREATE TABLE IF NOT EXISTS invoices (
     service_credit_applied DECIMAL(12, 2) DEFAULT 0.00,
     deposit_deducted DECIMAL(12, 2) DEFAULT 0.00,
     total_amount DECIMAL(12, 2) NOT NULL,
+    vat_percent DECIMAL(5, 2) DEFAULT 0.00,
+    vat_amount DECIMAL(12, 2) DEFAULT 0.00,
     remaining_amount DECIMAL(12, 2) NOT NULL,
     status VARCHAR(30) NOT NULL DEFAULT 'UNPAID', -- UNPAID, PARTIALLY_PAID, PAID, CANCELLED
     issued_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

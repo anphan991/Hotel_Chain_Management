@@ -2,6 +2,8 @@
 -- SEED_DATA.SQL - DỮ LIỆU MẪU HỆ THỐNG QUẢN LÝ CHUỖI KHÁCH SẠN
 -- Mật khẩu mặc định của tất cả tài khoản: 123456
 -- BCrypt Hash: $2a$10$ddn3EFgJXWaKylZlAvLsT.rIDVMzKZbH1ZDRxypA9WG.cEXRdZxOK
+-- Script này dùng cú pháp MySQL. Profile PostgreSQL dùng DatabaseSeeder.java;
+-- với PostgreSQL đã có dữ liệu, xem các script trong database/demo/.
 -- ====================================================================
 
 USE hotel_chain_db;
@@ -53,13 +55,13 @@ ON DUPLICATE KEY UPDATE type_name=VALUES(type_name);
 INSERT INTO rooms (id, branch_id, room_type_id, room_number, floor_num, status, cleaning_status) VALUES
 (1, 1, 1, '101', 1, 'AVAILABLE', 'CLEAN'),
 (2, 1, 1, '102', 1, 'AVAILABLE', 'CLEAN'),
-(3, 1, 2, '201', 2, 'AVAILABLE', 'CLEAN'),
+(3, 1, 2, '201', 2, 'RESERVED', 'CLEAN'),
 (4, 1, 2, '202', 2, 'OCCUPIED', 'CLEAN'),
 (5, 1, 3, '301', 3, 'AVAILABLE', 'CLEAN'),
 (6, 2, 4, '101', 1, 'AVAILABLE', 'CLEAN'),
 (7, 2, 4, '102', 1, 'DIRTY', 'DIRTY'),
 (8, 2, 5, 'V01', 1, 'AVAILABLE', 'CLEAN')
-ON DUPLICATE KEY UPDATE status=VALUES(status);
+ON DUPLICATE KEY UPDATE id=id;
 
 -- 7. DANH MỤC DỊCH VỤ & DỊCH VỤ
 INSERT INTO service_categories (id, category_name, description) VALUES
@@ -72,17 +74,33 @@ ON DUPLICATE KEY UPDATE category_name=VALUES(category_name);
 INSERT INTO hotel_services (id, branch_id, category_id, service_code, service_name, unit, unit_price) VALUES
 (1, 1, 1, 'BEER-HN', 'Bia Heineken (lon)', 'lon', 35000.00),
 (2, 1, 1, 'WATER-HN', 'Nước suối Lavie 500ml', 'chai', 15000.00),
-(3, 1, 2, 'LAUNDRY-HN', 'Giặt ủi quần áo', 'bộ', 50000.00),
+(3, 1, 2, 'LAUNDRY-HN', 'Giặt ủi quần áo', 'lần', 80000.00),
 (4, 1, 4, 'AIRPORT-HN', 'Xe đón sân bay Nội Bài', 'lượt', 350000.00),
-(5, 2, 3, 'SPA-DN', 'Massage toàn thân 60p', 'suất', 450000.00)
+(5, 2, 3, 'SPA-DN', 'Massage toàn thân 60p', 'suất', 450000.00),
+(6, 1, 1, 'COCA', 'Coca-cola', 'lon', 35000.00)
 ON DUPLICATE KEY UPDATE service_name=VALUES(service_name);
 
 -- 8. PHIẾU ĐẶT PHÒNG MẪU (BOOKINGS)
+-- Đơn thứ hai luôn có ngày nhận phòng hiện tại để demo FO03; phòng 201 được giữ sẵn.
 INSERT INTO bookings (id, booking_code, branch_id, customer_id, created_by_staff_id, booking_channel, check_in_date, check_out_date, total_amount, deposit_amount, status) VALUES
 (1, 'BK-202611-001', 1, 1, 3, 'WEBSITE', '2026-11-13', '2026-11-15', 2800000.00, 1000000.00, 'CHECKED_IN'),
-(2, 'BK-202611-002', 1, 2, 3, 'DIRECT', '2026-11-20', '2026-11-22', 1600000.00, 500000.00, 'CONFIRMED')
-ON DUPLICATE KEY UPDATE status=VALUES(status);
+(2, 'BK-DEMO-CHECKIN', 1, 2, 3, 'DIRECT', CURDATE(), DATE_ADD(CURDATE(), INTERVAL 2 DAY), 2800000.00, 1400000.00, 'CONFIRMED')
+ON DUPLICATE KEY UPDATE id=id;
 
 INSERT INTO booking_details (id, booking_id, room_id, actual_check_in, price_per_night, num_guests, status) VALUES
-(1, 1, 4, NOW(), 1400000.00, 2, 'CHECKED_IN')
-ON DUPLICATE KEY UPDATE status=VALUES(status);
+(1, 1, 4, NOW(), 1400000.00, 2, 'CHECKED_IN'),
+(2, 2, 3, NULL, 1400000.00, 1, 'BOOKED')
+ON DUPLICATE KEY UPDATE id=id;
+
+-- Ghi nhận cọc đã thu tại quầy cho đơn demo, để check-out trừ đúng số tiền thực nhận.
+INSERT INTO invoices (invoice_number, booking_id, room_charge, deposit_deducted, total_amount, remaining_amount, status)
+SELECT 'INV-BK-DEMO-CHECKIN', b.id, 2800000.00, 1400000.00, 2800000.00, 1400000.00, 'PARTIALLY_PAID'
+FROM bookings b
+WHERE b.booking_code = 'BK-DEMO-CHECKIN'
+  AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.booking_id = b.id);
+
+INSERT INTO payments (invoice_id, amount, payment_method, transaction_type, transaction_code, payment_status)
+SELECT i.id, 1400000.00, 'CASH', 'DEPOSIT', 'SEED-BK-DEMO-CHECKIN', 'SUCCESS'
+FROM invoices i JOIN bookings b ON b.id = i.booking_id
+WHERE b.booking_code = 'BK-DEMO-CHECKIN'
+  AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.invoice_id = i.id AND p.transaction_type = 'DEPOSIT');
