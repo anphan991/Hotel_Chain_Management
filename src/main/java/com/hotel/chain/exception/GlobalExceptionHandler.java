@@ -9,6 +9,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.util.Collections;
 import java.util.List;
@@ -54,6 +55,38 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleRoomUnavailable(RoomUnavailableException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
             .body(ApiErrorResponse.of("ROOM_UNAVAILABLE", ex.getMessage(), Collections.emptyList()));
+    }
+
+    @ExceptionHandler(FileTooLargeException.class)
+    public ResponseEntity<ApiErrorResponse> handleFileTooLarge(FileTooLargeException ex) {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+            .body(ApiErrorResponse.of("FILE_TOO_LARGE", ex.getMessage(), Collections.emptyList()));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiErrorResponse> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException ex) {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+            .body(ApiErrorResponse.of(
+                "FILE_TOO_LARGE",
+                "Tệp ảnh vượt quá dung lượng cho phép (tối đa 5MB).",
+                Collections.emptyList()
+            ));
+    }
+
+    @ExceptionHandler(UnsupportedImageFormatException.class)
+    public ResponseEntity<ApiErrorResponse> handleUnsupportedImageFormat(UnsupportedImageFormatException ex) {
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+            .body(ApiErrorResponse.of("UNSUPPORTED_MEDIA_TYPE", ex.getMessage(), Collections.emptyList()));
+    }
+
+    @ExceptionHandler(ImageStorageException.class)
+    public ResponseEntity<ApiErrorResponse> handleImageStorage(ImageStorageException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+            .body(ApiErrorResponse.of(
+                "IMAGE_STORAGE_ERROR",
+                ex.getMessage(),
+                Collections.emptyList()
+            ));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
