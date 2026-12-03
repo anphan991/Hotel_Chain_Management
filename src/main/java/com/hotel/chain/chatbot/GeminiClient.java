@@ -1,11 +1,15 @@
 package com.hotel.chain.chatbot;
 
+import com.hotel.chain.dto.request.ChatbotRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -13,57 +17,99 @@ import java.util.Map;
 @Slf4j
 public class GeminiClient {
 
+    private static final String DEFAULT_GEMINI_URL =
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+
     @Value("${gemini.api-key:}")
     private String apiKey;
 
-    @Value("${gemini.api-url:https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent}")
+    @Value("${gemini.api-url:}")
     private String apiUrl;
 
     private final RestClient restClient;
 
     public GeminiClient() {
-        this.restClient = RestClient.builder().build();
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(3000);
+        factory.setReadTimeout(8000);
+        this.restClient = RestClient.builder().requestFactory(factory).build();
+    }
+
+    public boolean isConfigured() {
+        return apiKey != null
+            && !apiKey.isBlank()
+            && !apiKey.contains("YOUR_FREE_API_KEY")
+            && !apiKey.contains("your_api_key");
+    }
+
+    /** Tương thích endpoint /api/chatbot/test của Sprint 1 */
+    public String askGemini(String prompt) {
+        if (!isConfigured()) {
+            return "UTEHotel AI Prototype: API Key chưa được cấu hình. Vui lòng set biến môi trường GEMINI_API_KEY.";
+        }
+        String reply = chatWithSystemPrompt(HotelKnowledgePrompt.SYSTEM_INSTRUCTION, List.of(), prompt);
+        return reply != null ? reply : "Không nhận được phản hồi từ AI.";
     }
 
     /**
-     * Gửi câu hỏi dạng text tới Gemini 1.5 Flash và nhận phản hồi văn bản
+     * Gọi Gemini với System Instruction + lịch sử hội thoại + tin nhắn kèm dữ liệu động.
+     * Trả về null nếu chưa cấu hình key hoặc lỗi để caller kích hoạt Fallback.
      */
-    public String askGemini(String prompt) {
-        if (apiKey == null || apiKey.isBlank() || apiKey.contains("YOUR_FREE_API_KEY")) {
-            return "UTEHotel AI Prototype: API Key chưa được cấu hình. Vui lòng set biến môi trường GEMINI_API_KEY.";
+    @SuppressWarnings("unchecked")
+    public String chatWithSystemPrompt(
+        String systemInstruction,
+        List<ChatbotRequest.ChatHistoryItem> history,
+        String userMessageWithContext
+    ) {
+        if (!isConfigured()) {
+            return null;
         }
 
-        String fullUrl = apiUrl + "?key=" + apiKey;
+        String effectiveUrl = (apiUrl != null && !apiUrl.isBlank()) ? apiUrl.trim() : DEFAULT_GEMINI_URL;
+        String fullUrl = effectiveUrl + "?key=" + apiKey.trim();
 
-        // Chuẩn bị payload đúng schema của Google AI Studio
-        Map<String, Object> requestBody = Map.of(
-            "contents", List.of(
-                Map.of("parts", List.of(Map.of("text", prompt)))
-            )
-        );
+        List<Map<String, Object>> contents = new ArrayList<>();
+        if (history != null && !history.isEmpty()) {
+            int start = Math.max(0, history.size() - 6);
+            for (int i = start; i < history.size(); i++) {
+                ChatbotRequest.ChatHistoryItem item = history.get(i);
+                if (item.getText() == null || item.getText().isBlank()) {
+                    continue;
+                }
+                String role = "model".equalsIgnoreCase(item.getRole()) ? "model" : "user";
+                contents.add(Map.of("role", role, "parts", List.of(Map.of("text", item.getText().trim()))));
+            }
+        }
+        contents.add(Map.of("role", "user", "parts", List.of(Map.of("text", userMessageWithContext))));
+
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("system_instruction", Map.of("parts", List.of(Map.of("text", systemInstruction))));
+        body.put("contents", contents);
+        body.put("generationConfig", Map.of("temperature", 0.4, "maxOutputTokens", 450));
 
         try {
-            Map response = restClient.post()
+            Map<String, Object> response = restClient.post()
                 .uri(fullUrl)
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(requestBody)
+                .body(body)
                 .retrieve()
                 .body(Map.class);
 
-            if (response != null && response.containsKey("candidates")) {
-                List candidates = (List) response.get("candidates");
-                if (!candidates.isEmpty()) {
-                    Map firstCandidate = (Map) candidates.get(0);
-                    Map content = (Map) firstCandidate.get("content");
-                    List parts = (List) content.get("parts");
-                    Map firstPart = (Map) parts.get(0);
-                    return (String) firstPart.get("text");
+            if (response != null && response.get("candidates") instanceof List<?> candidates && !candidates.isEmpty()) {
+                Map<String, Object> first = (Map<String, Object>) candidates.get(0);
+                Map<String, Object> content = (Map<String, Object>) first.get("content");
+                if (content != null && content.get("parts") instanceof List<?> parts && !parts.isEmpty()) {
+                    Object text = ((Map<String, Object>) parts.get(0)).get("text");
+                    if (text != null) {
+                        return text.toString().trim();
+                    }
                 }
             }
-            return "Không nhận được phản hồi từ AI.";
+            log.warn("Gemini API trả về phản hồi rỗng.");
+            return null;
         } catch (Exception e) {
             log.error("Lỗi khi gọi Gemini API: {}", e.getMessage());
-            return "Lỗi kết nối Gemini AI: " + e.getMessage();
+            return null;
         }
     }
 }

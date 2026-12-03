@@ -66,7 +66,7 @@ public class SecurityConfig {
                 .requestMatchers(
                     "/", "/index", "/home", "/about",
                     "/branches/**", "/rooms/**", "/booking/**", "/lookup", "/lookup/**",
-                    "/api/public/**", "/api/bookings/**", "/api/payments/**",
+                    "/api/public/**", "/api/bookings/**", "/api/payments/**", "/api/chatbot/**",
                     "/api/auth/login", "/api/auth/register", "/api/auth/confirm", "/api/auth/logout",
                     "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**",
                     "/login", "/register", "/forgot-password", "/confirm-account",
