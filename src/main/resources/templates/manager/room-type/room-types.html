@@ -72,6 +72,7 @@
                 <th>Diện Tích</th>
                 <th>Tiện Nghi</th>
                 <th>Trạng Thái</th>
+                <th>Ảnh</th>
               </tr>
               </thead>
               <tbody>
@@ -91,9 +92,19 @@
                   <span th:if="${rt.isActive}" class="badge bg-success">Đang phục vụ</span>
                   <span th:unless="${rt.isActive}" class="badge bg-secondary">Tạm dừng</span>
                 </td>
+                <td class="text-nowrap">
+                  <span class="badge bg-light text-dark border me-1">
+                    <i class="bi bi-images me-1"></i><span th:text="${roomImagesMap != null and roomImagesMap.get(rt.id) != null ? #lists.size(roomImagesMap.get(rt.id)) : 0}">0</span>
+                  </span>
+                  <button type="button" class="btn btn-sm btn-outline-primary"
+                          th:attr="data-rt-id=${rt.id},data-rt-name=${rt.typeName}"
+                          onclick="openUploadImageModal(this)">
+                    <i class="bi bi-cloud-arrow-up"></i> Tải ảnh
+                  </button>
+                </td>
               </tr>
               <tr th:if="${#lists.isEmpty(roomTypes)}">
-                <td colspan="8" class="text-center py-4 text-muted">Chưa có loại phòng nào được thiết lập.</td>
+                <td colspan="9" class="text-center py-4 text-muted">Chưa có loại phòng nào được thiết lập.</td>
               </tr>
               </tbody>
             </table>
@@ -245,6 +256,49 @@
     </div>
   </div>
 
+  <!-- MODAL 3: TẢI ẢNH HẠNG PHÒNG (CLOUDINARY) -->
+  <div class="modal fade" id="uploadImageModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form id="uploadImageForm" method="post" enctype="multipart/form-data">
+          <div class="modal-header">
+            <h5 class="modal-title font-serif">Tải Ảnh Hạng Phòng: <span id="uploadRoomTypeName"></span></h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="mb-3">
+              <label class="form-label">Chọn ảnh (JPG/PNG/WEBP, tối đa 5MB) (*)</label>
+              <input type="file" name="imageFile" class="form-control" accept="image/jpeg,image/png,image/webp" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Chú thích</label>
+              <input type="text" name="caption" class="form-control" maxlength="150" placeholder="VD: Góc nhìn ban công">
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="isPrimary" value="true" id="imgPrimary">
+              <label class="form-check-label" for="imgPrimary">Đặt làm ảnh đại diện</label>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+            <button type="submit" class="btn btn-primary">Tải Lên</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
 </div>
+
+<th:block layout:fragment="custom-js">
+<script th:inline="javascript">
+  function openUploadImageModal(btn) {
+    var form = document.getElementById('uploadImageForm');
+    form.action = /*[[@{/manager/room-types/}]]*/ '/manager/room-types/' + btn.dataset.rtId + '/images';
+    document.getElementById('uploadRoomTypeName').textContent = btn.dataset.rtName;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('uploadImageModal')).show();
+  }
+</script>
+</th:block>
 </body>
 </html>

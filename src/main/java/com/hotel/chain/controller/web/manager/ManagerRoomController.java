@@ -13,6 +13,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -41,8 +42,11 @@ public class ManagerRoomController {
             @AuthenticationPrincipal CustomUserDetails userDetails,
             Model model) {
         Long branchId = resolveBranchId(userDetails);
+        var roomTypes = roomTypeService.getRoomTypesByBranch(branchId);
 
-        model.addAttribute("roomTypes", roomTypeService.getRoomTypesByBranch(branchId));
+        model.addAttribute("roomTypes", roomTypes);
+        model.addAttribute("roomImagesMap", roomTypeService.getRoomImagesByRoomTypeIds(
+            roomTypes.stream().map(com.hotel.chain.entity.RoomType::getId).toList()));
         model.addAttribute("rooms", roomTypeService.getRoomsByBranch(branchId));
         model.addAttribute("amenities", roomTypeService.getAllAmenities());
         model.addAttribute("roomTypeForm", new RoomTypeFormRequest());
@@ -50,6 +54,24 @@ public class ManagerRoomController {
         model.addAttribute("pageTitle", "Quản Lý Hạng Phòng & Phòng");
 
         return "manager/room-type/room-types";
+    }
+
+    @PostMapping("/room-types/{id}/images")
+    public String uploadRoomTypeImage(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable("id") Long roomTypeId,
+            @RequestParam("imageFile") MultipartFile imageFile,
+            @RequestParam(value = "caption", required = false) String caption,
+            @RequestParam(value = "isPrimary", defaultValue = "false") boolean isPrimary,
+            RedirectAttributes redirectAttributes) {
+        Long branchId = resolveBranchId(userDetails);
+        try {
+            roomTypeService.uploadRoomTypeImage(branchId, roomTypeId, imageFile, caption, isPrimary);
+            redirectAttributes.addFlashAttribute("successMessage", "Tải ảnh hạng phòng lên Cloudinary thành công!");
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        return "redirect:/manager/rooms";
     }
 
     @PostMapping("/room-types/save")
