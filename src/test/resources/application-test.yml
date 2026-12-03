@@ -22,3 +22,7 @@ app:
     client-id: ""
     api-key: ""
     checksum-key: ""
+
+gemini:
+  api-key: ""
+  api-url: ""

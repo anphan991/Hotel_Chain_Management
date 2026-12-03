@@ -35,10 +35,22 @@ public class HotelChatbotService {
     private final GeminiClient geminiClient;
     private final RoomSearchService roomSearchService;
     private final HotelServiceCatalogService serviceCatalogService;
+    private final ChatbotGuardrail chatbotGuardrail;
 
     public ChatbotResponse processUserMessage(ChatbotRequest request) {
         long startTime = System.currentTimeMillis();
         String rawMessage = request.getMessage().trim();
+
+        // Lớp 1: Chặn sớm các câu hỏi ngoài phạm vi (code C++/Python/giải toán) & Prompt Injection
+        if (chatbotGuardrail.isBlockedInput(rawMessage)) {
+            log.info("ChatbotGuardrail đã chặn tin nhắn ngoài phạm vi/injection.");
+            return ChatbotResponse.builder()
+                .reply(ChatbotGuardrail.OFF_TOPIC_REPLY)
+                .quickReplies(List.of("Tìm phòng ở Đà Nẵng", "Giờ nhận & trả phòng?", "Chính sách hoàn cọc 48h"))
+                .responseTimeMs(System.currentTimeMillis() - startTime)
+                .build();
+        }
+
         String normalized = normalizeVietnamese(rawMessage);
 
         List<BranchSummaryDTO> activeBranches = roomSearchService.getActiveBranches(null);
@@ -123,10 +135,14 @@ public class HotelChatbotService {
             }
         }
 
-        String augmentedPrompt = "[DỮ LIỆU HỆ THỐNG THỜI GIAN THỰC]\n" + ctx + "\n[CÂU HỎI CỦA QUÝ KHÁCH]\n" + rawMessage;
+        String augmentedPrompt = "[DỮ LIỆU HỆ THỐNG THỜI GIAN THỰC]\n" + ctx
+            + "\n[CÂU HỎI CỦA QUÝ KHÁCH]\n" + chatbotGuardrail.wrapUserQuerySafely(rawMessage);
 
         String aiReply = geminiClient.chatWithSystemPrompt(
             HotelKnowledgePrompt.SYSTEM_INSTRUCTION, request.getHistory(), augmentedPrompt);
+
+        // Lớp 4: Kiểm duyệt đầu ra trước khi trả cho khách
+        aiReply = chatbotGuardrail.sanitizeOutput(aiReply);
 
         if (aiReply == null || aiReply.isBlank()) {
             aiReply = buildSmartFallbackReply(normalized, matchedBranch, suggestedRooms, askingService);
