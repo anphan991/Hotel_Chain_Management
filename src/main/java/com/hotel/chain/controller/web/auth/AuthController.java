@@ -1,5 +1,6 @@
 package com.hotel.chain.controller.web.auth;
 
+import com.hotel.chain.dto.request.ChangePasswordByTokenRequest;
 import com.hotel.chain.dto.request.RegisterRequest;
 import com.hotel.chain.exception.DuplicateResourceException;
 import com.hotel.chain.service.AuthService;
@@ -28,6 +29,7 @@ public class AuthController {
         @RequestParam(value = "logout", required = false) String logout,
         @RequestParam(value = "registered", required = false) String registered,
         @RequestParam(value = "confirmed", required = false) String confirmed,
+        @RequestParam(value = "passwordChanged", required = false) String passwordChanged,
         @RequestParam(value = "confirmError", required = false) String confirmError,
         Model model
     ) {
@@ -45,6 +47,10 @@ public class AuthController {
         }
         if (confirmed != null) {
             model.addAttribute("infoMessage", "Xác nhận tài khoản thành công. Vui lòng đăng nhập để tiếp tục.");
+        }
+        if (passwordChanged != null) {
+            model.addAttribute("infoMessage",
+                "Đổi mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới của bạn.");
         }
         if (registered != null) {
             model.addAttribute("infoMessage",
@@ -99,6 +105,45 @@ public class AuthController {
             return "redirect:/login?confirmed=true";
         } catch (IllegalArgumentException ex) {
             return "redirect:/login?confirmError=true";
+        }
+    }
+
+    @GetMapping("/change-password")
+    public String changePasswordPage(
+        @RequestParam("token") String token,
+        Model model
+    ) {
+        if (!model.containsAttribute("changePasswordRequest")) {
+            model.addAttribute("changePasswordRequest",
+                ChangePasswordByTokenRequest.builder().token(token).build());
+        }
+        model.addAttribute("pageTitle", "Đổi mật khẩu tài khoản");
+        return "auth/change-password";
+    }
+
+    @PostMapping("/change-password")
+    public String handleChangePassword(
+        @Valid @ModelAttribute("changePasswordRequest") ChangePasswordByTokenRequest request,
+        BindingResult bindingResult,
+        Model model
+    ) {
+        model.addAttribute("pageTitle", "Đổi mật khẩu tài khoản");
+
+        if (request.getNewPassword() != null
+            && !request.getNewPassword().equals(request.getConfirmPassword())) {
+            bindingResult.rejectValue("confirmPassword", "password.mismatch", "Mật khẩu xác nhận không khớp");
+        }
+        if (bindingResult.hasErrors()) {
+            return "auth/change-password";
+        }
+
+        try {
+            authService.changePasswordByToken(
+                request.getToken(), request.getTemporaryPassword(), request.getNewPassword());
+            return "redirect:/login?passwordChanged=true";
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            model.addAttribute("errorMessage", ex.getMessage());
+            return "auth/change-password";
         }
     }
 

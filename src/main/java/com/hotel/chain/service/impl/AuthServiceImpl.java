@@ -105,4 +105,37 @@ public class AuthServiceImpl implements AuthService {
         account.setConfirmationTokenExpiresAt(null);
         return accountRepository.save(account);
     }
+
+    @Override
+    @Transactional
+    public void changePasswordByToken(String token, String temporaryPassword, String newPassword) {
+        if (token == null || token.isBlank()) {
+            throw new IllegalArgumentException("Liên kết đổi mật khẩu không hợp lệ.");
+        }
+        if (temporaryPassword == null || temporaryPassword.isBlank()) {
+            throw new IllegalStateException("Vui lòng nhập mật khẩu tạm do quản trị viên cấp.");
+        }
+
+        Account account = accountRepository.findByPasswordResetToken(token)
+            .orElseThrow(() -> new IllegalArgumentException(
+                "Liên kết đổi mật khẩu không hợp lệ hoặc đã được sử dụng."));
+
+        if (account.getPasswordResetTokenExpiresAt() != null
+            && account.getPasswordResetTokenExpiresAt().isBefore(LocalDateTime.now())) {
+            throw new IllegalArgumentException(
+                "Liên kết đổi mật khẩu đã hết hạn. Vui lòng liên hệ quản trị viên để cấp lại.");
+        }
+        if (!passwordEncoder.matches(temporaryPassword, account.getPasswordHash())) {
+            throw new IllegalStateException(
+                "Mật khẩu tạm không chính xác. Vui lòng kiểm tra lại mật khẩu quản trị viên đã cấp.");
+        }
+        if (newPassword == null || newPassword.equals(temporaryPassword)) {
+            throw new IllegalStateException("Mật khẩu mới phải khác mật khẩu tạm do quản trị viên cấp.");
+        }
+
+        account.setPasswordHash(passwordEncoder.encode(newPassword));
+        account.setPasswordResetToken(null);
+        account.setPasswordResetTokenExpiresAt(null);
+        accountRepository.save(account);
+    }
 }
