@@ -103,6 +103,7 @@
                         <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/manager/dashboard}"><i class="bi bi-diagram-3 me-2"></i>Quản lý chi nhánh</a></li>
                         <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/manager/rooms}"><i class="bi bi-door-open me-2"></i>Quản lý hạng phòng và phòng</a></li>
                         <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/manager/pricing}"><i class="bi bi-tags me-2"></i>Thiết lập bảng giá mùa vụ</a></li>
+                        <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/manager/services}"><i class="bi bi-cup-hot me-2"></i>Quản lý dịch vụ chi nhánh</a></li>
                         <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/manager/vip-policy}"><i class="bi bi-stars me-2"></i>Ưu đãi thành viên chi nhánh</a></li>
                         <li sec:authorize="hasAnyRole('RECEPTIONIST', 'MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/reception/dashboard}"><i class="bi bi-person-badge me-2"></i>Quầy lễ tân</a></li>
                         <li sec:authorize="hasAnyRole('HOUSEKEEPER', 'MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/housekeeping/dashboard}"><i class="bi bi-brush me-2"></i>Buồng phòng (Housekeeping)</a></li>
