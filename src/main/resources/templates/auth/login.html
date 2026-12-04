@@ -3,7 +3,7 @@
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layout/main}">
 <head>
-    <title>Đăng nhập - UTEHotel Member Portal</title>
+    <title th:text="#{auth.login.title}">Đăng nhập - UTEHotel Member Portal</title>
 </head>
 <body>
 <div layout:fragment="content" class="py-5">
@@ -16,25 +16,25 @@
                         <div class="col-lg-6 d-none d-lg-flex flex-column justify-content-between p-5 text-white position-relative"
                              style="background: linear-gradient(180deg, rgba(18, 20, 18, 0.35) 0%, rgba(18, 20, 18, 0.85) 100%), url('https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1000&q=80') center/cover no-repeat;">
                             <div>
-                                <div class="ute-kicker-light mb-2">UTEHotel Member Portal</div>
-                                <h2 class="font-serif display-6 fw-normal">Chào mừng trở&nbsp;lại</h2>
+                                <div class="ute-kicker-light mb-2" th:text="#{auth.login.portalKicker}">UTEHotel Member Portal</div>
+                                <h2 class="font-serif display-6 fw-normal" th:text="#{auth.login.welcomeTitle}">Chào mừng trở lại</h2>
                             </div>
                             <div>
-                                <p class="small text-white-50 mb-3" style="line-height: 1.75;">
+                                <p class="small text-white-50 mb-3" style="line-height: 1.75;" th:text="#{auth.login.welcomeDesc}">
                                     Đăng nhập tài khoản để tận hưởng các ưu đãi độc quyền dành riêng cho hội viên, cá nhân hóa kỳ nghỉ và quản lý lịch trình lưu trú tại mọi điểm đến.
                                 </p>
                                 <div class="d-flex flex-wrap gap-3 small text-white-50 border-top border-white border-opacity-25 pt-3">
-                                    <span><i class="bi bi-check2 text-warning me-1"></i>Đặc quyền ưu đãi hội viên</span>
-                                    <span><i class="bi bi-check2 text-warning me-1"></i>Quản lý lịch trình lưu trú</span>
+                                    <span><i class="bi bi-check2 text-warning me-1"></i><span th:text="#{auth.login.perk1}">Đặc quyền ưu đãi hội viên</span></span>
+                                    <span><i class="bi bi-check2 text-warning me-1"></i><span th:text="#{auth.login.perk2}">Quản lý lịch trình lưu trú</span></span>
                                 </div>
                             </div>
                         </div>
 
                         <!-- Cột phải -->
                         <div class="col-lg-6 p-4 p-md-5 bg-white">
-                            <div class="ute-kicker-sage mb-1">Truy cập tài khoản</div>
-                            <h3 class="font-serif fw-normal mb-1">Đăng nhập</h3>
-                            <p class="text-muted small mb-4">Nhập tên đăng nhập hoặc địa chỉ email đã đăng ký</p>
+                            <div class="ute-kicker-sage mb-1" th:text="#{auth.login.kicker}">Truy cập tài khoản</div>
+                            <h3 class="font-serif fw-normal mb-1" th:text="#{auth.login.heading}">Đăng nhập</h3>
+                            <p class="text-muted small mb-4" th:text="#{auth.login.subtitle}">Nhập tên đăng nhập hoặc địa chỉ email đã đăng ký</p>
 
                             <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show small rounded-1" role="alert">
                                 <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${errorMessage}"></span>
@@ -47,22 +47,24 @@
 
                             <form th:action="@{/login}" method="post" id="loginForm">
                                 <div class="mb-3">
-                                    <label for="username" class="form-label small fw-semibold text-muted">Tên đăng nhập hoặc Email</label>
+                                    <label for="username" class="form-label small fw-semibold text-muted" th:text="#{auth.login.usernameLabel}">Tên đăng nhập hoặc Email</label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light rounded-0"><i class="bi bi-person text-secondary"></i></span>
                                         <input type="text" id="username" name="username" class="form-control py-2"
+                                               th:placeholder="#{auth.login.usernamePlaceholder}"
                                                placeholder="Ví dụ: customer1 hoặc khach1@gmail.com" required autofocus>
                                     </div>
                                 </div>
 
                                 <div class="mb-3">
                                     <div class="d-flex justify-content-between align-items-center mb-1">
-                                        <label for="password" class="form-label small fw-semibold text-muted mb-0">Mật khẩu</label>
-                                        <a th:href="@{/forgot-password}" class="small text-decoration-none" style="color: var(--ute-forest);">Quên mật khẩu?</a>
+                                        <label for="password" class="form-label small fw-semibold text-muted mb-0" th:text="#{auth.login.passwordLabel}">Mật khẩu</label>
+                                        <a th:href="@{/forgot-password}" class="small text-decoration-none" style="color: var(--ute-forest);" th:text="#{auth.login.forgotPassword}">Quên mật khẩu?</a>
                                     </div>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light rounded-0"><i class="bi bi-lock text-secondary"></i></span>
                                         <input type="password" id="password" name="password" class="form-control py-2"
+                                               th:placeholder="#{auth.login.passwordPlaceholder}"
                                                placeholder="Nhập mật khẩu" required>
                                         <button type="button" class="btn btn-outline-secondary rounded-0" id="toggleLoginPassword" tabindex="-1">
                                             <i class="bi bi-eye"></i>
@@ -72,30 +74,30 @@
 
                                 <div class="form-check mb-4">
                                     <input class="form-check-input" type="checkbox" id="remember-me" name="remember-me">
-                                    <label class="form-check-label small text-muted" for="remember-me">Duy trì đăng nhập trong 7 ngày</label>
+                                    <label class="form-check-label small text-muted" for="remember-me" th:text="#{auth.login.rememberMe}">Duy trì đăng nhập trong 7 ngày</label>
                                 </div>
 
                                 <button type="submit" class="btn btn-ute-forest w-100 py-2">
-                                    <i class="bi bi-box-arrow-in-right me-2"></i>Đăng nhập
+                                    <i class="bi bi-box-arrow-in-right me-2"></i><span th:text="#{auth.login.submit}">Đăng nhập</span>
                                 </button>
                             </form>
 
                             <div class="text-center mt-4 pt-3 border-top small text-muted">
-                                Chưa là thành viên UTEHotel?
-                                <a th:href="@{/register}" class="fw-semibold text-decoration-none ms-1" style="color: var(--ute-forest);">Đăng ký thành viên</a>
+                                <span th:text="#{auth.login.noAccount}">Chưa là thành viên UTEHotel?</span>
+                                <a th:href="@{/register}" class="fw-semibold text-decoration-none ms-1" style="color: var(--ute-forest);" th:text="#{auth.login.joinLink}">Đăng ký thành viên</a>
                             </div>
 
                             <!-- Quick Demo Accounts -->
                             <div class="mt-4 p-3 small border" style="background-color: var(--ute-ivory);">
                                 <div class="fw-semibold text-dark mb-2">
-                                    <i class="bi bi-key me-1" style="color: var(--ute-forest);"></i>Tài khoản demo (Mật khẩu: <code>123456</code> - nhấn để điền nhanh):
+                                    <i class="bi bi-key me-1" style="color: var(--ute-forest);"></i><span th:text="#{auth.login.demoPrefix}">Tài khoản demo (Mật khẩu:</span> <code>123456</code> <span th:text="#{auth.login.demoSuffix}">- nhấn để điền nhanh):</span>
                                 </div>
                                 <div class="d-flex flex-wrap gap-1">
-                                    <button type="button" class="btn btn-sm btn-outline-dark rounded-1 quick-login-btn" data-user="customer1">Khách hàng (customer1)</button>
-                                    <button type="button" class="btn btn-sm btn-outline-dark rounded-1 quick-login-btn" data-user="admin">Admin (admin)</button>
-                                    <button type="button" class="btn btn-sm btn-outline-dark rounded-1 quick-login-btn" data-user="manager_hn">Quản lý (manager_hn)</button>
-                                    <button type="button" class="btn btn-sm btn-outline-dark rounded-1 quick-login-btn" data-user="reception_hn">Lễ tân (reception_hn)</button>
-                                    <button type="button" class="btn btn-sm btn-outline-dark rounded-1 quick-login-btn" data-user="housekeeper_hn">Buồng phòng (housekeeper_hn)</button>
+                                    <button type="button" class="btn btn-sm btn-outline-dark rounded-1 quick-login-btn" data-user="customer1" th:text="#{auth.login.demoCustomer}">Khách hàng (customer1)</button>
+                                    <button type="button" class="btn btn-sm btn-outline-dark rounded-1 quick-login-btn" data-user="admin" th:text="#{auth.login.demoAdmin}">Admin (admin)</button>
+                                    <button type="button" class="btn btn-sm btn-outline-dark rounded-1 quick-login-btn" data-user="manager_hn" th:text="#{auth.login.demoManager}">Quản lý (manager_hn)</button>
+                                    <button type="button" class="btn btn-sm btn-outline-dark rounded-1 quick-login-btn" data-user="reception_hn" th:text="#{auth.login.demoReception}">Lễ tân (reception_hn)</button>
+                                    <button type="button" class="btn btn-sm btn-outline-dark rounded-1 quick-login-btn" data-user="housekeeper_hn" th:text="#{auth.login.demoHousekeeper}">Buồng phòng (housekeeper_hn)</button>
                                 </div>
                             </div>
                         </div>

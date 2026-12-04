@@ -689,33 +689,48 @@ public class PaymentServiceImpl implements PaymentService {
                     log.debug("Bỏ qua lỗi WebSocket hủy đơn {}: {}", detailed.getBookingCode(), ex.getMessage());
                 }
             }
+            boolean en = com.hotel.chain.service.I18nTextService.isCurrentLocaleEn();
             String userCancelMessage = wasConfirmed
                 ? (refundEligible
-                    ? "Đơn " + detailed.getBookingCode() + " đã được hủy. Khoản trả trước "
-                        + refundAmount.longValue() + " đ đủ điều kiện hoàn 100%."
-                    : "Đơn " + detailed.getBookingCode() + " đã hủy theo yêu cầu.")
-                : "Lựa chọn đặt phòng " + detailed.getBookingCode() + " đã được hủy thành công.";
+                    ? (en
+                        ? "Booking " + detailed.getBookingCode() + " has been cancelled. Advance payment of "
+                            + refundAmount.longValue() + " VND is eligible for a 100% refund."
+                        : "Đơn " + detailed.getBookingCode() + " đã được hủy. Khoản trả trước "
+                            + refundAmount.longValue() + " đ đủ điều kiện hoàn 100%.")
+                    : (en
+                        ? "Booking " + detailed.getBookingCode() + " has been cancelled per request."
+                        : "Đơn " + detailed.getBookingCode() + " đã hủy theo yêu cầu."))
+                : (en
+                    ? "Room selection " + detailed.getBookingCode() + " has been cancelled successfully."
+                    : "Lựa chọn đặt phòng " + detailed.getBookingCode() + " đã được hủy thành công.");
             userNotificationService.notifyBookingEvent(
                 detailed,
                 "BOOKING_CANCELLED",
-                "Đơn đặt phòng đã hủy",
+                en ? "Booking Cancelled" : "Đơn đặt phòng đã hủy",
                 userCancelMessage
             );
         });
 
+        boolean en = com.hotel.chain.service.I18nTextService.isCurrentLocaleEn();
         String responseMsg;
         if (wasConfirmed) {
             responseMsg = refundEligible
-                ? "Yêu cầu hủy đơn của quý khách đã được xác nhận. Khoản phí trả trước sẽ được hoàn lại về tài khoản trong 3 đến 5 ngày làm việc. Rất mong sớm được đón tiếp quý khách trong các lịch trình khác."
-                : "Yêu cầu hủy đơn của quý khách đã được ghi nhận. Do yêu cầu được gửi trong vòng 48 giờ trước giờ nhận phòng, khoản phí đã xác nhận trước chưa áp dụng hoàn lại theo chính sách. Cảm ơn quý khách đã sử dụng dịch vụ.";
+                ? (en
+                    ? "Your cancellation request has been confirmed. Your advance deposit will be refunded to your account within 3 to 5 business days. We look forward to welcoming you on another journey."
+                    : "Yêu cầu hủy đơn của quý khách đã được xác nhận. Khoản phí trả trước sẽ được hoàn lại về tài khoản trong 3 đến 5 ngày làm việc. Rất mong sớm được đón tiếp quý khách trong các lịch trình khác.")
+                : (en
+                    ? "Your cancellation request has been recorded. Because it was submitted within 48 hours of check-in, the advance payment is non-refundable under our stay policy. Thank you for choosing UTEHotel."
+                    : "Yêu cầu hủy đơn của quý khách đã được ghi nhận. Do yêu cầu được gửi trong vòng 48 giờ trước giờ nhận phòng, khoản phí đã xác nhận trước chưa áp dụng hoàn lại theo chính sách. Cảm ơn quý khách đã sử dụng dịch vụ.");
         } else {
-            responseMsg = "Đã hủy lựa chọn đặt phòng của quý khách. Điểm thưởng đã áp dụng (nếu có) đã được hoàn lại.";
+            responseMsg = en
+                ? "Your room selection has been cancelled. Any redeemed loyalty points have been restored."
+                : "Đã hủy lựa chọn đặt phòng của quý khách. Điểm thưởng đã áp dụng (nếu có) đã được hoàn lại.";
         }
 
         return CancelBookingResponseDTO.builder()
             .bookingCode(booking.getBookingCode())
             .status(BookingStatus.CANCELLED)
-            .statusLabel("Đã hủy")
+            .statusLabel(en ? "Cancelled" : "Đã hủy")
             .refundEligible(refundEligible)
             .refundAmount(refundAmount)
             .pointsRefunded(pointsRefunded)
@@ -801,11 +816,14 @@ public class PaymentServiceImpl implements PaymentService {
                         log.debug("Bỏ qua lỗi gửi STOMP WebSocket cho đơn {}: {}", detailed.getBookingCode(), ex.getMessage());
                     }
                 }
+                boolean en = com.hotel.chain.service.I18nTextService.isCurrentLocaleEn();
                 userNotificationService.notifyBookingEvent(
                     detailed,
                     "BOOKING_CONFIRMED",
-                    "Đặt phòng đã xác nhận",
-                    "Đơn " + detailed.getBookingCode() + " đã thanh toán trước thành công và sẵn sàng đón tiếp."
+                    en ? "Booking Confirmed" : "Đặt phòng đã xác nhận",
+                    en
+                        ? "Booking " + detailed.getBookingCode() + " advance payment succeeded and is ready for your stay."
+                        : "Đơn " + detailed.getBookingCode() + " đã thanh toán trước thành công và sẵn sàng đón tiếp."
                 );
             });
         }

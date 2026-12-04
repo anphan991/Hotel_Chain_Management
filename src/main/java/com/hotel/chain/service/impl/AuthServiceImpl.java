@@ -10,6 +10,7 @@ import com.hotel.chain.repository.AccountRepository;
 import com.hotel.chain.repository.CustomerRepository;
 import com.hotel.chain.service.AuthService;
 import com.hotel.chain.service.EmailService;
+import com.hotel.chain.service.I18nTextService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,14 +48,15 @@ public class AuthServiceImpl implements AuthService {
         String fullName = request.getFullName().trim();
         String phone = request.getPhone().trim();
 
+        boolean en = I18nTextService.isCurrentLocaleEn();
         if (!request.getPassword().equals(request.getConfirmPassword())) {
-            throw new IllegalArgumentException("Mật khẩu xác nhận không khớp");
+            throw new IllegalArgumentException(en ? "Confirmation password does not match" : "Mật khẩu xác nhận không khớp");
         }
         if (accountRepository.existsByUsernameIgnoreCase(username)) {
-            throw new DuplicateResourceException("username", "Tên đăng nhập đã được sử dụng");
+            throw new DuplicateResourceException("username", en ? "Username is already taken" : "Tên đăng nhập đã được sử dụng");
         }
         if (accountRepository.existsByEmailIgnoreCase(email)) {
-            throw new DuplicateResourceException("email", "Địa chỉ email đã được đăng ký");
+            throw new DuplicateResourceException("email", en ? "Email address is already registered" : "Địa chỉ email đã được đăng ký");
         }
 
         String confirmationToken = UUID.randomUUID().toString();
@@ -87,17 +89,21 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public Account confirmAccount(String token) {
+        boolean en = I18nTextService.isCurrentLocaleEn();
         if (token == null || token.isBlank()) {
-            throw new IllegalArgumentException("Liên kết xác nhận không hợp lệ.");
+            throw new IllegalArgumentException(en ? "Invalid confirmation link." : "Liên kết xác nhận không hợp lệ.");
         }
 
         Account account = accountRepository.findByConfirmationToken(token)
-            .orElseThrow(() -> new IllegalArgumentException(
-                "Liên kết xác nhận không hợp lệ hoặc đã được sử dụng."));
+            .orElseThrow(() -> new IllegalArgumentException(en
+                ? "Confirmation link is invalid or has already been used."
+                : "Liên kết xác nhận không hợp lệ hoặc đã được sử dụng."));
 
         if (account.getConfirmationTokenExpiresAt() != null
             && account.getConfirmationTokenExpiresAt().isBefore(LocalDateTime.now())) {
-            throw new IllegalArgumentException("Liên kết xác nhận đã hết hạn. Vui lòng đăng ký lại.");
+            throw new IllegalArgumentException(en
+                ? "Confirmation link has expired. Please register again."
+                : "Liên kết xác nhận đã hết hạn. Vui lòng đăng ký lại.");
         }
 
         account.setIsActive(true);
@@ -109,28 +115,36 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public void changePasswordByToken(String token, String temporaryPassword, String newPassword) {
+        boolean en = I18nTextService.isCurrentLocaleEn();
         if (token == null || token.isBlank()) {
-            throw new IllegalArgumentException("Liên kết đổi mật khẩu không hợp lệ.");
+            throw new IllegalArgumentException(en ? "Invalid password reset link." : "Liên kết đổi mật khẩu không hợp lệ.");
         }
         if (temporaryPassword == null || temporaryPassword.isBlank()) {
-            throw new IllegalStateException("Vui lòng nhập mật khẩu tạm do quản trị viên cấp.");
+            throw new IllegalStateException(en
+                ? "Please enter the temporary password issued by the administrator."
+                : "Vui lòng nhập mật khẩu tạm do quản trị viên cấp.");
         }
 
         Account account = accountRepository.findByPasswordResetToken(token)
-            .orElseThrow(() -> new IllegalArgumentException(
-                "Liên kết đổi mật khẩu không hợp lệ hoặc đã được sử dụng."));
+            .orElseThrow(() -> new IllegalArgumentException(en
+                ? "Password reset link is invalid or has already been used."
+                : "Liên kết đổi mật khẩu không hợp lệ hoặc đã được sử dụng."));
 
         if (account.getPasswordResetTokenExpiresAt() != null
             && account.getPasswordResetTokenExpiresAt().isBefore(LocalDateTime.now())) {
-            throw new IllegalArgumentException(
-                "Liên kết đổi mật khẩu đã hết hạn. Vui lòng liên hệ quản trị viên để cấp lại.");
+            throw new IllegalArgumentException(en
+                ? "Password reset link has expired. Please contact an administrator to reissue one."
+                : "Liên kết đổi mật khẩu đã hết hạn. Vui lòng liên hệ quản trị viên để cấp lại.");
         }
         if (!passwordEncoder.matches(temporaryPassword, account.getPasswordHash())) {
-            throw new IllegalStateException(
-                "Mật khẩu tạm không chính xác. Vui lòng kiểm tra lại mật khẩu quản trị viên đã cấp.");
+            throw new IllegalStateException(en
+                ? "Temporary password is incorrect. Please check the password issued by your administrator."
+                : "Mật khẩu tạm không chính xác. Vui lòng kiểm tra lại mật khẩu quản trị viên đã cấp.");
         }
         if (newPassword == null || newPassword.equals(temporaryPassword)) {
-            throw new IllegalStateException("Mật khẩu mới phải khác mật khẩu tạm do quản trị viên cấp.");
+            throw new IllegalStateException(en
+                ? "New password must be different from the administrator-issued temporary password."
+                : "Mật khẩu mới phải khác mật khẩu tạm do quản trị viên cấp.");
         }
 
         account.setPasswordHash(passwordEncoder.encode(newPassword));

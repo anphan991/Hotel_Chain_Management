@@ -613,14 +613,20 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
     @Override
     @Transactional(readOnly = true)
     public OnlineBookingResponseDTO lookupBookingByCodeAndPhone(String bookingCode, String phone) {
+        boolean en = com.hotel.chain.service.I18nTextService.isCurrentLocaleEn();
         if (!StringUtils.hasText(bookingCode) || !StringUtils.hasText(phone)) {
-            throw new IllegalArgumentException("Vui lòng nhập đầy đủ mã đơn và số điện thoại liên hệ.");
+            throw new IllegalArgumentException(
+                en ? "Please enter both booking code and contact phone number."
+                    : "Vui lòng nhập đầy đủ mã đơn và số điện thoại liên hệ."
+            );
         }
         String normalizedCode = bookingCode.trim();
         String normalizedPhone = phone.trim();
         Booking booking = bookingRepository.findDetailedByBookingCodeIgnoreCaseAndCustomerPhone(normalizedCode, normalizedPhone)
             .orElseThrow(() -> new ResourceNotFoundException(
-                "Không tìm thấy đơn đặt phòng khớp với mã " + normalizedCode + " và số điện thoại đã nhập."
+                en
+                    ? ("No matching booking found for code " + normalizedCode + " and the provided phone number.")
+                    : ("Không tìm thấy đơn đặt phòng khớp với mã " + normalizedCode + " và số điện thoại đã nhập.")
             ));
         List<BookingDetail> details = booking.getBookingDetails() != null
             ? booking.getBookingDetails()

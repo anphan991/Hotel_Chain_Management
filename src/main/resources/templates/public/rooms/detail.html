@@ -3,7 +3,7 @@
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layout/main}">
 <head>
-    <title th:text="${roomType.typeName + ' - ' + roomType.branchName}">Chi tiết hạng phòng</title>
+    <title th:text="${@i18n.roomName(roomType.typeName) + ' - ' + @i18n.branchName(roomType.branchName)}">Chi tiết hạng phòng</title>
 </head>
 <body>
 <div layout:fragment="content">
@@ -13,16 +13,16 @@
         <div class="container">
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-2 small">
-                    <li class="breadcrumb-item"><a th:href="@{/}" class="text-decoration-none text-muted">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a th:href="@{/}" class="text-decoration-none text-muted" th:text="#{nav.home}">Trang chủ</a></li>
                     <li class="breadcrumb-item">
                         <a th:href="@{/branches/{id}(id=${roomType.branchId})}" class="text-decoration-none text-muted"
-                           th:text="${roomType.branchName}">Chi nhánh</a>
+                           th:text="${@i18n.branchName(roomType.branchName)}">Chi nhánh</a>
                     </li>
                     <li class="breadcrumb-item">
                         <a th:href="@{/rooms(branchId=${roomType.branchId}, checkIn=${checkIn}, checkOut=${checkOut})}"
-                           class="text-decoration-none text-muted">Phòng trống</a>
+                           class="text-decoration-none text-muted" th:text="#{rooms.breadcrumbCurrent}">Phòng trống</a>
                     </li>
-                    <li class="breadcrumb-item active text-dark" aria-current="page" th:text="${roomType.typeName}">Chi tiết phòng</li>
+                    <li class="breadcrumb-item active text-dark" aria-current="page" th:text="${@i18n.roomName(roomType.typeName)}">Chi tiết phòng</li>
                 </ol>
             </nav>
 
@@ -31,21 +31,21 @@
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                         <span class="ute-collection-pill" th:text="${roomType.typeCode}">HN-DLX</span>
                         <span class="ute-collection-pill">
-                            <i class="bi bi-star-fill text-warning me-1"></i><span th:text="${roomType.branchStarRating}">5</span> sao
+                            <i class="bi bi-star-fill text-warning me-1"></i><span th:text="${roomType.branchStarRating}">5</span> <span th:text="#{common.star}">sao</span>
                         </span>
                         <span class="ute-collection-pill"
                               th:style="${roomType.availableRoomCount > 0 ? 'background-color: rgba(36, 56, 44, 0.92);' : 'background-color: rgba(153, 27, 27, 0.9);'}"
-                              th:text="${roomType.availableRoomCount > 0 ? ('Còn ' + roomType.availableRoomCount + ' phòng trống') : 'Hết phòng'}">
+                              th:text="${roomType.availableRoomCount > 0 ? (#messages.msg('home.rooms.remaining') + ' ' + roomType.availableRoomCount + ' ' + #messages.msg('rooms.results.availableSuffix')) : #messages.msg('branches.detail.soldOut')}">
                             Còn 2 phòng trống
                         </span>
                     </div>
-                    <h1 class="h2 font-serif fw-normal mb-1" th:text="${roomType.typeName}">Deluxe Old Quarter View</h1>
+                    <h1 class="h2 font-serif fw-normal mb-1" th:text="${@i18n.roomName(roomType.typeName)}">Deluxe Old Quarter View</h1>
                     <p class="text-muted small mb-0">
                         <i class="bi bi-geo-alt me-1" style="color: var(--ute-forest);"></i>
                         <a th:href="@{/branches/{id}(id=${roomType.branchId})}" class="text-decoration-none fw-semibold text-dark"
-                           th:text="${roomType.branchName}">UTEHotel Heritage Hà Nội</a>
+                           th:text="${@i18n.branchName(roomType.branchName)}">UTEHotel Heritage Hà Nội</a>
                         <span> - </span>
-                        <span th:text="${roomType.branchAddress + ', ' + roomType.branchCity}">Địa chỉ</span>
+                        <span th:text="${@i18n.branchAddress(roomType.branchAddress, roomType.branchCity, @i18n.isEn())}">Địa chỉ</span>
                     </p>
                 </div>
 
@@ -53,14 +53,14 @@
                     <a href="#reviews" class="btn btn-ute-outline btn-sm">
                         <i class="bi bi-star-fill text-warning me-1"></i>
                         <strong th:text="${roomType.averageRating}">5.0</strong>/5
-                        (<span th:text="${roomType.reviewCount}">2</span> đánh giá)
+                        (<span th:text="${roomType.reviewCount}">2</span> <span th:text="#{common.reviews}">đánh giá</span>)
                     </a>
                     <!-- Connected to Global Wishlist Offcanvas + Toast System -->
                     <button type="button" id="wishlistBtn" class="btn btn-ute-outline btn-sm"
                             th:attr="data-wishlist-id=${roomType.id},
-                                     data-room-name=${roomType.typeName},
-                                     data-room-branch=${roomType.branchName},
-                                     data-room-price=${#numbers.formatDecimal(roomType.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ/đêm'},
+                                     data-room-name=${@i18n.roomName(roomType.typeName)},
+                                     data-room-branch=${@i18n.branchName(roomType.branchName)},
+                                     data-room-price=${#numbers.formatDecimal(roomType.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ' + #messages.msg('common.perNight')},
                                      data-room-image=${not #lists.isEmpty(roomType.images) ? roomType.images[0].imageUrl : ''}">
                         <i class="bi bi-heart me-1" id="wishlistIcon"></i>Wishlist
                     </button>
@@ -81,10 +81,10 @@
                         <div class="swiper ute-swiper-main" id="roomMainSwiper">
                             <div class="swiper-count-badge">
                                 <i class="bi bi-images me-1"></i>
-                                Ảnh <span id="swiperCurrentIndex">1</span> / <span th:text="${#lists.size(roomType.images)}">3</span>
+                                <span th:text="#{rooms.detail.photoPrefix}">Ảnh</span> <span id="swiperCurrentIndex">1</span> / <span th:text="${#lists.size(roomType.images)}">3</span>
                             </div>
                             <button type="button" class="swiper-fullscreen-btn" data-bs-toggle="modal" data-bs-target="#roomLightboxModal">
-                                <i class="bi bi-arrows-fullscreen me-1"></i>Xem toàn bộ ảnh
+                                <i class="bi bi-arrows-fullscreen me-1"></i><span th:text="#{rooms.detail.viewAllPhotos}">Xem toàn bộ ảnh</span>
                             </button>
 
                             <div class="swiper-wrapper">
@@ -113,7 +113,7 @@
                                         th:classappend="${iter.first ? 'active' : ''}"
                                         th:attr="data-slide-idx=${iter.index}, data-caption=${img.caption}">
                                     <span th:text="${'0' + (iter.index + 1)}">01</span>
-                                    <span th:text="${iter.index == 0 ? 'Không gian chính' : (iter.index == 1 ? 'Phòng tắm - Bồn ngâm' : 'Ban công - Tầm nhìn')}">Góc nhìn</span>
+                                    <span th:text="${iter.index == 0 ? #messages.msg('rooms.detail.sceneMain') : (iter.index == 1 ? #messages.msg('rooms.detail.sceneBath') : #messages.msg('rooms.detail.sceneBalcony'))}">Góc nhìn</span>
                                 </button>
                             </div>
                         </div>
@@ -125,8 +125,8 @@
                             <div class="modal-content border-0 rounded-1" style="background-color: var(--ute-ivory);">
                                 <div class="modal-header bg-white border-bottom px-4 py-3">
                                     <div>
-                                        <div class="ute-kicker-sage">Bộ sưu tập hình ảnh</div>
-                                        <h5 class="modal-title font-serif mb-0" th:text="${roomType.typeName}">Hình ảnh phòng</h5>
+                                        <div class="ute-kicker-sage" th:text="#{rooms.detail.galleryKicker}">Bộ sưu tập hình ảnh</div>
+                                        <h5 class="modal-title font-serif mb-0" th:text="${@i18n.roomName(roomType.typeName)}">Hình ảnh phòng</h5>
                                     </div>
                                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                                 </div>
@@ -137,7 +137,7 @@
                                                 <img th:src="${img.imageUrl}" class="w-100" style="max-height: 540px; object-fit: cover;" th:alt="${img.caption}">
                                                 <div class="p-3 bg-white d-flex justify-content-between align-items-center small">
                                                     <span class="fw-semibold text-dark" th:text="${img.caption}">Chú thích ảnh</span>
-                                                    <span class="text-muted" th:text="${'Ảnh 0' + (iter.index + 1)}">Ảnh 01</span>
+                                                    <span class="text-muted" th:text="${#messages.msg('rooms.detail.photoPrefix') + ' 0' + (iter.index + 1)}">Ảnh 01</span>
                                                 </div>
                                             </div>
                                         </div>
@@ -149,48 +149,48 @@
 
                     <!-- ROOM SPECS -->
                     <div class="bg-white border p-4 mb-4" style="border-color: var(--ute-border) !important;">
-                        <div class="ute-kicker-sage mb-1">Thông số kỹ thuật</div>
-                        <h4 class="font-serif fw-normal mb-3">Không gian và thông số hạng&nbsp;phòng</h4>
+                        <div class="ute-kicker-sage mb-1" th:text="#{rooms.detail.specsKicker}">Thông số kỹ thuật</div>
+                        <h4 class="font-serif fw-normal mb-3" th:text="#{rooms.detail.specsTitle}">Không gian và thông số hạng phòng</h4>
                         <div class="row g-3 mb-4 text-center">
                             <div class="col-6 col-md-3">
                                 <div class="p-3 h-100" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
                                     <i class="bi bi-arrows-fullscreen fs-4 d-block mb-1" style="color: var(--ute-forest);"></i>
-                                    <div class="text-muted small">Diện tích phòng</div>
+                                    <div class="text-muted small" th:text="#{rooms.detail.areaLabel}">Diện tích phòng</div>
                                     <div class="fw-semibold" th:text="${roomType.areaM2 + ' m²'}">38 m²</div>
                                 </div>
                             </div>
                             <div class="col-6 col-md-3">
                                 <div class="p-3 h-100" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
                                     <i class="bi bi-people fs-4 d-block mb-1" style="color: var(--ute-forest);"></i>
-                                    <div class="text-muted small">Sức chứa tối đa</div>
-                                    <div class="fw-semibold" th:text="${roomType.maxCapacity + ' khách'}">2 khách</div>
+                                    <div class="text-muted small" th:text="#{rooms.detail.capacityLabel}">Sức chứa tối đa</div>
+                                    <div class="fw-semibold" th:text="${roomType.maxCapacity + ' ' + (roomType.maxCapacity == 1 ? #messages.msg('common.guest') : #messages.msg('common.guests'))}">2 khách</div>
                                 </div>
                             </div>
                             <div class="col-6 col-md-3">
                                 <div class="p-3 h-100" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
                                     <i class="bi bi-lamp fs-4 d-block mb-1" style="color: var(--ute-forest);"></i>
-                                    <div class="text-muted small">Cấu hình giường</div>
-                                    <div class="fw-semibold" th:text="${roomType.numBeds + ' giường'}">1 giường</div>
+                                    <div class="text-muted small" th:text="#{rooms.detail.bedLabel}">Cấu hình giường</div>
+                                    <div class="fw-semibold" th:text="${roomType.numBeds + ' ' + (roomType.numBeds == 1 ? #messages.msg('common.bed') : #messages.msg('common.beds'))}">1 giường</div>
                                 </div>
                             </div>
                             <div class="col-6 col-md-3">
                                 <div class="p-3 h-100" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
                                     <i class="bi bi-door-open fs-4 d-block mb-1" style="color: var(--ute-forest);"></i>
-                                    <div class="text-muted small">Tình trạng phòng</div>
-                                    <div class="fw-semibold" style="color: var(--ute-forest);" th:text="${'Còn ' + roomType.availableRoomCount + '/' + roomType.totalRoomCount + ' phòng'}">Còn 2/2 phòng</div>
+                                    <div class="text-muted small" th:text="#{rooms.detail.statusLabel}">Tình trạng phòng</div>
+                                    <div class="fw-semibold" style="color: var(--ute-forest);" th:text="${#messages.msg('home.rooms.remaining') + ' ' + roomType.availableRoomCount + '/' + roomType.totalRoomCount + ' ' + (roomType.totalRoomCount == 1 ? #messages.msg('common.room') : #messages.msg('common.rooms'))}">Còn 2/2 phòng</div>
                                 </div>
                             </div>
                         </div>
 
-                        <p class="text-secondary mb-0" style="line-height: 1.8;" th:text="${roomType.description}">
+                        <p class="text-secondary mb-0" style="line-height: 1.8;" th:text="${@i18n.roomDesc(roomType.typeCode, roomType.description)}">
                             Mô tả chi tiết về hạng phòng...
                         </p>
                     </div>
 
                     <!-- AMENITIES -->
                     <div class="bg-white border p-4 mb-4" style="border-color: var(--ute-border) !important;">
-                        <div class="ute-kicker-sage mb-1">Trang thiết bị trong phòng</div>
-                        <h4 class="font-serif fw-normal mb-3">Tiện nghi tiêu chuẩn</h4>
+                        <div class="ute-kicker-sage mb-1" th:text="#{rooms.detail.equipKicker}">Trang thiết bị trong phòng</div>
+                        <h4 class="font-serif fw-normal mb-3" th:text="#{rooms.detail.equipTitle}">Tiện nghi tiêu chuẩn</h4>
                         <div class="row g-3">
                             <div class="col-md-6" th:each="am : ${roomType.amenities}">
                                 <div class="d-flex align-items-center p-3" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
@@ -199,8 +199,8 @@
                                         <i th:class="${'bi ' + am.iconClass}"></i>
                                     </div>
                                     <div>
-                                        <div class="fw-semibold text-dark small" th:text="${am.amenityName}">Wifi tốc độ cao</div>
-                                        <div class="text-muted small" th:text="${am.description}">Internet cáp quang</div>
+                                        <div class="fw-semibold text-dark small" th:text="${@i18n.amenityName(am.amenityName)}">Wifi tốc độ cao</div>
+                                        <div class="text-muted small" th:text="${@i18n.amenityDesc(am.amenityCode, am.description)}">Internet cáp quang</div>
                                     </div>
                                 </div>
                             </div>
@@ -209,25 +209,25 @@
 
                     <!-- SEASONAL RATES -->
                     <div class="bg-white border p-4 mb-4" style="border-color: var(--ute-border) !important;" th:if="${not #lists.isEmpty(roomType.seasonalPrices)}">
-                        <div class="ute-kicker-sage mb-1">Biểu giá đặc biệt</div>
-                        <h5 class="font-serif fw-normal mb-3">Bảng giá theo mùa vụ</h5>
+                        <div class="ute-kicker-sage mb-1" th:text="#{rooms.detail.seasonalKicker}">Biểu giá đặc biệt</div>
+                        <h5 class="font-serif fw-normal mb-3" th:text="#{rooms.detail.seasonalTitle}">Bảng giá theo mùa vụ</h5>
                         <div class="table-responsive">
                             <table class="table table-hover align-middle mb-0 small">
                                 <thead style="background-color: var(--ute-ivory);">
                                 <tr>
-                                    <th>Tên mùa vụ</th>
-                                    <th>Ngày bắt đầu</th>
-                                    <th>Ngày kết thúc</th>
-                                    <th class="text-end">Đơn giá mỗi đêm</th>
+                                    <th th:text="#{rooms.detail.seasonalName}">Tên mùa vụ</th>
+                                    <th th:text="#{rooms.detail.seasonalStart}">Ngày bắt đầu</th>
+                                    <th th:text="#{rooms.detail.seasonalEnd}">Ngày kết thúc</th>
+                                    <th class="text-end" th:text="#{rooms.detail.seasonalPrice}">Đơn giá mỗi đêm</th>
                                 </tr>
                                 </thead>
                                 <tbody>
                                 <tr th:each="sp : ${roomType.seasonalPrices}">
-                                    <td class="fw-semibold" th:text="${sp.priceName}">Mùa lễ hội</td>
+                                    <td class="fw-semibold" th:text="${@i18n.seasonalName(sp.priceName)}">Mùa lễ hội</td>
                                     <td th:text="${sp.startDate}">2026-12-20</td>
                                     <td th:text="${sp.endDate}">2026-12-31</td>
                                     <td class="text-end fw-bold text-dark"
-                                        th:text="${#numbers.formatDecimal(sp.price, 0, 'COMMA', 0, 'POINT') + ' đ/đêm'}">1,450,000 đ/đêm</td>
+                                        th:text="${#numbers.formatDecimal(sp.price, 0, 'COMMA', 0, 'POINT') + ' đ' + #messages.msg('common.perNight')}">1,450,000 đ/đêm</td>
                                 </tr>
                                 </tbody>
                             </table>
@@ -238,11 +238,11 @@
                     <div id="reviews" class="bg-white border p-4 mb-4" style="border-color: var(--ute-border) !important;">
                         <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
                             <div>
-                                <div class="ute-kicker-sage mb-1">Phản hồi xác thực</div>
-                                <h4 class="font-serif fw-normal mb-0">Đánh giá từ khách lưu&nbsp;trú</h4>
+                                <div class="ute-kicker-sage mb-1" th:text="#{rooms.detail.reviewsKicker}">Phản hồi xác thực</div>
+                                <h4 class="font-serif fw-normal mb-0" th:text="#{rooms.detail.reviewsTitle}">Đánh giá từ khách lưu trú</h4>
                             </div>
                             <span class="ute-collection-pill">
-                                <span th:text="${roomType.reviewCount}">2</span> đánh giá xác thực
+                                <span th:text="${roomType.reviewCount}">2</span> <span th:text="#{rooms.detail.reviewsVerifiedSuffix}">đánh giá xác thực</span>
                             </span>
                         </div>
 
@@ -252,7 +252,7 @@
                                 <div class="text-warning fs-6 mb-1">
                                     <i class="bi bi-star-fill" th:each="s : ${#numbers.sequence(1, 5)}"></i>
                                 </div>
-                                <div class="text-muted small">Dựa trên <strong th:text="${roomType.reviewCount}">2</strong> lượt đánh giá</div>
+                                <div class="text-muted small"><span th:text="#{rooms.detail.reviewsBasedOn}">Dựa trên</span> <strong th:text="${roomType.reviewCount}">2</strong> <span th:text="#{rooms.detail.reviewsCountSuffix}">lượt đánh giá</span></div>
                             </div>
                             <div class="col-md-8">
                                 <div class="d-flex align-items-center mb-2 small" th:each="star : ${#numbers.sequence(5, 1, -1)}">
@@ -273,7 +273,8 @@
                                hx-get th:attr="hx-get=@{/rooms/{id}(id=${roomType.id}, checkIn=${checkIn}, checkOut=${checkOut})}"
                                hx-target="#reviews" hx-select="#reviews" hx-swap="outerHTML"
                                class="btn btn-sm"
-                               th:classappend="${selectedRating == null and hasImages == null ? 'btn-ute-primary' : 'btn-ute-outline'}">
+                               th:classappend="${selectedRating == null and hasImages == null ? 'btn-ute-primary' : 'btn-ute-outline'}"
+                               th:text="#{rooms.detail.reviewsAll}">
                                 Tất cả đánh giá
                             </a>
                             <a th:each="star : ${#numbers.sequence(5, 1, -1)}"
@@ -289,13 +290,13 @@
                                hx-target="#reviews" hx-select="#reviews" hx-swap="outerHTML"
                                class="btn btn-sm"
                                th:classappend="${hasImages != null and hasImages ? 'btn-ute-forest' : 'btn-ute-outline'}">
-                                <i class="bi bi-camera me-1"></i>Có hình ảnh
+                                <i class="bi bi-camera me-1"></i><span th:text="#{rooms.detail.reviewsWithImages}">Có hình ảnh</span>
                             </a>
                         </div>
 
                         <div th:if="${#lists.isEmpty(reviews)}" class="text-center py-4 text-muted">
                             <i class="bi bi-chat-dots fs-2 d-block mb-2"></i>
-                            <p class="mb-0 small">Chưa có đánh giá nào cho loại phòng này theo bộ lọc đã chọn.</p>
+                            <p class="mb-0 small" th:text="#{rooms.detail.reviewsEmpty}">Chưa có đánh giá nào cho loại phòng này theo bộ lọc đã chọn.</p>
                         </div>
 
                         <div class="border-bottom pb-3 mb-3" style="border-color: var(--ute-border) !important;" th:each="rev : ${reviews}">
@@ -321,11 +322,11 @@
                                      th:src="${imgUrl}"
                                      class="border"
                                      style="width: 110px; height: 80px; object-fit: cover;"
-                                     alt="Ảnh khách lưu trú">
+                                     alt="Guest photo">
                             </div>
                         </div>
 
-                        <nav th:if="${reviewsPage.totalPages > 1}" aria-label="Phân trang đánh giá">
+                        <nav th:if="${reviewsPage.totalPages > 1}" aria-label="Review pagination">
                             <ul class="pagination pagination-sm justify-content-center mb-0">
                                 <li class="page-item"
                                     th:each="rp : ${#numbers.sequence(0, reviewsPage.totalPages - 1)}"
@@ -349,7 +350,7 @@
                          id="bookingSummaryCard"
                          th:attr="data-nightly-price=${memberQuote != null and memberQuote.authenticatedMember ? memberQuote.effectiveNightlyPrice : roomType.effectivePrice}">
 
-                        <div class="ute-kicker-sage mb-1">Tóm tắt đặt phòng</div>
+                        <div class="ute-kicker-sage mb-1" th:text="#{rooms.detail.summaryKicker}">Tóm tắt đặt phòng</div>
                         <div class="d-flex justify-content-between align-items-baseline pb-3 mb-3 border-bottom" style="border-color: var(--ute-border) !important;">
                             <div>
                                 <div th:if="${roomType.hasSeasonalPrice}" class="text-muted text-decoration-line-through small"
@@ -358,7 +359,7 @@
                                       th:text="${#numbers.formatDecimal(memberQuote != null and memberQuote.authenticatedMember ? memberQuote.effectiveNightlyPrice : roomType.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">
                                     1,400,000 đ
                                 </span>
-                                <span class="text-muted small">/ đêm</span>
+                                <span class="text-muted small" th:text="#{common.perNightSpaced}">/ đêm</span>
                             </div>
                             <span th:if="${roomType.hasSeasonalPrice}" class="ute-member-badge"
                                   th:text="${roomType.seasonalPriceName}">Giá theo mùa</span>
@@ -369,22 +370,22 @@
                              style="background-color: #F4F7F4; border-color: rgba(36, 56, 44, 0.25) !important;">
                             <div class="d-flex justify-content-between align-items-center mb-1">
                                 <strong style="color: var(--ute-forest);" th:text="${memberQuote.tierName}">Gold Member</strong>
-                                <span th:if="${memberQuote.seasonalDiscountBlocked}" class="badge bg-warning text-dark">Giá mùa cao điểm</span>
+                                <span th:if="${memberQuote.seasonalDiscountBlocked}" class="badge bg-warning text-dark" th:text="#{rooms.detail.peakSeason}">Giá mùa cao điểm</span>
                                 <span th:if="${!memberQuote.seasonalDiscountBlocked and memberQuote.tierDiscountPercent.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
                                       class="badge" style="background-color: var(--ute-forest); color: #fff;"
                                       th:text="${'-' + #numbers.formatDecimal(memberQuote.tierDiscountPercent, 0, 0) + '%'}">-10%</span>
                                 <span th:if="${!memberQuote.seasonalDiscountBlocked and memberQuote.tierDiscountPercent.compareTo(T(java.math.BigDecimal).ZERO) == 0}"
-                                      class="badge bg-secondary">0% giảm giá</span>
+                                      class="badge bg-secondary" th:text="#{rooms.detail.discountZero}">0% giảm giá</span>
                             </div>
                             <div th:if="${memberQuote.seasonalDiscountBlocked}" class="text-muted" style="font-size: 0.76rem;">
-                                Giữ nguyên giá mùa vụ và tặng <strong th:text="${'+' + memberQuote.seasonalBonusPoints + ' điểm'}">+300 điểm</strong>
+                                <span th:text="#{rooms.detail.peakSeason}">Giá mùa cao điểm</span>: <strong th:text="${'+' + memberQuote.seasonalBonusPoints + ' ' + #messages.msg('common.points')}">+300 điểm</strong>
                                 <span th:if="${memberQuote.serviceCreditGranted.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
-                                      th:text="${' cùng ' + #numbers.formatDecimal(memberQuote.serviceCreditGranted, 0, 'COMMA', 0, 'POINT') + ' đ credit dịch vụ'}"></span>.
+                                      th:text="${' (' + #numbers.formatDecimal(memberQuote.serviceCreditGranted, 0, 'COMMA', 0, 'POINT') + ' đ credit)'}"></span>.
                             </div>
                             <div th:if="${!memberQuote.seasonalDiscountBlocked}" class="text-muted" style="font-size: 0.76rem;">
-                                Đang áp dụng ưu đãi theo hạng thành viên của tài khoản
+                                <span th:text="#{rooms.detail.memberApplied}">Đang áp dụng ưu đãi theo hạng thành viên của tài khoản</span>
                                 <span th:if="${memberQuote.serviceCreditGranted.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
-                                      th:text="${' kèm ' + #numbers.formatDecimal(memberQuote.serviceCreditGranted, 0, 'COMMA', 0, 'POINT') + ' đ credit dịch vụ'}"></span>.
+                                      th:text="${' (+' + #numbers.formatDecimal(memberQuote.serviceCreditGranted, 0, 'COMMA', 0, 'POINT') + ' đ credit)'}"></span>.
                             </div>
                         </div>
 
@@ -392,8 +393,8 @@
                         <div th:if="${memberQuote == null or !memberQuote.authenticatedMember}" class="p-2 px-3 mb-3 small border"
                              style="background-color: var(--ute-ivory); border-color: var(--ute-border) !important;">
                             <i class="bi bi-stars me-1" style="color: var(--ute-bronze-dark);"></i>
-                            <a th:href="@{/login}" class="fw-semibold text-decoration-none" style="color: var(--ute-forest);">Đăng nhập thành viên</a>
-                            hoặc <a th:href="@{/register}" class="fw-semibold text-decoration-none" style="color: var(--ute-forest);">đăng ký</a> để nhận ưu đãi theo hạng.
+                            <a th:href="@{/login}" class="fw-semibold text-decoration-none" style="color: var(--ute-forest);" th:text="#{rooms.detail.memberLogin}">Đăng nhập thành viên</a>
+                            <span th:text="#{common.or}">hoặc</span> <a th:href="@{/register}" class="fw-semibold text-decoration-none" style="color: var(--ute-forest);" th:text="#{rooms.detail.memberRegister}">đăng ký</a> <span th:text="#{rooms.detail.memberTail}">để nhận ưu đãi theo hạng.</span>
                         </div>
 
                         <div th:if="${dateError != null}" class="alert alert-danger py-2 small rounded-1">
@@ -403,15 +404,16 @@
                         <form th:action="@{/rooms/{id}(id=${roomType.id})}" method="get" id="stickyBookingForm">
                             <div class="row g-2 mb-3">
                                 <div class="col-6">
-                                    <label class="form-label small fw-semibold text-muted mb-1">Check-in</label>
+                                    <label class="form-label small fw-semibold text-muted mb-1" th:text="#{home.search.checkIn}">Check-in</label>
                                     <input type="date" name="checkIn" id="detailCheckIn" class="form-control"
                                            th:min="${minDate}" th:value="${checkIn}" required>
                                 </div>
                                 <div class="col-6">
                                     <div class="d-flex justify-content-between align-items-center mb-1">
-                                        <label class="form-label small fw-semibold text-muted mb-0">Check-out</label>
+                                        <label class="form-label small fw-semibold text-muted mb-0" th:text="#{home.search.checkOut}">Check-out</label>
                                         <span class="badge rounded-0" data-nights-badge
-                                              style="background-color: var(--ute-forest); font-size: 0.6rem;">1 đêm</span>
+                                              style="background-color: var(--ute-forest); font-size: 0.6rem;"
+                                              th:text="${'1 ' + #messages.msg('common.night')}">1 đêm</span>
                                     </div>
                                     <input type="date" name="checkOut" id="detailCheckOut" class="form-control"
                                            th:min="${checkOut}" th:value="${checkOut}" required>
@@ -420,21 +422,21 @@
 
                             <div class="row g-2 mb-3">
                                 <div class="col-6">
-                                    <label class="form-label small fw-semibold text-muted mb-1">Số lượng phòng</label>
+                                    <label class="form-label small fw-semibold text-muted mb-1" th:text="#{rooms.detail.qtyLabel}">Số lượng phòng</label>
                                     <select name="quantity" id="detailQuantity" class="form-select">
                                         <option th:each="q : ${#numbers.sequence(1, roomType.availableRoomCount > 0 ? roomType.availableRoomCount : 1)}"
                                                 th:value="${q}"
                                                 th:selected="${quantity == q}"
-                                                th:text="${q + ' phòng'}">1 phòng</option>
+                                                th:text="${q + ' ' + (q == 1 ? #messages.msg('common.room') : #messages.msg('common.rooms'))}">1 phòng</option>
                                     </select>
                                 </div>
                                 <div class="col-6">
-                                    <label class="form-label small fw-semibold text-muted mb-1">Số khách</label>
+                                    <label class="form-label small fw-semibold text-muted mb-1" th:text="#{rooms.detail.guestsLabel}">Số khách</label>
                                     <select name="numGuests" id="detailNumGuests" class="form-select">
                                         <option th:each="g : ${#numbers.sequence(1, roomType.maxCapacity)}"
                                                 th:value="${g}"
                                                 th:selected="${numGuests == g}"
-                                                th:text="${g + ' khách'}">2 khách</option>
+                                                th:text="${g + ' ' + (g == 1 ? #messages.msg('common.guest') : #messages.msg('common.guests'))}">2 khách</option>
                                     </select>
                                 </div>
                             </div>
@@ -446,8 +448,8 @@
                                 <div class="d-flex justify-content-between mb-2">
                                     <span class="text-secondary">
                                         <span id="calcNightlyRateText" th:text="${#numbers.formatDecimal(activeUnitPrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">1,400,000 đ</span>
-                                        × <strong id="calcNightsText" th:text="${roomType.totalNights}">2</strong> đêm
-                                        × <strong id="calcQtyText" th:text="${quantity}">1</strong> phòng
+                                        × <strong id="calcNightsText" th:text="${roomType.totalNights}">2</strong> <span th:text="#{common.nights}">đêm</span>
+                                        × <strong id="calcQtyText" th:text="${quantity}">1</strong> <span th:text="#{common.rooms}">phòng</span>
                                     </span>
                                     <strong id="calcTotalText"
                                             th:text="${#numbers.formatDecimal(activeSubtotal, 0, 'COMMA', 0, 'POINT') + ' đ'}">
@@ -455,19 +457,19 @@
                                     </strong>
                                 </div>
                                 <div class="d-flex justify-content-between text-muted mb-2">
-                                    <span>Thuế VAT và phí dịch vụ</span>
-                                    <span style="color: var(--ute-forest);">Đã bao gồm</span>
+                                    <span th:text="#{rooms.detail.taxVat}">Thuế VAT và phí dịch vụ</span>
+                                    <span style="color: var(--ute-forest);" th:text="#{common.included}">Đã bao gồm</span>
                                 </div>
                                 <hr class="my-2">
                                 <div class="d-flex justify-content-between align-items-center">
-                                    <span class="fw-semibold text-dark">Tổng cộng dự kiến</span>
+                                    <span class="fw-semibold text-dark" th:text="#{rooms.detail.estimatedTotal}">Tổng cộng dự kiến</span>
                                     <span class="fs-5 fw-bold text-dark" id="calcGrandTotalText"
                                           th:text="${#numbers.formatDecimal(activeSubtotal, 0, 'COMMA', 0, 'POINT') + ' đ'}">
                                         2,800,000 đ
                                     </span>
                                 </div>
                                 <div class="d-flex justify-content-between text-muted mt-1">
-                                    <span>Khoản thanh toán trước</span>
+                                    <span th:text="#{rooms.detail.deposit}">Khoản thanh toán trước</span>
                                     <strong style="color: var(--ute-bronze-dark);" id="calcDepositText"
                                             th:text="${#numbers.formatDecimal(activeSubtotal * 0.50, 0, 'COMMA', 0, 'POINT') + ' đ'}">
                                         1,400,000 đ
@@ -479,23 +481,23 @@
                                 <a th:if="${roomType.availableRoomCount > 0}"
                                    id="proceedBookingBtn"
                                    th:href="@{/booking/checkout(branchId=${roomType.branchId}, roomTypeId=${roomType.id}, checkIn=${checkIn}, checkOut=${checkOut}, quantity=${quantity}, numGuests=${numGuests})}"
-                                   class="btn btn-ute-forest w-100 py-3">
+                                   class="btn btn-ute-forest w-100 py-3" th:text="#{rooms.detail.bookNowBtn}">
                                     Đặt phòng ngay
                                 </a>
                                 <button th:if="${roomType.availableRoomCount <= 0}"
-                                        type="button" class="btn btn-secondary w-100 py-3 rounded-0" disabled>
+                                        type="button" class="btn btn-secondary w-100 py-3 rounded-0" disabled th:text="#{rooms.detail.soldOutBtn}">
                                     Hết phòng trong khoảng ngày này
                                 </button>
-                                <button type="submit" class="btn btn-ute-outline btn-sm w-100">
+                                <button type="submit" class="btn btn-ute-outline btn-sm w-100" th:text="#{rooms.detail.updateDatesBtn}">
                                     Cập nhật ngày lưu trú
                                 </button>
                             </div>
                         </form>
 
                         <div class="mt-3 pt-3 border-top small text-muted" style="border-color: var(--ute-border) !important;">
-                            <div class="mb-1"><i class="bi bi-shield-check me-2" style="color: var(--ute-forest);"></i>Ưu tiên giữ phòng 15 phút khi chuyển sang bước xác nhận</div>
-                            <div class="mb-1"><i class="bi bi-clock-history me-2" style="color: var(--ute-forest);"></i>Hỗ trợ hủy miễn phí và hoàn khoản trả trước 48 giờ</div>
-                            <div><i class="bi bi-telephone me-2" style="color: var(--ute-forest);"></i>Concierge chi nhánh: <strong th:text="${roomType.branchPhone}">024-38221133</strong></div>
+                            <div class="mb-1"><i class="bi bi-shield-check me-2" style="color: var(--ute-forest);"></i><span th:text="#{rooms.detail.hold15Hint}">Ưu tiên giữ phòng 15 phút khi chuyển sang bước xác nhận</span></div>
+                            <div class="mb-1"><i class="bi bi-clock-history me-2" style="color: var(--ute-forest);"></i><span th:text="#{rooms.detail.freeCancelHint}">Hỗ trợ hủy miễn phí và hoàn khoản trả trước 48 giờ</span></div>
+                            <div><i class="bi bi-telephone me-2" style="color: var(--ute-forest);"></i><span th:text="#{rooms.detail.concierge}">Concierge chi nhánh:</span> <strong th:text="${roomType.branchPhone}">024-38221133</strong></div>
                         </div>
                     </div>
                 </div>
@@ -504,36 +506,36 @@
 
             <!-- OTHER ACCOMMODATIONS -->
             <div class="mt-5" th:if="${not #lists.isEmpty(roomType.relatedRoomTypes)}">
-                <div class="ute-kicker-sage mb-1">Gợi ý cùng chi nhánh</div>
-                <h4 class="font-serif fw-normal mb-3">Các hạng phòng khác tại <span th:text="${roomType.branchName}">Chi nhánh</span></h4>
+                <div class="ute-kicker-sage mb-1" th:text="#{rooms.detail.relatedKicker}">Gợi ý cùng chi nhánh</div>
+                <h4 class="font-serif fw-normal mb-3"><span th:text="#{rooms.detail.relatedTitle}">Các hạng phòng khác tại</span> <span th:text="${@i18n.branchName(roomType.branchName)}">Chi nhánh</span></h4>
                 <div class="row g-4">
                     <div class="col-md-4" th:each="rel : ${roomType.relatedRoomTypes}">
                         <div class="ute-card h-100 overflow-hidden d-flex flex-column">
                             <div class="ute-img-zoom-wrap">
-                                <img th:src="${rel.primaryImageUrl}" class="w-100" style="height: 200px; object-fit: cover;" th:alt="${rel.typeName}">
+                                <img th:src="${rel.primaryImageUrl}" class="w-100" style="height: 200px; object-fit: cover;" th:alt="${@i18n.roomName(rel.typeName)}">
                                 <div class="room-card-floating-actions">
                                     <button type="button" class="btn-card-icon"
-                                            title="Lưu vào Wishlist"
+                                            th:title="#{common.saveWishlist}"
                                             th:attr="data-wishlist-id=${rel.id},
-                                                     data-room-name=${rel.typeName},
-                                                     data-room-branch=${roomType.branchName},
-                                                     data-room-price=${#numbers.formatDecimal(rel.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ/đêm'},
+                                                     data-room-name=${@i18n.roomName(rel.typeName)},
+                                                     data-room-branch=${@i18n.branchName(roomType.branchName)},
+                                                     data-room-price=${#numbers.formatDecimal(rel.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ' + #messages.msg('common.perNight')},
                                                      data-room-image=${rel.primaryImageUrl}">
                                         <i class="bi bi-heart"></i>
                                     </button>
                                 </div>
                             </div>
                             <div class="p-3 d-flex flex-column flex-grow-1">
-                                <h6 class="font-serif fw-normal fs-5 mb-1" th:text="${rel.typeName}">Standard Heritage Room</h6>
+                                <h6 class="font-serif fw-normal fs-5 mb-1" th:text="${@i18n.roomName(rel.typeName)}">Standard Heritage Room</h6>
                                 <div class="text-muted small mb-3">
                                     <span th:text="${rel.areaM2 + ' m²'}">28 m²</span> -
-                                    <span th:text="${'Tối đa ' + rel.maxCapacity + ' khách'}">Tối đa 2 khách</span> -
-                                    <span style="color: var(--ute-forest);" th:text="${'Còn ' + rel.availableRoomCount + ' phòng'}">Còn 2 phòng</span>
+                                    <span th:text="${#messages.msg('home.rooms.maxGuestsPrefix') + ' ' + rel.maxCapacity + ' ' + #messages.msg('common.guests')}">Tối đa 2 khách</span> -
+                                    <span style="color: var(--ute-forest);" th:text="${#messages.msg('home.rooms.remaining') + ' ' + rel.availableRoomCount + ' ' + #messages.msg('common.rooms')}">Còn 2 phòng</span>
                                 </div>
                                 <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top" style="border-color: var(--ute-border) !important;">
-                                    <strong class="text-dark" th:text="${#numbers.formatDecimal(rel.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ/đêm'}">800,000 đ/đêm</strong>
+                                    <strong class="text-dark" th:text="${#numbers.formatDecimal(rel.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ' + #messages.msg('common.perNight')}">800,000 đ/đêm</strong>
                                     <a th:href="@{/rooms/{id}(id=${rel.id}, checkIn=${checkIn}, checkOut=${checkOut})}"
-                                       class="btn btn-ute-outline btn-sm">Chi tiết</a>
+                                       class="btn btn-ute-outline btn-sm" th:text="#{common.detail}">Chi tiết</a>
                                 </div>
                             </div>
                         </div>

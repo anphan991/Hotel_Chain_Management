@@ -349,11 +349,14 @@ public class FrontOfficeService {
         bookingRepository.save(booking);
 
         membershipService.awardLoyaltyAndUpgradeTier(booking, finalTotal);
+        boolean en = I18nTextService.isCurrentLocaleEn();
         userNotificationService.notifyBookingEvent(
             booking,
             "BOOKING_CHECKED_OUT",
-            "Hoàn tất trả phòng",
-            "Đơn " + booking.getBookingCode() + " đã hoàn tất thanh toán. Kính mời quý khách gửi đánh giá trải nghiệm!"
+            en ? "Check-out Completed" : "Hoàn tất trả phòng",
+            en
+                ? "Booking " + booking.getBookingCode() + " has been settled. We invite you to share a review of your stay!"
+                : "Đơn " + booking.getBookingCode() + " đã hoàn tất thanh toán. Kính mời quý khách gửi đánh giá trải nghiệm!"
         );
         return booking;
     }

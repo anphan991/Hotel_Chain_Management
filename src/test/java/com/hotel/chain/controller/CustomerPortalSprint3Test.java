@@ -253,6 +253,24 @@ class CustomerPortalSprint3Test {
             .andExpect(jsonPath("$.data.content[0].bookingCode").value("BK-202610-DONE"))
             .andExpect(jsonPath("$.data.content[0].canWriteReview").value(true));
 
+        // Phân trang Web /customer/bookings?page=0&size=1 và page=1&size=1
+        mockMvc.perform(get("/customer/bookings")
+                .param("page", "0")
+                .param("size", "1")
+                .cookie(cust1Cookie))
+            .andExpect(status().isOk())
+            .andExpect(model().attribute("currentPage", 0))
+            .andExpect(model().attribute("pageSize", 1))
+            .andExpect(model().attribute("totalPages", Matchers.greaterThanOrEqualTo(2)))
+            .andExpect(content().string(Matchers.containsString("id=\"customerBookingsPagination\"")));
+
+        mockMvc.perform(get("/customer/bookings")
+                .param("page", "1")
+                .param("size", "1")
+                .cookie(cust1Cookie))
+            .andExpect(status().isOk())
+            .andExpect(model().attribute("currentPage", 1));
+
         // 3. /booking/my-bookings vẫn giữ tương thích tốt cho kiểm thử cũ
         mockMvc.perform(get("/booking/my-bookings").cookie(cust1Cookie))
             .andExpect(status().isOk())
@@ -292,8 +310,26 @@ class CustomerPortalSprint3Test {
         mockMvc.perform(get("/customer/bookings/{id}", earlyCancelBooking.getId()).cookie(cust1Cookie))
             .andExpect(status().isOk())
             .andExpect(view().name("customer/booking-detail"))
+            .andExpect(content().string(Matchers.containsString("Tải hóa đơn PDF")))
+            .andExpect(content().string(Matchers.containsString("/customer/bookings/" + earlyCancelBooking.getId() + "/invoice")))
             .andExpect(content().string(Matchers.containsString("Đủ điều kiện hoàn 100% tiền cọc nếu hủy ngay")))
             .andExpect(content().string(Matchers.containsString("Hủy đặt phòng")));
+
+        // Tải hóa đơn PDF trực tiếp từ chi tiết đơn của chủ sở hữu & bảo vệ 403 đối với người khác
+        MvcResult pdfRes = mockMvc.perform(get("/customer/bookings/{id}/invoice", earlyCancelBooking.getId()).cookie(cust1Cookie))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+            .andExpect(header().string(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                Matchers.containsString("HoaDon-" + earlyCancelBooking.getBookingCode() + ".pdf")))
+            .andReturn();
+        byte[] pdfBytes = pdfRes.getResponse().getContentAsByteArray();
+        assertThat(pdfBytes).hasSizeGreaterThan(500);
+        assertThat(new String(pdfBytes, 0, 4, StandardCharsets.US_ASCII)).isEqualTo("%PDF");
+
+        ensureSecondaryCustomerAccount("sprint3_cust2");
+        Cookie cust2Cookie = loginAs("sprint3_cust2", "123456");
+        mockMvc.perform(get("/customer/bookings/{id}/invoice", earlyCancelBooking.getId()).cookie(cust2Cookie))
+            .andExpect(status().isForbidden());
 
         mockMvc.perform(post("/api/customer/bookings/{id}/cancel", earlyCancelBooking.getId())
                 .cookie(cust1Cookie)

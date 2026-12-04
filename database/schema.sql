@@ -340,6 +340,15 @@ CREATE TABLE IF NOT EXISTS wishlists (
     CONSTRAINT uq_customer_room_type UNIQUE (customer_id, room_type_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 21. BẢNG ĐĂNG KÝ NHẬN BẢN TIN ƯU ĐÃI (NEWSLETTER SUBSCRIBERS - PUB06)
+CREATE TABLE IF NOT EXISTS newsletter_subscribers (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(150) NOT NULL UNIQUE,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    subscribed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_newsletter_email UNIQUE (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- CHỈ MỤC TỐI ƯU TRUY VẤN
 CREATE INDEX idx_rooms_branch_status ON rooms(branch_id, status);
 CREATE INDEX idx_bookings_branch_dates ON bookings(branch_id, check_in_date, check_out_date);
@@ -347,3 +356,4 @@ CREATE INDEX idx_bookings_status ON bookings(status);
 CREATE INDEX idx_invoices_status_date ON invoices(status, issued_at);
 CREATE INDEX idx_reviews_room_status ON reviews(room_type_id, status);
 CREATE INDEX idx_wishlists_customer ON wishlists(customer_id);
+CREATE INDEX idx_newsletter_email ON newsletter_subscribers(email);

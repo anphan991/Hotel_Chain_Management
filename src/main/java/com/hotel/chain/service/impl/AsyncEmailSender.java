@@ -14,6 +14,7 @@ import org.thymeleaf.context.Context;
 import org.thymeleaf.spring6.SpringTemplateEngine;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Matcher;
@@ -33,6 +34,7 @@ public class AsyncEmailSender {
 
     private static final String DEFAULT_SENDER_ADDRESS = "no-reply@utehotel.vn";
     private static final String DEFAULT_SENDER_NAME = "UTEHotel Collection";
+    private static final Locale DEFAULT_LOCALE = Locale.forLanguageTag("vi");
 
     private static final Pattern HEAD_PATTERN = Pattern.compile("(?is)<head\\b[^>]*>.*?</head>");
     private static final Pattern STYLE_SCRIPT_PATTERN = Pattern.compile("(?is)<(style|script)\\b[^>]*>.*?</\\1>");
@@ -58,7 +60,18 @@ public class AsyncEmailSender {
 
     @Async("mailTaskExecutor")
     public void send(String toEmail, String subject, String templateName, Map<String, Object> variables) {
-        send(toEmail, subject, templateName, variables, null);
+        send(toEmail, subject, templateName, variables, null, DEFAULT_LOCALE);
+    }
+
+    @Async("mailTaskExecutor")
+    public void send(
+        String toEmail,
+        String subject,
+        String templateName,
+        Map<String, Object> variables,
+        Locale locale
+    ) {
+        send(toEmail, subject, templateName, variables, null, locale);
     }
 
     @Async("mailTaskExecutor")
@@ -69,12 +82,24 @@ public class AsyncEmailSender {
         Map<String, Object> variables,
         Map<String, byte[]> inlinePngImages
     ) {
+        send(toEmail, subject, templateName, variables, inlinePngImages, DEFAULT_LOCALE);
+    }
+
+    @Async("mailTaskExecutor")
+    public void send(
+        String toEmail,
+        String subject,
+        String templateName,
+        Map<String, Object> variables,
+        Map<String, byte[]> inlinePngImages,
+        Locale locale
+    ) {
         if (!StringUtils.hasText(toEmail)) {
             log.warn("UC31 - Bỏ qua gửi email '{}' do thiếu địa chỉ người nhận.", subject);
             return;
         }
         try {
-            MimeMessage message = buildMimeMessage(toEmail, subject, templateName, variables, inlinePngImages);
+            MimeMessage message = buildMimeMessage(toEmail, subject, templateName, variables, inlinePngImages, locale);
             mailSender.send(message);
 
             log.info("UC31 - Đã gửi email '{}' tới {}", subject, toEmail);
@@ -93,6 +118,17 @@ public class AsyncEmailSender {
         Map<String, Object> variables,
         Map<String, byte[]> inlinePngImages
     ) throws Exception {
+        return buildMimeMessage(toEmail, subject, templateName, variables, inlinePngImages, DEFAULT_LOCALE);
+    }
+
+    public MimeMessage buildMimeMessage(
+        String toEmail,
+        String subject,
+        String templateName,
+        Map<String, Object> variables,
+        Map<String, byte[]> inlinePngImages,
+        Locale locale
+    ) throws Exception {
         Map<String, Object> templateModel = new HashMap<>();
         if (variables != null) {
             templateModel.putAll(variables);
@@ -101,7 +137,8 @@ public class AsyncEmailSender {
             templateModel.put("supportEmail", fromAddress);
         }
 
-        Context context = new Context();
+        Locale effectiveLocale = locale != null ? locale : DEFAULT_LOCALE;
+        Context context = new Context(effectiveLocale);
         context.setVariables(templateModel);
         String html = templateEngine.process(templateName, context);
         String plainText = htmlToPlainText(html);

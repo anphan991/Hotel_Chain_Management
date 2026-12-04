@@ -13,15 +13,15 @@
         <div class="container py-3">
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-2 small">
-                    <li class="breadcrumb-item"><a th:href="@{/}" class="text-white-50 text-decoration-none">Trang chủ</a></li>
-                    <li class="breadcrumb-item active text-white" aria-current="page">Điểm đến</li>
+                    <li class="breadcrumb-item"><a th:href="@{/}" class="text-white-50 text-decoration-none" th:text="#{nav.home}">Trang chủ</a></li>
+                    <li class="breadcrumb-item active text-white" aria-current="page" th:text="#{nav.destinations}">Điểm đến</li>
                 </ol>
             </nav>
             <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
                 <div>
-                    <div class="ute-kicker-light mb-2">Hệ thống chi nhánh Việt Nam</div>
-                    <h1 class="font-serif fw-normal mb-2">Các điểm đến của UTEHotel&nbsp;Collection</h1>
-                    <p class="text-white-50 mb-0" style="max-width: 660px;">
+                    <div class="ute-kicker-light mb-2" th:text="#{branches.kicker}">Hệ thống chi nhánh Việt Nam</div>
+                    <h1 class="font-serif fw-normal mb-2" th:text="#{branches.title}">Các điểm đến của UTEHotel Collection</h1>
+                    <p class="text-white-50 mb-0" style="max-width: 660px;" th:text="#{branches.subtitle}">
                         Khám phá bản đồ Việt Nam, hoặc lọc theo thành phố và bộ sưu tập kiến trúc.
                     </p>
                 </div>
@@ -29,7 +29,8 @@
                         class="btn btn-ute-bronze btn-sm"
                         @click="showMap = !showMap; setTimeout(() => window.dispatchEvent(new Event('resize')), 150)">
                     <i class="bi bi-map me-1"></i>
-                    <span x-text="showMap ? 'Ẩn bản đồ tương tác' : 'Hiện bản đồ tương tác'">Bản đồ tương tác</span>
+                    <span x-text="showMap ? /*[[#{branches.mapHide}]]*/ 'Ẩn bản đồ' : /*[[#{branches.mapShow}]]*/ 'Hiện bản đồ'"
+                          th:text="#{branches.mapHide}">Bản đồ tương tác</span>
                 </button>
             </div>
         </div>
@@ -42,32 +43,32 @@
             <div id="vietnamMapCard" x-show="showMap" x-transition class="ute-card overflow-hidden mb-5">
                 <div class="p-3 px-4 bg-white border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <div>
-                        <span class="ute-kicker-sage me-2">Bản đồ hệ thống chi nhánh Việt Nam</span>
+                        <span class="ute-kicker-sage me-2" th:text="#{branches.mapTitle}">Bản đồ hệ thống chi nhánh Việt Nam</span>
                     </div>
                     <div class="d-flex flex-wrap gap-2">
                         <button type="button" class="btn btn-ute-outline btn-sm py-1 px-2" onclick="window.focusBranchOnMap(21.0258, 105.8552, 0)">
-                            <i class="bi bi-geo-alt-fill me-1 text-success"></i>Hà Nội
+                            <i class="bi bi-geo-alt-fill me-1 text-success"></i><span th:text="#{branches.map.hanoi}">Hà Nội</span>
                         </button>
                         <button type="button" class="btn btn-ute-outline btn-sm py-1 px-2" onclick="window.focusBranchOnMap(16.0594, 108.2458, 1)">
-                            <i class="bi bi-geo-alt-fill me-1 text-success"></i>Đà Nẵng
+                            <i class="bi bi-geo-alt-fill me-1 text-success"></i><span th:text="#{branches.map.danang}">Đà Nẵng</span>
                         </button>
                         <button type="button" class="btn btn-ute-outline btn-sm py-1 px-2" onclick="window.focusBranchOnMap(10.7818, 106.7005, 2)">
-                            <i class="bi bi-geo-alt-fill me-1 text-success"></i>Sài Gòn
+                            <i class="bi bi-geo-alt-fill me-1 text-success"></i><span th:text="#{branches.map.saigon}">Sài Gòn</span>
                         </button>
                         <button type="button" class="btn btn-ute-outline btn-sm py-1 px-2" onclick="window.focusArchipelago(16.52, 112.10, 'hoangsa')">
-                            <i class="bi bi-compass me-1 text-danger"></i>Hoàng Sa
+                            <i class="bi bi-compass me-1 text-danger"></i><span th:text="#{branches.map.hoangsa}">Hoàng Sa</span>
                         </button>
                         <button type="button" class="btn btn-ute-outline btn-sm py-1 px-2" onclick="window.focusArchipelago(9.80, 113.80, 'truongsa')">
-                            <i class="bi bi-compass me-1 text-danger"></i>Trường Sa
+                            <i class="bi bi-compass me-1 text-danger"></i><span th:text="#{branches.map.truongsa}">Trường Sa</span>
                         </button>
                         <button type="button" class="btn btn-ute-outline btn-sm py-1 px-2" onclick="window.toggleMapTileStyle()" id="toggleTileStyleBtn">
-                            <i class="bi bi-layers me-1"></i>Ảnh vệ tinh
+                            <i class="bi bi-layers me-1"></i><span th:text="#{branches.map.satellite}">Ảnh vệ tinh</span>
                         </button>
-                        <button type="button" class="btn btn-ute-primary btn-sm py-1 px-2" onclick="window.resetVietnamMap()">
+                        <button type="button" class="btn btn-ute-primary btn-sm py-1 px-2" onclick="window.resetVietnamMap()" th:text="#{branches.map.panorama}">
                             Toàn cảnh Việt Nam
                         </button>
-                        <button type="button" class="btn btn-ute-forest btn-sm py-1 px-2" onclick="window.toggleVietnamMapFullscreen()" id="toggleMapFullscreenBtn" title="Phóng to toàn bản đồ">
-                            <i class="bi bi-arrows-fullscreen me-1"></i>Phóng to bản đồ
+                        <button type="button" class="btn btn-ute-forest btn-sm py-1 px-2" onclick="window.toggleVietnamMapFullscreen()" id="toggleMapFullscreenBtn" th:title="#{branches.map.fullscreen}">
+                            <i class="bi bi-arrows-fullscreen me-1"></i><span th:text="#{branches.map.fullscreen}">Phóng to bản đồ</span>
                         </button>
                     </div>
                 </div>
@@ -80,7 +81,7 @@
                 <div class="bg-white border p-3 p-lg-4 mb-5" style="border-color: var(--ute-border) !important;">
                     <div class="row g-3 align-items-center">
                         <div class="col-lg-6">
-                            <div class="ute-kicker-sage mb-2">Lọc theo thành phố</div>
+                            <div class="ute-kicker-sage mb-2" th:text="#{branches.filterCity}">Lọc theo thành phố</div>
                             <div class="d-flex flex-wrap gap-2">
                                 <a th:href="@{/branches(collection=${selectedCollection})}"
                                    hx-get="/branches"
@@ -90,7 +91,8 @@
                                    hx-swap="outerHTML"
                                    hx-push-url="true"
                                    class="btn btn-sm"
-                                   th:classappend="${selectedCity == null or selectedCity == '' ? 'btn-ute-primary' : 'btn-ute-outline'}">
+                                   th:classappend="${selectedCity == null or selectedCity == '' ? 'btn-ute-primary' : 'btn-ute-outline'}"
+                                   th:text="#{branches.allCities}">
                                     Tất cả thành phố
                                 </a>
                                 <a th:each="c : ${availableCities}"
@@ -102,13 +104,13 @@
                                    hx-push-url="true"
                                    class="btn btn-sm"
                                    th:classappend="${selectedCity != null and selectedCity.equalsIgnoreCase(c) ? 'btn-ute-primary' : 'btn-ute-outline'}"
-                                   th:text="${c}">
+                                   th:text="${@i18n.city(c)}">
                                     Hà Nội
                                 </a>
                             </div>
                         </div>
                         <div class="col-lg-6">
-                            <div class="ute-kicker-sage mb-2">Lọc theo bộ sưu tập</div>
+                            <div class="ute-kicker-sage mb-2" th:text="#{branches.filterCollection}">Lọc theo bộ sưu tập</div>
                             <div class="d-flex flex-wrap gap-2">
                                 <a th:href="@{/branches(city=${selectedCity})}"
                                    th:attr="hx-get=@{/branches(city=${selectedCity})}"
@@ -117,7 +119,8 @@
                                    hx-swap="outerHTML"
                                    hx-push-url="true"
                                    class="btn btn-sm"
-                                   th:classappend="${selectedCollection == null or selectedCollection == '' ? 'btn-ute-forest' : 'btn-ute-outline'}">
+                                   th:classappend="${selectedCollection == null or selectedCollection == '' ? 'btn-ute-forest' : 'btn-ute-outline'}"
+                                   th:text="#{branches.allCollections}">
                                     Tất cả bộ sưu tập
                                 </a>
                                 <a th:href="@{/branches(city=${selectedCity}, collection='sanctuary')}"
@@ -157,9 +160,9 @@
 
                 <!-- KHI KHÔNG TÌM THẤY CHI NHÁNH -->
                 <div th:if="${#lists.isEmpty(branches)}" class="bg-white border p-5 text-center" style="border-color: var(--ute-border) !important;">
-                    <h5 class="font-serif mb-2">Không tìm thấy chi nhánh phù hợp bộ lọc</h5>
-                    <p class="text-muted small mb-4">Vui lòng đặt lại bộ lọc để xem toàn bộ điểm đến thuộc UTEHotel Collection.</p>
-                    <a th:href="@{/branches}" class="btn btn-ute-primary btn-sm">Đặt lại bộ lọc</a>
+                    <h5 class="font-serif mb-2" th:text="#{branches.emptyTitle}">Không tìm thấy chi nhánh phù hợp bộ lọc</h5>
+                    <p class="text-muted small mb-4" th:text="#{branches.emptyDesc}">Vui lòng đặt lại bộ lọc để xem toàn bộ điểm đến thuộc UTEHotel Collection.</p>
+                    <a th:href="@{/branches}" class="btn btn-ute-primary btn-sm" th:text="#{branches.resetFilter}">Đặt lại bộ lọc</a>
                 </div>
 
                 <!-- DANH SÁCH CHI NHÁNH -->
@@ -169,48 +172,48 @@
                             <div class="ute-img-zoom-wrap">
                                 <img th:src="${branch.imageUrl}"
                                      class="w-100" style="height: 250px; object-fit: cover;"
-                                     th:alt="${branch.branchName}">
+                                     th:alt="${@i18n.branchName(branch.branchName)}">
                                 <span class="ute-collection-pill position-absolute top-0 start-0 m-3"
                                       th:text="${branch.collectionName}">Heritage Collection</span>
                                 <span class="ute-collection-pill position-absolute bottom-0 end-0 m-3">
-                                    <i class="bi bi-geo-alt me-1"></i><span th:text="${branch.city}">Hà Nội</span>
+                                    <i class="bi bi-geo-alt me-1"></i><span th:text="${@i18n.city(branch.city)}">Hà Nội</span>
                                 </span>
                             </div>
                             <div class="p-4 d-flex flex-column flex-grow-1">
                                 <div class="d-flex justify-content-between align-items-center small text-muted mb-1">
                                     <span th:text="${branch.coordinatesLabel != null ? branch.coordinatesLabel : branch.branchCode}">21.0258° N</span>
-                                    <span><i class="bi bi-star-fill text-warning me-1"></i><span th:text="${branch.starRating}">5</span> sao</span>
+                                    <span><i class="bi bi-star-fill text-warning me-1"></i><span th:text="${branch.starRating}">5</span> <span th:text="#{common.star}">sao</span></span>
                                 </div>
-                                <h4 class="font-serif fw-normal mb-2" th:text="${branch.branchName}">UTEHotel Heritage Hà Nội</h4>
+                                <h4 class="font-serif fw-normal mb-2" th:text="${@i18n.branchName(branch.branchName)}">UTEHotel Heritage Hà Nội</h4>
                                 <p class="text-secondary small mb-1">
-                                    <i class="bi bi-pin-map me-1"></i><span th:text="${branch.address}">Địa chỉ</span>
+                                    <i class="bi bi-pin-map me-1"></i><span th:text="${@i18n.address(branch.address)}">Địa chỉ</span>
                                 </p>
                                 <p class="text-secondary small mb-3">
                                     <i class="bi bi-telephone me-1"></i>Hotline: <strong th:text="${branch.phone}">024-38221133</strong>
                                 </p>
-                                <p class="text-muted small flex-grow-1 mb-3" style="line-height: 1.65;" th:text="${branch.description}">Mô tả chi nhánh...</p>
+                                <p class="text-muted small flex-grow-1 mb-3" style="line-height: 1.65;" th:text="${@i18n.branchDesc(branch.branchCode, branch.description)}">Mô tả chi nhánh...</p>
 
                                 <div class="p-3 mb-3 d-flex justify-content-between align-items-center small" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
                                     <span>
-                                        <strong th:text="${branch.roomTypeCount}">3</strong> hạng phòng -
-                                        <span th:text="${branch.totalPhysicalRooms}">5</span> phòng
+                                        <strong th:text="${branch.roomTypeCount}">3</strong> <span th:text="#{home.branches.roomTypes}">hạng phòng</span> -
+                                        <span th:text="${branch.totalPhysicalRooms}">5</span> <span th:text="${branch.totalPhysicalRooms == 1 ? #messages.msg('common.room') : #messages.msg('common.rooms')}">phòng</span>
                                     </span>
                                     <span th:if="${branch.startingPrice != null and branch.startingPrice > 0}">
-                                        Từ <strong th:text="${#numbers.formatDecimal(branch.startingPrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">800,000 đ</strong>
+                                        <span th:text="#{common.from}">Từ</span> <strong th:text="${#numbers.formatDecimal(branch.startingPrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">800,000 đ</strong>
                                     </span>
                                 </div>
 
                                 <div class="d-flex gap-2 mt-auto">
                                     <button type="button"
                                             class="btn btn-ute-outline btn-sm px-2"
-                                            title="Định vị trên bản đồ"
+                                            th:title="#{branches.locateMap}"
                                             th:attr="onclick=${'window.focusBranchOnMap(' + branch.latitude + ',' + branch.longitude + ',' + iter.index + ')'}">
                                         <i class="bi bi-crosshair"></i>
                                     </button>
-                                    <a th:href="@{/branches/{id}(id=${branch.id})}" class="btn btn-ute-outline btn-sm flex-grow-1 text-center">
+                                    <a th:href="@{/branches/{id}(id=${branch.id})}" class="btn btn-ute-outline btn-sm flex-grow-1 text-center" th:text="#{common.detail}">
                                         Chi tiết
                                     </a>
-                                    <a th:href="@{/rooms(branchId=${branch.id})}" class="btn btn-ute-primary btn-sm flex-grow-1 text-center">
+                                    <a th:href="@{/rooms(branchId=${branch.id})}" class="btn btn-ute-primary btn-sm flex-grow-1 text-center" th:text="#{home.branches.viewRooms}">
                                         Xem phòng
                                     </a>
                                 </div>
@@ -287,14 +290,21 @@
 
         map.on('zoomend', syncAdaptiveTileLayer);
 
+        const branchDetailLabel = /*[[#{common.detail}]]*/ 'Chi tiết';
+        const branchViewRoomsLabel = /*[[#{home.branches.viewRooms}]]*/ 'Xem phòng';
+        const topoLabel = /*[[#{branches.map.topo}]]*/ 'Bản đồ địa hình';
+        const satLabel = /*[[#{branches.map.satellite}]]*/ 'Ảnh vệ tinh';
+        const zoomOutLabel = /*[[#{branches.map.exitFullscreen}]]*/ 'Thu nhỏ bản đồ';
+        const zoomInLabel = /*[[#{branches.map.fullscreen}]]*/ 'Phóng to bản đồ';
+
         window.toggleMapTileStyle = function () {
             const btn = document.getElementById('toggleTileStyleBtn');
             usingSatellite = !usingSatellite;
             syncAdaptiveTileLayer();
             if (btn) {
                 btn.innerHTML = usingSatellite
-                    ? '<i class="bi bi-layers me-1"></i>Bản đồ địa hình'
-                    : '<i class="bi bi-layers me-1"></i>Ảnh vệ tinh';
+                    ? '<i class="bi bi-layers me-1"></i>' + topoLabel
+                    : '<i class="bi bi-layers me-1"></i>' + satLabel;
             }
         };
 
@@ -308,8 +318,8 @@
             document.body.style.overflow = entering ? 'hidden' : '';
             if (fsBtn) {
                 fsBtn.innerHTML = entering
-                    ? '<i class="bi bi-fullscreen-exit me-1"></i>Thu nhỏ bản đồ'
-                    : '<i class="bi bi-arrows-fullscreen me-1"></i>Phóng to bản đồ';
+                    ? '<i class="bi bi-fullscreen-exit me-1"></i>' + zoomOutLabel
+                    : '<i class="bi bi-arrows-fullscreen me-1"></i>' + zoomInLabel;
             }
             setTimeout(function () {
                 map.invalidateSize();
@@ -416,12 +426,48 @@
             '</div>'
         );
 
+        const isEnBranchesMap = (document.documentElement.lang || '').toLowerCase().startsWith('en');
+        function txBranchCityJs(city) {
+            if (!isEnBranchesMap || !city) return city || '';
+            return String(city)
+                .replace('TP. Hồ Chí Minh', 'Ho Chi Minh City')
+                .replace('TP.HCM', 'Ho Chi Minh City')
+                .replace('Hà Nội', 'Ha Noi')
+                .replace('Đà Nẵng', 'Da Nang');
+        }
+        function txBranchNameJs(name) {
+            if (!isEnBranchesMap || !name) return name || '';
+            return String(name)
+                .replace('Hà Nội', 'Ha Noi')
+                .replace('Đà Nẵng', 'Da Nang')
+                .replace('Sài Gòn', 'Saigon')
+                .replace('TP. Hồ Chí Minh', 'Ho Chi Minh City')
+                .replace('TP.HCM', 'Ho Chi Minh City');
+        }
+        function txBranchAddrJs(addr) {
+            if (!isEnBranchesMap || !addr) return addr || '';
+            return String(addr)
+                .replace('Quận Hoàn Kiếm', 'Hoan Kiem District')
+                .replace('Quận Sơn Trà', 'Son Tra District')
+                .replace('Phường Bến Nghé', 'Ben Nghe Ward')
+                .replace('Hoàn Kiếm', 'Hoan Kiem')
+                .replace('Sơn Trà', 'Son Tra')
+                .replace('Quận 1', 'District 1')
+                .replace('Ngô Quyền', 'Ngo Quyen St.')
+                .replace('Võ Nguyên Giáp', 'Vo Nguyen Giap Blvd.')
+                .replace('Lê Duẩn', 'Le Duan Blvd.');
+        }
+
         // 3. Branch Hotel Markers
         const markers = [];
         branchesData.forEach(function (b, idx) {
             if (!b.latitude || !b.longitude) return;
 
-            const shortCity = b.city ? b.city.replace('TP. Hồ Chí Minh', 'Sài Gòn') : ('Chi nhánh ' + (idx + 1));
+            const shortCity = b.city
+                ? (isEnBranchesMap
+                    ? String(b.city).replace('TP. Hồ Chí Minh', 'Saigon').replace('Hà Nội', 'Ha Noi').replace('Đà Nẵng', 'Da Nang')
+                    : b.city.replace('TP. Hồ Chí Minh', 'Sài Gòn'))
+                : ((isEnBranchesMap ? 'Branch ' : 'Chi nhánh ') + (idx + 1));
             const icon = L.divIcon({
                 className: 'custom-pin-wrap',
                 html:
@@ -433,16 +479,17 @@
                 iconAnchor: [55, 16]
             });
 
+            const displayBranchName = txBranchNameJs(b.branchName);
             const popupHtml =
                 '<div>' +
-                    '<img src="' + b.imageUrl + '" style="width:100%;height:115px;object-fit:cover;" alt="' + b.branchName + '">' +
+                    '<img src="' + b.imageUrl + '" style="width:100%;height:115px;object-fit:cover;" alt="' + displayBranchName + '">' +
                     '<div style="padding:12px;">' +
                         '<div style="font-size:10px;text-transform:uppercase;letter-spacing:1.4px;color:#556658;font-weight:700;">' + (b.collectionName || '') + '</div>' +
-                        '<div style="font-family:Playfair Display,serif;font-size:15px;font-weight:600;margin:2px 0 4px;color:#191816;">' + b.branchName + '</div>' +
-                        '<div style="font-size:12px;color:#5D5850;margin-bottom:10px;">' + b.address + ', ' + b.city + '</div>' +
+                        '<div style="font-family:Playfair Display,serif;font-size:15px;font-weight:600;margin:2px 0 4px;color:#191816;">' + displayBranchName + '</div>' +
+                        '<div style="font-size:12px;color:#5D5850;margin-bottom:10px;">' + txBranchAddrJs(b.address) + ', ' + txBranchCityJs(b.city) + '</div>' +
                         '<div style="display:flex;gap:6px;">' +
-                            '<a href="/branches/' + b.id + '" style="flex:1;text-align:center;padding:6px 8px;background:#191816;color:#fff;text-decoration:none;font-size:11px;font-weight:600;text-transform:uppercase;">Chi tiết</a>' +
-                            '<a href="/rooms?branchId=' + b.id + '" style="flex:1;text-align:center;padding:6px 8px;background:#24382C;color:#fff;text-decoration:none;font-size:11px;font-weight:600;text-transform:uppercase;">Xem phòng</a>' +
+                            '<a href="/branches/' + b.id + '" style="flex:1;text-align:center;padding:6px 8px;background:#191816;color:#fff;text-decoration:none;font-size:11px;font-weight:600;text-transform:uppercase;">' + branchDetailLabel + '</a>' +
+                            '<a href="/rooms?branchId=' + b.id + '" style="flex:1;text-align:center;padding:6px 8px;background:#24382C;color:#fff;text-decoration:none;font-size:11px;font-weight:600;text-transform:uppercase;">' + branchViewRoomsLabel + '</a>' +
                         '</div>' +
                     '</div>' +
                 '</div>';

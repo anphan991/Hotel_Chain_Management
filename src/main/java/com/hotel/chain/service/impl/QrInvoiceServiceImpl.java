@@ -10,10 +10,7 @@ import com.hotel.chain.dto.response.BookedRoomItemDTO;
 import com.hotel.chain.dto.response.OnlineBookingResponseDTO;
 import com.hotel.chain.entity.Invoice;
 import com.hotel.chain.entity.Payment;
-import com.hotel.chain.entity.enums.InvoiceStatus;
-import com.hotel.chain.entity.enums.PaymentMethod;
-import com.hotel.chain.entity.enums.PaymentStatus;
-import com.hotel.chain.entity.enums.TransactionType;
+import com.hotel.chain.service.I18nTextService;
 import com.hotel.chain.service.QrInvoiceService;
 import com.lowagie.text.Document;
 import com.lowagie.text.DocumentException;
@@ -81,6 +78,12 @@ public class QrInvoiceServiceImpl implements QrInvoiceService {
     @Value("${app.base-url:http://localhost:8889}")
     private String configuredBaseUrl;
 
+    private final I18nTextService i18nTextService;
+
+    public QrInvoiceServiceImpl(I18nTextService i18nTextService) {
+        this.i18nTextService = i18nTextService;
+    }
+
     @Override
     public String buildLookupUrl(String baseUrl, String bookingCode, String phone) {
         String root = StringUtils.hasText(baseUrl) ? baseUrl.trim() : configuredBaseUrl;
@@ -138,18 +141,19 @@ public class QrInvoiceServiceImpl implements QrInvoiceService {
         if (booking == null) {
             throw new IllegalArgumentException("Thiếu thông tin đơn đặt phòng để tạo hóa đơn PDF.");
         }
+        boolean en = i18nTextService.isEn();
         PdfFontBundle fonts = loadPdfFonts();
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Document document = new Document(PageSize.A4, 34, 34, 32, 32);
             PdfWriter.getInstance(document, out);
             document.open();
 
-            addHeaderBanner(document, booking, invoice, fonts);
-            addInfoSummary(document, booking, invoice, fonts);
-            addRoomsTable(document, booking, fonts);
-            addFinancialSummary(document, booking, invoice, fonts);
-            addPaymentsHistory(document, payments, fonts);
-            addQrVerificationFooter(document, booking, baseUrl, fonts);
+            addHeaderBanner(document, booking, invoice, fonts, en);
+            addInfoSummary(document, booking, invoice, fonts, en);
+            addRoomsTable(document, booking, fonts, en);
+            addFinancialSummary(document, booking, invoice, fonts, en);
+            addPaymentsHistory(document, payments, fonts, en);
+            addQrVerificationFooter(document, booking, baseUrl, fonts, en);
 
             document.close();
             return out.toByteArray();
@@ -162,7 +166,8 @@ public class QrInvoiceServiceImpl implements QrInvoiceService {
         Document document,
         OnlineBookingResponseDTO booking,
         Invoice invoice,
-        PdfFontBundle fonts
+        PdfFontBundle fonts,
+        boolean en
     ) throws DocumentException {
         PdfPTable banner = new PdfPTable(new float[]{54f, 46f});
         banner.setWidthPercentage(100);
@@ -219,12 +224,18 @@ public class QrInvoiceServiceImpl implements QrInvoiceService {
         right.setHorizontalAlignment(Element.ALIGN_RIGHT);
         right.setVerticalAlignment(Element.ALIGN_MIDDLE);
 
-        Paragraph rightKicker = new Paragraph(fonts.txt("CHỨNG TỪ LƯU TRÚ TRỰC TUYẾN"), fonts.bannerSub);
+        Paragraph rightKicker = new Paragraph(
+            fonts.txt(en ? "ONLINE STAY STATEMENT" : "CHỨNG TỪ LƯU TRÚ TRỰC TUYẾN"),
+            fonts.bannerSub
+        );
         rightKicker.setAlignment(Element.ALIGN_RIGHT);
         rightKicker.setLeading(10f);
         right.addElement(rightKicker);
 
-        Paragraph docTitle = new Paragraph(fonts.txt("HÓA ĐƠN ĐIỆN TỬ"), fonts.bannerTitleRight);
+        Paragraph docTitle = new Paragraph(
+            fonts.txt(en ? "E-INVOICE" : "HÓA ĐƠN ĐIỆN TỬ"),
+            fonts.bannerTitleRight
+        );
         docTitle.setAlignment(Element.ALIGN_RIGHT);
         docTitle.setLeading(17f);
         docTitle.setSpacingBefore(3f);
@@ -234,7 +245,7 @@ public class QrInvoiceServiceImpl implements QrInvoiceService {
             ? invoice.getInvoiceNumber()
             : "BK-" + booking.getBookingCode();
         Paragraph docNumber = new Paragraph(
-            fonts.txt("Số hóa đơn: " + docCode + "  |  " + DATE_TIME_FMT.format(LocalDateTime.now())),
+            fonts.txt((en ? "Invoice No.: " : "Số hóa đơn: ") + docCode + "  |  " + DATE_TIME_FMT.format(LocalDateTime.now())),
             fonts.bannerMeta
         );
         docNumber.setAlignment(Element.ALIGN_RIGHT);
@@ -260,22 +271,25 @@ public class QrInvoiceServiceImpl implements QrInvoiceService {
         Document document,
         OnlineBookingResponseDTO booking,
         Invoice invoice,
-        PdfFontBundle fonts
+        PdfFontBundle fonts,
+        boolean en
     ) throws DocumentException {
         PdfPTable grid = new PdfPTable(new float[]{49f, 2f, 49f});
         grid.setWidthPercentage(100);
         grid.setSpacingAfter(13f);
 
         PdfPCell customerCell = borderedCardCell(IVORY);
-        customerCell.addElement(cardHeader("THÔNG TIN KHÁCH HÀNG", fonts));
+        customerCell.addElement(cardHeader(en ? "GUEST INFORMATION" : "THÔNG TIN KHÁCH HÀNG", fonts));
         PdfPTable custKv = createKeyValueTable();
-        addKeyValueRow(custKv, "Mã đặt phòng", booking.getBookingCode(), fonts);
-        addKeyValueRow(custKv, "Trạng thái đơn", safeStr(booking.getStatusLabel()), fonts);
-        addKeyValueRow(custKv, "Khách lưu trú", safeStr(booking.getCustomerName()), fonts);
-        addKeyValueRow(custKv, "Số điện thoại", safeStr(booking.getCustomerPhone()), fonts);
+        addKeyValueRow(custKv, en ? "Booking Code" : "Mã đặt phòng", booking.getBookingCode(), fonts);
+        addKeyValueRow(custKv, en ? "Booking Status" : "Trạng thái đơn",
+            i18nTextService.bookingStatus(booking.getStatus(), booking.getStatusLabel(), en), fonts);
+        addKeyValueRow(custKv, en ? "Guest Name" : "Khách lưu trú", safeStr(booking.getCustomerName()), fonts);
+        addKeyValueRow(custKv, en ? "Phone Number" : "Số điện thoại", safeStr(booking.getCustomerPhone()), fonts);
         addKeyValueRow(custKv, "Email", safeStr(booking.getCustomerEmail()), fonts);
         if (invoice != null) {
-            addKeyValueRow(custKv, "Hóa đơn", resolveInvoiceStatusLabel(invoice.getStatus()), fonts);
+            addKeyValueRow(custKv, en ? "Invoice Status" : "Hóa đơn",
+                i18nTextService.invoiceStatus(invoice.getStatus(), en), fonts);
         }
         customerCell.addElement(custKv);
         grid.addCell(customerCell);
@@ -286,58 +300,67 @@ public class QrInvoiceServiceImpl implements QrInvoiceService {
         grid.addCell(spacerCell);
 
         PdfPCell stayCell = borderedCardCell(IVORY);
-        stayCell.addElement(cardHeader("CHI NHÁNH VÀ LỊCH TRÌNH", fonts));
+        stayCell.addElement(cardHeader(en ? "PROPERTY & ITINERARY" : "CHI NHÁNH VÀ LỊCH TRÌNH", fonts));
         PdfPTable stayKv = createKeyValueTable();
-        addKeyValueRow(stayKv, "Chi nhánh", safeStr(booking.getBranchName()), fonts);
-        addKeyValueRow(stayKv, "Địa chỉ", safeStr(booking.getBranchAddress()), fonts);
+        addKeyValueRow(stayKv, en ? "Property" : "Chi nhánh",
+            safeStr(i18nTextService.branchName(booking.getBranchName(), en)), fonts);
+        addKeyValueRow(stayKv, en ? "Address" : "Địa chỉ",
+            safeStr(i18nTextService.address(booking.getBranchAddress(), en)), fonts);
         addKeyValueRow(stayKv, "Hotline", safeStr(booking.getBranchPhone()), fonts);
-        String checkInStr = booking.getCheckInDate() != null ? DATE_FMT.format(booking.getCheckInDate()) + " (từ 14:00)" : "-";
-        String checkOutStr = booking.getCheckOutDate() != null ? DATE_FMT.format(booking.getCheckOutDate()) + " (trước 12:00)" : "-";
-        addKeyValueRow(stayKv, "Nhận phòng", checkInStr, fonts);
-        addKeyValueRow(stayKv, "Trả phòng", checkOutStr, fonts);
-        addKeyValueRow(stayKv, "Thời gian lưu trú", Math.max(1L, booking.getTotalNights()) + " đêm", fonts);
+        String checkInStr = booking.getCheckInDate() != null
+            ? DATE_FMT.format(booking.getCheckInDate()) + (en ? " (from 14:00)" : " (từ 14:00)")
+            : "-";
+        String checkOutStr = booking.getCheckOutDate() != null
+            ? DATE_FMT.format(booking.getCheckOutDate()) + (en ? " (before 12:00)" : " (trước 12:00)")
+            : "-";
+        long stayNights = Math.max(1L, booking.getTotalNights());
+        String stayUnit = en ? (stayNights == 1L ? " night" : " nights") : " đêm";
+        addKeyValueRow(stayKv, en ? "Check-in" : "Nhận phòng", checkInStr, fonts);
+        addKeyValueRow(stayKv, en ? "Check-out" : "Trả phòng", checkOutStr, fonts);
+        addKeyValueRow(stayKv, en ? "Length of Stay" : "Thời gian lưu trú", stayNights + stayUnit, fonts);
         stayCell.addElement(stayKv);
         grid.addCell(stayCell);
 
         document.add(grid);
     }
 
-    private void addRoomsTable(Document document, OnlineBookingResponseDTO booking, PdfFontBundle fonts) throws DocumentException {
-        document.add(sectionHeading("CHI TIẾT PHÒNG LƯU TRÚ", fonts));
+    private void addRoomsTable(Document document, OnlineBookingResponseDTO booking, PdfFontBundle fonts, boolean en) throws DocumentException {
+        document.add(sectionHeading(en ? "ACCOMMODATION DETAILS" : "CHI TIẾT PHÒNG LƯU TRÚ", fonts));
 
         PdfPTable table = new PdfPTable(new float[]{14f, 34f, 26f, 8f, 18f});
         table.setWidthPercentage(100);
         table.setSpacingAfter(12f);
 
-        addHeaderCell(table, fonts.txt("Phòng"), Element.ALIGN_LEFT, fonts);
-        addHeaderCell(table, fonts.txt("Hạng phòng"), Element.ALIGN_LEFT, fonts);
-        addHeaderCell(table, fonts.txt("Lưu trú"), Element.ALIGN_LEFT, fonts);
-        addHeaderCell(table, fonts.txt("Đêm"), Element.ALIGN_CENTER, fonts);
-        addHeaderCell(table, fonts.txt("Thành tiền"), Element.ALIGN_RIGHT, fonts);
+        addHeaderCell(table, fonts.txt(en ? "Room" : "Phòng"), Element.ALIGN_LEFT, fonts);
+        addHeaderCell(table, fonts.txt(en ? "Room Type" : "Hạng phòng"), Element.ALIGN_LEFT, fonts);
+        addHeaderCell(table, fonts.txt(en ? "Stay Dates" : "Lưu trú"), Element.ALIGN_LEFT, fonts);
+        addHeaderCell(table, fonts.txt(en ? "Nights" : "Đêm"), Element.ALIGN_CENTER, fonts);
+        addHeaderCell(table, fonts.txt(en ? "Amount" : "Thành tiền"), Element.ALIGN_RIGHT, fonts);
 
+        String rangeJoiner = en ? " to " : " đến ";
         List<BookedRoomItemDTO> items = booking.getBookedItems();
         if (items != null && !items.isEmpty()) {
             int rowIdx = 0;
             for (BookedRoomItemDTO item : items) {
                 Color rowBg = (rowIdx++ % 2 == 1) ? IVORY_ALT : Color.WHITE;
-                addBodyCell(table, fonts.txt("Phòng " + safeStr(item.getRoomNumber())), Element.ALIGN_LEFT, fonts.bodyBold, rowBg);
-                addBodyCell(table, fonts.txt(safeStr(item.getRoomTypeName())), Element.ALIGN_LEFT, fonts.body, rowBg);
+                addBodyCell(table, fonts.txt((en ? "Room " : "Phòng ") + safeStr(item.getRoomNumber())), Element.ALIGN_LEFT, fonts.bodyBold, rowBg);
+                addBodyCell(table, fonts.txt(safeStr(i18nTextService.roomName(item.getRoomTypeName(), en))), Element.ALIGN_LEFT, fonts.body, rowBg);
                 String stayRange = (item.getCheckInDate() != null ? DATE_FMT.format(item.getCheckInDate()) : "")
-                    + " đến "
+                    + rangeJoiner
                     + (item.getCheckOutDate() != null ? DATE_FMT.format(item.getCheckOutDate()) : "");
                 addBodyCell(table, fonts.txt(stayRange), Element.ALIGN_LEFT, fonts.bodySmall, rowBg);
                 addBodyCell(table, fonts.txt(String.valueOf(Math.max(1L, item.getTotalNights()))), Element.ALIGN_CENTER, fonts.body, rowBg);
-                addBodyCell(table, fonts.txt(formatVnd(item.getLineTotal())), Element.ALIGN_RIGHT, fonts.bodyBold, rowBg);
+                addBodyCell(table, fonts.txt(formatVnd(item.getLineTotal(), en)), Element.ALIGN_RIGHT, fonts.bodyBold, rowBg);
             }
         } else {
             addBodyCell(table, fonts.txt("-"), Element.ALIGN_LEFT, fonts.body, Color.WHITE);
-            addBodyCell(table, fonts.txt(safeStr(booking.getRoomTypeName())), Element.ALIGN_LEFT, fonts.body, Color.WHITE);
+            addBodyCell(table, fonts.txt(safeStr(i18nTextService.roomName(booking.getRoomTypeName(), en))), Element.ALIGN_LEFT, fonts.body, Color.WHITE);
             String stayRange = (booking.getCheckInDate() != null ? DATE_FMT.format(booking.getCheckInDate()) : "")
-                + " đến "
+                + rangeJoiner
                 + (booking.getCheckOutDate() != null ? DATE_FMT.format(booking.getCheckOutDate()) : "");
             addBodyCell(table, fonts.txt(stayRange), Element.ALIGN_LEFT, fonts.bodySmall, Color.WHITE);
             addBodyCell(table, fonts.txt(String.valueOf(Math.max(1L, booking.getTotalNights()))), Element.ALIGN_CENTER, fonts.body, Color.WHITE);
-            addBodyCell(table, fonts.txt(formatVnd(booking.getTotalAmount())), Element.ALIGN_RIGHT, fonts.bodyBold, Color.WHITE);
+            addBodyCell(table, fonts.txt(formatVnd(booking.getTotalAmount(), en)), Element.ALIGN_RIGHT, fonts.bodyBold, Color.WHITE);
         }
 
         document.add(table);
@@ -347,70 +370,71 @@ public class QrInvoiceServiceImpl implements QrInvoiceService {
         Document document,
         OnlineBookingResponseDTO booking,
         Invoice invoice,
-        PdfFontBundle fonts
+        PdfFontBundle fonts,
+        boolean en
     ) throws DocumentException {
-        document.add(sectionHeading("TỔNG KẾT THANH TOÁN VÀ HÓA ĐƠN", fonts));
+        document.add(sectionHeading(en ? "PAYMENT & INVOICE SUMMARY" : "TỔNG KẾT THANH TOÁN VÀ HÓA ĐƠN", fonts));
 
         PdfPTable table = new PdfPTable(new float[]{70f, 30f});
         table.setWidthPercentage(100);
         table.setSpacingAfter(12f);
 
         if (invoice != null) {
-            addSummaryRow(table, "Tiền phòng theo đơn giá", formatVnd(invoice.getRoomCharge()), false, fonts);
+            addSummaryRow(table, en ? "Room Charge" : "Tiền phòng theo đơn giá", formatVnd(invoice.getRoomCharge(), en), false, fonts);
             if (isPositive(invoice.getServiceCharge())) {
-                addSummaryRow(table, "Phí dịch vụ phát sinh tại chi nhánh", formatVnd(invoice.getServiceCharge()), false, fonts);
+                addSummaryRow(table, en ? "On-site & Add-on Services" : "Phí dịch vụ phát sinh tại chi nhánh", formatVnd(invoice.getServiceCharge(), en), false, fonts);
             }
             if (isPositive(invoice.getDiscountAmount())) {
-                addSummaryRow(table, "Ưu đãi hạng thành viên và điểm thưởng", "-" + formatVnd(invoice.getDiscountAmount()), false, fonts);
+                addSummaryRow(table, en ? "Member & Points Discount" : "Ưu đãi hạng thành viên và điểm thưởng", "-" + formatVnd(invoice.getDiscountAmount(), en), false, fonts);
             }
             if (isPositive(invoice.getServiceCreditApplied())) {
-                addSummaryRow(table, "Credit dịch vụ đã khấu trừ", "-" + formatVnd(invoice.getServiceCreditApplied()), false, fonts);
+                addSummaryRow(table, en ? "Service Credit Applied" : "Credit dịch vụ đã khấu trừ", "-" + formatVnd(invoice.getServiceCreditApplied(), en), false, fonts);
             }
-            addSummaryRow(table, "Tổng giá trị sau ưu đãi", formatVnd(invoice.getTotalAmount()), false, fonts);
-            addSummaryRow(table, "Khoản đã thanh toán trước", formatVnd(invoice.getDepositDeducted()), false, fonts);
-            addSummaryRow(table, "Số tiền còn lại cần thanh toán", formatVnd(invoice.getRemainingAmount()), true, fonts);
+            addSummaryRow(table, en ? "Total After Discounts" : "Tổng giá trị sau ưu đãi", formatVnd(invoice.getTotalAmount(), en), false, fonts);
+            addSummaryRow(table, en ? "Prepaid Deposit Paid" : "Khoản đã thanh toán trước", formatVnd(invoice.getDepositDeducted(), en), false, fonts);
+            addSummaryRow(table, en ? "Remaining Balance Due" : "Số tiền còn lại cần thanh toán", formatVnd(invoice.getRemainingAmount(), en), true, fonts);
         } else {
             BigDecimal total = safeAmount(booking.getTotalAmount());
             BigDecimal paid = safeAmount(booking.getDepositAmount());
             BigDecimal remaining = total.subtract(paid).max(BigDecimal.ZERO);
-            addSummaryRow(table, "Tổng giá trị đơn đặt phòng", formatVnd(total), false, fonts);
+            addSummaryRow(table, en ? "Total Booking Value" : "Tổng giá trị đơn đặt phòng", formatVnd(total, en), false, fonts);
             String paidLabel = booking.getStatus() != null && "PENDING".equals(booking.getStatus().name())
-                ? "Khoản thanh toán trước (chờ hoàn tất)"
-                : "Khoản đã thanh toán trước";
-            addSummaryRow(table, paidLabel, formatVnd(paid), false, fonts);
-            addSummaryRow(table, "Còn lại dự kiến khi trả phòng", formatVnd(remaining), true, fonts);
+                ? (en ? "Advance Deposit (Pending)" : "Khoản thanh toán trước (chờ hoàn tất)")
+                : (en ? "Prepaid Deposit Paid" : "Khoản đã thanh toán trước");
+            addSummaryRow(table, paidLabel, formatVnd(paid, en), false, fonts);
+            addSummaryRow(table, en ? "Estimated Balance Due at Check-out" : "Còn lại dự kiến khi trả phòng", formatVnd(remaining, en), true, fonts);
         }
 
         document.add(table);
     }
 
-    private void addPaymentsHistory(Document document, List<Payment> payments, PdfFontBundle fonts) throws DocumentException {
+    private void addPaymentsHistory(Document document, List<Payment> payments, PdfFontBundle fonts, boolean en) throws DocumentException {
         if (payments == null || payments.isEmpty()) {
             return;
         }
-        document.add(sectionHeading("LỊCH SỬ GIAO DỊCH", fonts));
+        document.add(sectionHeading(en ? "PAYMENT HISTORY" : "LỊCH SỬ GIAO DỊCH", fonts));
 
         PdfPTable table = new PdfPTable(new float[]{19f, 18f, 13f, 22f, 13f, 15f});
         table.setWidthPercentage(100);
         table.setSpacingAfter(12f);
 
-        addHeaderCell(table, fonts.txt("Thời gian"), Element.ALIGN_LEFT, fonts);
-        addHeaderCell(table, fonts.txt("Loại giao dịch"), Element.ALIGN_LEFT, fonts);
-        addHeaderCell(table, fonts.txt("Phương thức"), Element.ALIGN_LEFT, fonts);
-        addHeaderCell(table, fonts.txt("Mã giao dịch"), Element.ALIGN_LEFT, fonts);
-        addHeaderCell(table, fonts.txt("Trạng thái"), Element.ALIGN_CENTER, fonts);
-        addHeaderCell(table, fonts.txt("Số tiền"), Element.ALIGN_RIGHT, fonts);
+        addHeaderCell(table, fonts.txt(en ? "Time" : "Thời gian"), Element.ALIGN_LEFT, fonts);
+        addHeaderCell(table, fonts.txt(en ? "Transaction Type" : "Loại giao dịch"), Element.ALIGN_LEFT, fonts);
+        addHeaderCell(table, fonts.txt(en ? "Method" : "Phương thức"), Element.ALIGN_LEFT, fonts);
+        addHeaderCell(table, fonts.txt(en ? "Reference" : "Mã giao dịch"), Element.ALIGN_LEFT, fonts);
+        addHeaderCell(table, fonts.txt(en ? "Status" : "Trạng thái"), Element.ALIGN_CENTER, fonts);
+        addHeaderCell(table, fonts.txt(en ? "Amount" : "Số tiền"), Element.ALIGN_RIGHT, fonts);
 
         int rowIdx = 0;
         for (Payment p : payments) {
             Color rowBg = (rowIdx++ % 2 == 1) ? IVORY_ALT : Color.WHITE;
             String timeStr = p.getPaymentTime() != null ? DATE_TIME_FMT.format(p.getPaymentTime()) : "-";
             addBodyCell(table, fonts.txt(timeStr), Element.ALIGN_LEFT, fonts.bodySmall, rowBg);
-            addBodyCell(table, fonts.txt(resolveTransactionTypeLabel(p.getTransactionType())), Element.ALIGN_LEFT, fonts.bodySmall, rowBg);
-            addBodyCell(table, fonts.txt(resolvePaymentMethodLabel(p.getPaymentMethod())), Element.ALIGN_LEFT, fonts.bodySmall, rowBg);
+            addBodyCell(table, fonts.txt(i18nTextService.transactionType(p.getTransactionType(), en)), Element.ALIGN_LEFT, fonts.bodySmall, rowBg);
+            addBodyCell(table, fonts.txt(i18nTextService.paymentMethod(p.getPaymentMethod(), en)), Element.ALIGN_LEFT, fonts.bodySmall, rowBg);
             addBodyCell(table, fonts.txt(formatDisplayTxCode(p.getTransactionCode())), Element.ALIGN_LEFT, fonts.bodySmall, rowBg);
-            addBodyCell(table, fonts.txt(resolvePaymentStatusLabel(p.getPaymentStatus())), Element.ALIGN_CENTER, fonts.bodySmall, rowBg);
-            addBodyCell(table, fonts.txt(formatVnd(p.getAmount())), Element.ALIGN_RIGHT, fonts.bodyBold, rowBg);
+            addBodyCell(table, fonts.txt(i18nTextService.paymentStatus(p.getPaymentStatus(), en)), Element.ALIGN_CENTER, fonts.bodySmall, rowBg);
+            addBodyCell(table, fonts.txt(formatVnd(p.getAmount(), en)), Element.ALIGN_RIGHT, fonts.bodyBold, rowBg);
         }
 
         document.add(table);
@@ -420,9 +444,13 @@ public class QrInvoiceServiceImpl implements QrInvoiceService {
         Document document,
         OnlineBookingResponseDTO booking,
         String baseUrl,
-        PdfFontBundle fonts
+        PdfFontBundle fonts,
+        boolean en
     ) throws DocumentException, IOException {
         String lookupUrl = buildLookupUrl(baseUrl, booking.getBookingCode(), booking.getCustomerPhone());
+        if (en && !lookupUrl.contains("lang=")) {
+            lookupUrl = lookupUrl + (lookupUrl.contains("?") ? "&lang=en" : "?lang=en");
+        }
         byte[] qrPng = generateQrPng(lookupUrl, 160);
         Image qrImage = Image.getInstance(qrPng);
         qrImage.scaleAbsolute(82f, 82f);
@@ -433,10 +461,13 @@ public class QrInvoiceServiceImpl implements QrInvoiceService {
 
         PdfPCell noteCell = borderedCardCell(IVORY);
         noteCell.setVerticalAlignment(Element.ALIGN_MIDDLE);
-        noteCell.addElement(cardHeader("TRA CỨU HÓA ĐƠN TRỰC TUYẾN", fonts));
+        noteCell.addElement(cardHeader(en ? "ONLINE INVOICE VERIFICATION" : "TRA CỨU HÓA ĐƠN TRỰC TUYẾN", fonts));
         Paragraph p1 = new Paragraph(
-            fonts.txt("Quý khách có thể quét mã QR bên cạnh để mở nhanh trang tra cứu hóa đơn cho đơn "
-                + booking.getBookingCode() + ", kiểm tra trạng thái lưu trú và tải lại bản PDF bất cứ lúc nào."),
+            fonts.txt(en
+                ? ("Scan the QR code beside to open online e-invoice verification for booking "
+                    + booking.getBookingCode() + ", track stay status, and re-download your PDF anytime.")
+                : ("Quý khách có thể quét mã QR bên cạnh để mở nhanh trang tra cứu hóa đơn cho đơn "
+                    + booking.getBookingCode() + ", kiểm tra trạng thái lưu trú và tải lại bản PDF bất cứ lúc nào.")),
             fonts.bodySmall
         );
         p1.setLeading(12.5f);
@@ -444,7 +475,9 @@ public class QrInvoiceServiceImpl implements QrInvoiceService {
         noteCell.addElement(p1);
 
         Paragraph p2 = new Paragraph(
-            fonts.txt("Chính sách lưu trú: Nhận phòng từ 14:00, trả phòng trước 12:00. Hỗ trợ hủy miễn phí và hoàn khoản trả trước 48 giờ trước giờ nhận phòng 14:00."),
+            fonts.txt(en
+                ? "Stay Policy: Check-in from 14:00, check-out before 12:00. Free cancellation and 100% deposit refund up to 48 hours before 14:00 check-in."
+                : "Chính sách lưu trú: Nhận phòng từ 14:00, trả phòng trước 12:00. Hỗ trợ hủy miễn phí và hoàn khoản trả trước 48 giờ trước giờ nhận phòng 14:00."),
             fonts.mutedSmall
         );
         p2.setLeading(12f);
@@ -463,7 +496,10 @@ public class QrInvoiceServiceImpl implements QrInvoiceService {
         qrCell.setPadding(8f);
         qrImage.setAlignment(Element.ALIGN_CENTER);
         qrCell.addElement(qrImage);
-        Paragraph qrCaption = new Paragraph(fonts.txt("Quét để tra cứu hóa đơn"), fonts.mutedTiny);
+        Paragraph qrCaption = new Paragraph(
+            fonts.txt(en ? "Scan to verify invoice" : "Quét để tra cứu hóa đơn"),
+            fonts.mutedTiny
+        );
         qrCaption.setAlignment(Element.ALIGN_CENTER);
         qrCaption.setLeading(9.5f);
         qrCaption.setSpacingBefore(4f);
@@ -574,11 +610,11 @@ public class QrInvoiceServiceImpl implements QrInvoiceService {
         table.addCell(valCell);
     }
 
-    private String formatVnd(BigDecimal amount) {
+    private String formatVnd(BigDecimal amount, boolean en) {
         BigDecimal safe = safeAmount(amount);
         NumberFormat nf = NumberFormat.getNumberInstance(Locale.US);
         nf.setMaximumFractionDigits(0);
-        return nf.format(safe) + " đ";
+        return nf.format(safe) + (en ? " VND" : " đ");
     }
 
     private BigDecimal safeAmount(BigDecimal value) {
@@ -593,29 +629,6 @@ public class QrInvoiceServiceImpl implements QrInvoiceService {
         return StringUtils.hasText(s) ? s.trim() : "-";
     }
 
-    private String resolveInvoiceStatusLabel(InvoiceStatus status) {
-        if (status == null) {
-            return "Chưa phát hành";
-        }
-        return switch (status) {
-            case UNPAID -> "Chưa thanh toán";
-            case PARTIALLY_PAID -> "Đã thanh toán một phần";
-            case PAID -> "Đã thanh toán đầy đủ";
-            case CANCELLED -> "Đã hủy";
-        };
-    }
-
-    private String resolveTransactionTypeLabel(TransactionType type) {
-        if (type == null) {
-            return "-";
-        }
-        return switch (type) {
-            case DEPOSIT -> "Thanh toán trước";
-            case FINAL_PAYMENT -> "Quyết toán trả phòng";
-            case REFUND -> "Hoàn khoản";
-        };
-    }
-
     private String formatDisplayTxCode(String rawCode) {
         if (!StringUtils.hasText(rawCode)) {
             return "-";
@@ -625,29 +638,6 @@ public class QrInvoiceServiceImpl implements QrInvoiceService {
             return "VQR-" + trimmed.substring(6);
         }
         return trimmed;
-    }
-
-    private String resolvePaymentMethodLabel(PaymentMethod method) {
-        if (method == null) {
-            return "-";
-        }
-        return switch (method) {
-            case CASH -> "Tiền mặt";
-            case BANK_TRANSFER -> "Chuyển khoản";
-            case CREDIT_CARD -> "Thẻ tín dụng";
-            case PAYOS -> "VietQR";
-        };
-    }
-
-    private String resolvePaymentStatusLabel(PaymentStatus status) {
-        if (status == null) {
-            return "-";
-        }
-        return switch (status) {
-            case SUCCESS -> "Thành công";
-            case FAILED -> "Thất bại";
-            case PENDING -> "Đang xử lý";
-        };
     }
 
     private PdfFontBundle loadPdfFonts() {

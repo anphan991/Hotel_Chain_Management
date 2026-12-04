@@ -1,5 +1,7 @@
 package com.hotel.chain.controller.web.pub;
 
+import com.hotel.chain.service.I18nTextService;
+
 import com.hotel.chain.dto.request.RoomSearchFilterRequest;
 import com.hotel.chain.dto.response.*;
 import com.hotel.chain.exception.InvalidDateRangeException;
@@ -93,7 +95,8 @@ public class RoomPublicController {
                 .orElse(null);
         }
 
-        model.addAttribute("pageTitle", "Tìm kiếm và lọc phòng trống");
+        model.addAttribute("pageTitle",
+            I18nTextService.isCurrentLocaleEn() ? "Search Available Rooms & Rates" : "Tìm kiếm và lọc phòng trống");
         model.addAttribute("roomPage", roomPage);
         model.addAttribute("rooms", roomPage.getContent());
         model.addAttribute("filter", filter);
@@ -144,7 +147,10 @@ public class RoomPublicController {
             roomTypeId, effCheckIn, effCheckOut, safeQuantity, safeGuests, 0, accountId
         );
 
-        model.addAttribute("pageTitle", roomType.getTypeName() + " - " + roomType.getBranchName());
+        boolean enRoomTitle = I18nTextService.isCurrentLocaleEn();
+        model.addAttribute("pageTitle",
+            I18nTextService.localizeRoomName(roomType.getTypeName(), enRoomTitle) + " - "
+                + I18nTextService.localizeBranchName(roomType.getBranchName(), enRoomTitle));
         model.addAttribute("roomType", roomType);
         model.addAttribute("reviewsPage", reviewsPage);
         model.addAttribute("reviews", reviewsPage.getContent());

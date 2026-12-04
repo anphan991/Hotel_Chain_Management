@@ -14,13 +14,13 @@
             <div class="row justify-content-center text-center mb-4">
                 <div class="col-lg-10">
                     <div class="d-flex flex-wrap justify-content-center gap-2 mb-3">
-                        <span class="coord-chip"><i class="bi bi-compass"></i>Hà Nội 21°N - Đà Nẵng 16°N - Sài Gòn 10°N</span>
-                        <span class="coord-chip"><i class="bi bi-leaf"></i>Kiến trúc bản địa - Nghỉ dưỡng sinh thái</span>
+                        <span class="coord-chip"><i class="bi bi-compass"></i><span th:text="#{home.hero.coordinates}">Hà Nội 21°N - Đà Nẵng 16°N - Sài Gòn 10°N</span></span>
+                        <span class="coord-chip"><i class="bi bi-leaf"></i><span th:text="#{home.hero.kickerEco}">Kiến trúc bản địa - Nghỉ dưỡng sinh thái</span></span>
                     </div>
-                    <h1 class="display-4 font-serif fw-normal mb-3" style="line-height: 1.2;">
+                    <h1 class="display-4 font-serif fw-normal mb-3" style="line-height: 1.2;" th:text="#{home.hero.title}">
                         Giao hòa giữa thiên nhiên, di sản và nhịp sống tinh&nbsp;tế
                     </h1>
-                    <p class="lead text-white-50 mx-auto mb-0" style="max-width: 740px; font-weight: 300;">
+                    <p class="lead text-white-50 mx-auto mb-0" style="max-width: 740px; font-weight: 300;" th:text="#{home.hero.subtitle}">
                         Sự kết hợp giữa không gian ẩn cư hòa quyện cùng biển núi, liệu pháp Wellness Spa bản địa cùng chuẩn mực phục vụ xuyên suốt ba miền Việt&nbsp;Nam.
                     </p>
                 </div>
@@ -30,41 +30,42 @@
             <div id="search-rooms" class="booking-slab p-3 p-lg-4 text-dark mx-auto mt-4" style="max-width: 1120px;">
                 <form th:action="@{/rooms}" method="get" class="row g-3 align-items-center">
                     <div class="col-lg-4 col-md-6 booking-slab-field">
-                        <label class="ute-kicker d-block mb-1" style="font-size: 0.66rem;">Điểm đến / Chi nhánh</label>
+                        <label class="ute-kicker d-block mb-1" style="font-size: 0.66rem;" th:text="#{home.search.branchLabel}">Điểm đến / Chi nhánh</label>
                         <select name="branchId" class="form-select">
-                            <option value="">Tất cả điểm đến tại Việt Nam</option>
+                            <option value="" th:text="#{home.search.allBranches}">Tất cả điểm đến tại Việt Nam</option>
                             <option th:each="b : ${branches}"
                                     th:value="${b.id}"
-                                    th:text="${b.branchName + ' (' + b.city + ')'}">
+                                    th:text="${@i18n.branchName(b.branchName) + ' (' + @i18n.city(b.city) + ')'}">
                                 UTEHotel Heritage Hà Nội
                             </option>
                         </select>
                     </div>
                     <div class="col-lg-2 col-md-3 col-6 booking-slab-field">
-                        <label class="ute-kicker d-block mb-1" style="font-size: 0.66rem;">Check-in</label>
+                        <label class="ute-kicker d-block mb-1" style="font-size: 0.66rem;" th:text="#{home.search.checkIn}">Check-in</label>
                         <input type="date" name="checkIn" class="form-control"
                                th:min="${minDate}" th:value="${defaultCheckIn}" required>
                     </div>
                     <div class="col-lg-2 col-md-3 col-6 booking-slab-field">
                         <div class="d-flex justify-content-between align-items-center mb-1">
-                            <label class="ute-kicker mb-0" style="font-size: 0.66rem;">Check-out</label>
-                            <span data-nights-badge class="badge rounded-1" style="background-color: var(--ute-sand); color: var(--ute-forest); font-size: 0.65rem;">1 đêm</span>
+                            <label class="ute-kicker mb-0" style="font-size: 0.66rem;" th:text="#{home.search.checkOut}">Check-out</label>
+                            <span data-nights-badge class="badge rounded-1" style="background-color: var(--ute-sand); color: var(--ute-forest); font-size: 0.65rem;"
+                                  th:text="${'1 ' + #messages.msg('common.night')}">1 đêm</span>
                         </div>
                         <input type="date" name="checkOut" class="form-control"
                                th:min="${defaultCheckOut}" th:value="${defaultCheckOut}" required>
                     </div>
                     <div class="col-lg-2 col-md-6 booking-slab-field border-lg-0">
-                        <label class="ute-kicker d-block mb-1" style="font-size: 0.66rem;">Số khách</label>
+                        <label class="ute-kicker d-block mb-1" style="font-size: 0.66rem;" th:text="#{home.search.guests}">Số khách</label>
                         <select name="numGuests" class="form-select">
-                            <option value="1">1 khách</option>
-                            <option value="2" selected>2 khách</option>
-                            <option value="3">3 khách</option>
-                            <option value="4">4 khách</option>
-                            <option value="6">6+ khách (Villa)</option>
+                            <option value="1" th:text="${'1 ' + #messages.msg('common.guest')}">1 khách</option>
+                            <option value="2" selected th:text="${'2 ' + #messages.msg('common.guests')}">2 khách</option>
+                            <option value="3" th:text="${'3 ' + #messages.msg('common.guests')}">3 khách</option>
+                            <option value="4" th:text="${'4 ' + #messages.msg('common.guests')}">4 khách</option>
+                            <option value="6" th:text="#{home.search.guest6Plus}">6+ khách (Villa)</option>
                         </select>
                     </div>
                     <div class="col-lg-2 col-md-6">
-                        <button type="submit" class="btn btn-ute-forest w-100 py-3">
+                        <button type="submit" class="btn btn-ute-forest w-100 py-3" th:text="#{home.search.submit}">
                             Tìm phòng trống
                         </button>
                     </div>
@@ -78,11 +79,11 @@
         <div class="container py-2">
             <div class="row align-items-end mb-4">
                 <div class="col-lg-8">
-                    <div class="ute-kicker-sage mb-2">Bộ sưu tập thương hiệu</div>
-                    <h2 class="font-serif fw-normal mb-0">Ba dấu ấn kiến trúc tại Việt&nbsp;Nam</h2>
+                    <div class="ute-kicker-sage mb-2" th:text="#{home.portfolio.kicker}">Bộ sưu tập thương hiệu</div>
+                    <h2 class="font-serif fw-normal mb-0" th:text="#{home.portfolio.title}">Ba dấu ấn kiến trúc tại Việt&nbsp;Nam</h2>
                 </div>
                 <div class="col-lg-4 text-lg-end mt-2 mt-lg-0">
-                    <a th:href="@{/branches}" class="btn btn-ute-outline btn-sm">Xem tất cả điểm đến</a>
+                    <a th:href="@{/branches}" class="btn btn-ute-outline btn-sm" th:text="#{home.portfolio.viewAll}">Xem tất cả điểm đến</a>
                 </div>
             </div>
 
@@ -93,8 +94,8 @@
                             <span class="ute-kicker-sage">01 - Sanctuary Resorts</span>
                             <i class="bi bi-arrow-up-right text-muted"></i>
                         </div>
-                        <h4 class="font-serif fw-normal mb-2">Nghỉ dưỡng biển và sinh&nbsp;thái</h4>
-                        <p class="small text-muted mb-0" style="line-height: 1.7;">
+                        <h4 class="font-serif fw-normal mb-2" th:text="#{home.portfolio.card1.title}">Nghỉ dưỡng biển và sinh thái</h4>
+                        <p class="small text-muted mb-0" style="line-height: 1.7;" th:text="#{home.portfolio.card1.desc}">
                             Pool Villa tách biệt bên bờ vịnh nguyên sơ, đề cao sự riêng tư, Wellness Spa cùng kiến trúc gỗ đá hòa quyện thiên nhiên.
                         </p>
                     </a>
@@ -105,8 +106,8 @@
                             <span class="ute-kicker-sage">02 - Heritage Collection</span>
                             <i class="bi bi-arrow-up-right text-muted"></i>
                         </div>
-                        <h4 class="font-serif fw-normal mb-2">Khách sạn di sản bản&nbsp;địa</h4>
-                        <p class="small text-muted mb-0" style="line-height: 1.7;">
+                        <h4 class="font-serif fw-normal mb-2" th:text="#{home.portfolio.card2.title}">Khách sạn di sản bản địa</h4>
+                        <p class="small text-muted mb-0" style="line-height: 1.7;" th:text="#{home.portfolio.card2.desc}">
                             Gắn liền với chiều sâu văn hóa phố cổ Hà Nội, tôn vinh mỹ học Á Đông tinh giản cùng ẩm thực truyền thống chọn lọc.
                         </p>
                     </a>
@@ -117,8 +118,8 @@
                             <span class="ute-kicker-sage">03 - City Residences</span>
                             <i class="bi bi-arrow-up-right text-muted"></i>
                         </div>
-                        <h4 class="font-serif fw-normal mb-2">Không gian đô thị trung&nbsp;tâm</h4>
-                        <p class="small text-muted mb-0" style="line-height: 1.7;">
+                        <h4 class="font-serif fw-normal mb-2" th:text="#{home.portfolio.card3.title}">Không gian đô thị trung tâm</h4>
+                        <p class="small text-muted mb-0" style="line-height: 1.7;" th:text="#{home.portfolio.card3.desc}">
                             Tọa lạc tại trung tâm kinh tế Quận 1, tối ưu cho chuyến công tác với Executive Lounge, Sky View Suite cùng Concierge 24/7.
                         </p>
                     </a>
@@ -131,9 +132,9 @@
     <section id="branches" class="py-5">
         <div class="container py-2">
             <div class="text-center mb-5 ute-reveal">
-                <div class="ute-kicker mb-2">Hệ thống chi nhánh</div>
-                <h2 class="font-serif fw-normal mb-2">Điểm đến chọn lọc tại ba&nbsp;miền</h2>
-                <p class="text-muted small mx-auto" style="max-width: 600px;">
+                <div class="ute-kicker mb-2" th:text="#{home.branches.kicker}">Hệ thống chi nhánh</div>
+                <h2 class="font-serif fw-normal mb-2" th:text="#{home.branches.title}">Điểm đến chọn lọc tại ba miền</h2>
+                <p class="text-muted small mx-auto" style="max-width: 600px;" th:text="#{home.branches.subtitle}">
                     Mỗi chi nhánh được kiến tạo hài hòa với địa hình tự nhiên và văn hóa bản địa, mang đến sự cân bằng trọn vẹn cho kỳ nghỉ.
                 </p>
             </div>
@@ -144,39 +145,39 @@
                         <div class="ute-img-zoom-wrap">
                             <img th:src="${branch.imageUrl}"
                                  class="w-100" style="height: 255px; object-fit: cover;"
-                                 th:alt="${branch.branchName}">
+                                 th:alt="${@i18n.branchName(branch.branchName)}">
                             <span class="ute-collection-pill position-absolute top-0 start-0 m-3"
                                   th:text="${branch.collectionName}">Heritage Collection</span>
                             <span class="ute-collection-pill position-absolute bottom-0 end-0 m-3">
-                                <i class="bi bi-geo-alt me-1"></i><span th:text="${branch.city}">Hà Nội</span>
+                                <i class="bi bi-geo-alt me-1"></i><span th:text="${@i18n.city(branch.city)}">Hà Nội</span>
                             </span>
                         </div>
                         <div class="p-4 d-flex flex-column flex-grow-1">
                             <div class="d-flex justify-content-between align-items-center small text-muted mb-1">
                                 <span th:text="${branch.coordinatesLabel != null ? branch.coordinatesLabel : branch.branchCode}">21.0258° N</span>
-                                <span><i class="bi bi-star-fill text-warning me-1"></i><span th:text="${branch.starRating}">5</span> sao</span>
+                                <span><i class="bi bi-star-fill text-warning me-1"></i><span th:text="${branch.starRating}">5</span> <span th:text="#{common.star}">sao</span></span>
                             </div>
-                            <h4 class="font-serif fw-normal mb-2" th:text="${branch.branchName}">UTEHotel Heritage Hà Nội</h4>
+                            <h4 class="font-serif fw-normal mb-2" th:text="${@i18n.branchName(branch.branchName)}">UTEHotel Heritage Hà Nội</h4>
                             <p class="small text-muted mb-2">
-                                <i class="bi bi-pin-map me-1"></i><span th:text="${branch.address}">12 Ngô Quyền</span>
+                                <i class="bi bi-pin-map me-1"></i><span th:text="${@i18n.address(branch.address)}">12 Ngô Quyền</span>
                             </p>
-                            <p class="small text-secondary flex-grow-1 mb-3" style="line-height: 1.65;" th:text="${branch.description}">
+                            <p class="small text-secondary flex-grow-1 mb-3" style="line-height: 1.65;" th:text="${@i18n.branchDesc(branch.branchCode, branch.description)}">
                                 Mô tả chi nhánh...
                             </p>
 
                             <div class="d-flex justify-content-between align-items-center py-2 px-3 mb-3 small" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
-                                <span><strong th:text="${branch.roomTypeCount}">3</strong> hạng phòng</span>
+                                <span><strong th:text="${branch.roomTypeCount}">3</strong> <span th:text="#{home.branches.roomTypes}">hạng phòng</span></span>
                                 <span th:if="${branch.startingPrice != null and branch.startingPrice > 0}">
-                                    Từ <strong th:text="${#numbers.formatDecimal(branch.startingPrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">800,000 đ</strong>/đêm
+                                    <span th:text="#{common.from}">Từ</span> <strong th:text="${#numbers.formatDecimal(branch.startingPrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">800,000 đ</strong><span th:text="#{common.perNight}">/đêm</span>
                                 </span>
                             </div>
 
                             <div class="d-flex gap-2 mt-auto">
-                                <a th:href="@{/branches/{id}(id=${branch.id})}" class="btn btn-ute-outline btn-sm flex-grow-1 text-center">
+                                <a th:href="@{/branches/{id}(id=${branch.id})}" class="btn btn-ute-outline btn-sm flex-grow-1 text-center" th:text="#{common.detail}">
                                     Chi tiết
                                 </a>
                                 <a th:href="@{/rooms(branchId=${branch.id}, checkIn=${defaultCheckIn}, checkOut=${defaultCheckOut})}"
-                                   class="btn btn-ute-primary btn-sm flex-grow-1 text-center">
+                                   class="btn btn-ute-primary btn-sm flex-grow-1 text-center" th:text="#{home.branches.viewRooms}">
                                     Xem phòng
                                 </a>
                             </div>
@@ -192,8 +193,8 @@
         <div class="container py-3">
             <div class="row align-items-end mb-4 ute-reveal">
                 <div class="col-lg-10">
-                    <div class="ute-kicker-sage mb-2">Trải nghiệm nghỉ dưỡng đặc trưng</div>
-                    <h2 class="font-serif display-6 fw-normal mb-0">Đánh thức mọi giác quan trong từng khoảnh&nbsp;khắc</h2>
+                    <div class="ute-kicker-sage mb-2" th:text="#{home.exp.kicker}">Trải nghiệm nghỉ dưỡng đặc trưng</div>
+                    <h2 class="font-serif display-6 fw-normal mb-0" th:text="#{home.exp.title}">Đánh thức mọi giác quan trong từng khoảnh&nbsp;khắc</h2>
                 </div>
             </div>
 
@@ -201,46 +202,46 @@
                 <div class="col-lg-5 d-flex flex-column gap-2">
                     <button type="button" class="experience-tab-btn active"
                             data-img="https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1200&q=85"
-                            data-kicker="01 - Wellness Spa bản địa"
-                            data-title="Trị liệu thảo mộc tự nhiên và chăm sóc giấc ngủ"
-                            data-desc="Phục hồi sự cân bằng thân tâm qua các bài trị liệu bằng tinh dầu thảo mộc tự nhiên, phòng Yoga ngoài trời hướng vịnh cùng liệu trình chăm sóc giấc ngủ chuyên sâu."
-                            data-highlight="Spa Pavilion riêng tư - Liệu trình 60 đến 90 phút">
-                        <div class="ute-kicker-sage mb-1">01 - Wellness Spa</div>
-                        <div class="font-serif fs-5">Trị liệu thảo mộc và Yoga Pavilion</div>
-                        <div class="small text-muted mt-1">Chăm sóc giấc ngủ và phục hồi năng lượng tự nhiên</div>
+                            th:attr="data-kicker=#{home.exp.tab1.kicker},
+                                     data-title=#{home.exp.tab1.fullTitle},
+                                     data-desc=#{home.exp.tab1.desc},
+                                     data-highlight=#{home.exp.tab1.highlight}">
+                        <div class="ute-kicker-sage mb-1" th:text="#{home.exp.tab1.tag}">01 - Wellness Spa</div>
+                        <div class="font-serif fs-5" th:text="#{home.exp.tab1.title}">Trị liệu thảo mộc và Yoga Pavilion</div>
+                        <div class="small text-muted mt-1" th:text="#{home.exp.tab1.sub}">Chăm sóc giấc ngủ và phục hồi năng lượng tự nhiên</div>
                     </button>
 
                     <button type="button" class="experience-tab-btn"
                             data-img="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1200&q=85"
-                            data-kicker="02 - Ẩm thực Farm-to-Table"
-                            data-title="Ẩm thực bản địa tuyển chọn từ vườn hữu cơ"
-                            data-desc="Mỗi nguyên liệu rau xanh, gia vị và hải sản tươi sống được tuyển chọn từ vườn hữu cơ nội khu cùng làng chài địa phương, chế biến giữ trọn hương vị nguyên bản."
-                            data-highlight="Vườn hữu cơ nội khu - Bữa tối bên vịnh biển">
-                        <div class="ute-kicker-sage mb-1">02 - Ẩm thực bản địa</div>
-                        <div class="font-serif fs-5">Farm-to-Table từ vườn hữu cơ</div>
-                        <div class="small text-muted mt-1">Nguyên liệu tươi theo mùa từ nông trại và vịnh biển</div>
+                            th:attr="data-kicker=#{home.exp.tab2.kicker},
+                                     data-title=#{home.exp.tab2.fullTitle},
+                                     data-desc=#{home.exp.tab2.desc},
+                                     data-highlight=#{home.exp.tab2.highlight}">
+                        <div class="ute-kicker-sage mb-1" th:text="#{home.exp.tab2.tag}">02 - Ẩm thực bản địa</div>
+                        <div class="font-serif fs-5" th:text="#{home.exp.tab2.title}">Farm-to-Table từ vườn hữu cơ</div>
+                        <div class="small text-muted mt-1" th:text="#{home.exp.tab2.sub}">Nguyên liệu tươi theo mùa từ nông trại và vịnh biển</div>
                     </button>
 
                     <button type="button" class="experience-tab-btn"
                             data-img="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=85"
-                            data-kicker="03 - Khám phá thiên nhiên"
-                            data-title="Chèo kayak đón bình minh và lặn ngắm san hô"
-                            data-desc="Chèo thuyền kayak đón bình minh trên làn nước trong vắt, lặn ngắm rạn san hô được bảo tồn hoặc dạo bước theo đường mòn ven vách đá granite."
-                            data-highlight="Bảo tồn rạn san hô - Du thuyền ngắm hoàng hôn">
-                        <div class="ute-kicker-sage mb-1">03 - Khám phá vịnh biển</div>
-                        <div class="font-serif fs-5">Chèo kayak và đường mòn ven vịnh</div>
-                        <div class="small text-muted mt-1">Hành trình khám phá thiên nhiên nguyên sơ có hướng dẫn</div>
+                            th:attr="data-kicker=#{home.exp.tab3.kicker},
+                                     data-title=#{home.exp.tab3.fullTitle},
+                                     data-desc=#{home.exp.tab3.desc},
+                                     data-highlight=#{home.exp.tab3.highlight}">
+                        <div class="ute-kicker-sage mb-1" th:text="#{home.exp.tab3.tag}">03 - Khám phá vịnh biển</div>
+                        <div class="font-serif fs-5" th:text="#{home.exp.tab3.title}">Chèo kayak và đường mòn ven vịnh</div>
+                        <div class="small text-muted mt-1" th:text="#{home.exp.tab3.sub}">Hành trình khám phá thiên nhiên nguyên sơ có hướng dẫn</div>
                     </button>
 
                     <button type="button" class="experience-tab-btn"
                             data-img="https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=1200&q=85"
-                            data-kicker="04 - Phát triển bền vững Earth Lab"
-                            data-title="Earth Lab: Kiến tạo du lịch có trách nhiệm"
-                            data-desc="Khách lưu trú được mời tham gia xưởng thủ công tái chế tại Earth Lab, tự làm xà phòng thảo mộc và khám phá mô hình vận hành năng lượng mặt trời."
-                            data-highlight="Không nhựa dùng một lần - Năng lượng sạch">
-                        <div class="ute-kicker-sage mb-1">04 - Earth Lab</div>
-                        <div class="font-serif fs-5">Xưởng thủ công bền vững Earth Lab</div>
-                        <div class="small text-muted mt-1">Trải nghiệm tái chế xanh và bảo tồn hệ sinh thái</div>
+                            th:attr="data-kicker=#{home.exp.tab4.kicker},
+                                     data-title=#{home.exp.tab4.fullTitle},
+                                     data-desc=#{home.exp.tab4.desc},
+                                     data-highlight=#{home.exp.tab4.highlight}">
+                        <div class="ute-kicker-sage mb-1" th:text="#{home.exp.tab4.tag}">04 - Earth Lab</div>
+                        <div class="font-serif fs-5" th:text="#{home.exp.tab4.title}">Xưởng thủ công bền vững Earth Lab</div>
+                        <div class="small text-muted mt-1" th:text="#{home.exp.tab4.sub}">Trải nghiệm tái chế xanh và bảo tồn hệ sinh thái</div>
                     </button>
                 </div>
 
@@ -251,20 +252,20 @@
                                  src="https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1200&q=85"
                                  class="w-100"
                                  style="height: 330px; object-fit: cover; transition: opacity 0.25s ease;"
-                                 alt="Trải nghiệm nghỉ dưỡng UTEHotel">
+                                 alt="UTEHotel Resort Experience">
                         </div>
                         <div class="p-4 p-lg-5 flex-grow-1 d-flex flex-column justify-content-between bg-white">
                             <div>
-                                <div id="expDisplayKicker" class="ute-kicker-sage mb-2">01 - Wellness Spa bản địa</div>
-                                <h3 id="expDisplayTitle" class="font-serif fw-normal mb-3">Trị liệu thảo mộc tự nhiên và chăm sóc giấc&nbsp;ngủ</h3>
-                                <p id="expDisplayDesc" class="text-secondary mb-3" style="line-height: 1.8;">
+                                <div id="expDisplayKicker" class="ute-kicker-sage mb-2" th:text="#{home.exp.tab1.kicker}">01 - Wellness Spa bản địa</div>
+                                <h3 id="expDisplayTitle" class="font-serif fw-normal mb-3" th:text="#{home.exp.tab1.fullTitle}">Trị liệu thảo mộc tự nhiên và chăm sóc giấc ngủ</h3>
+                                <p id="expDisplayDesc" class="text-secondary mb-3" style="line-height: 1.8;" th:text="#{home.exp.tab1.desc}">
                                     Phục hồi sự cân bằng thân tâm qua các bài trị liệu bằng tinh dầu thảo mộc tự nhiên, phòng Yoga ngoài trời hướng vịnh cùng liệu trình chăm sóc giấc ngủ chuyên sâu.
                                 </p>
                             </div>
                             <div class="d-flex flex-wrap justify-content-between align-items-center pt-3 border-top" style="border-color: var(--ute-border) !important;">
-                                <span id="expDisplayHighlight" class="ute-member-badge">Spa Pavilion riêng tư - Liệu trình 60 đến 90 phút</span>
+                                <span id="expDisplayHighlight" class="ute-member-badge" th:text="#{home.exp.tab1.highlight}">Spa Pavilion riêng tư - Liệu trình 60 đến 90 phút</span>
                                 <a th:href="@{/branches}" class="small fw-semibold text-decoration-none text-dark">
-                                    Xem chi nhánh áp dụng <i class="bi bi-arrow-right ms-1"></i>
+                                    <span th:text="#{home.exp.viewBranches}">Xem chi nhánh áp dụng</span> <i class="bi bi-arrow-right ms-1"></i>
                                 </a>
                             </div>
                         </div>
@@ -279,13 +280,13 @@
         <div class="container py-2">
             <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 ute-reveal">
                 <div>
-                    <div class="ute-kicker mb-2">Villa - Suite - Pavilion</div>
-                    <h2 class="font-serif fw-normal mb-1">Không gian lưu trú tiêu&nbsp;biểu</h2>
-                    <p class="text-muted small mb-0">Tuyển chọn các hạng phòng, Suite và Pool Villa nghỉ dưỡng tại ba miền Việt Nam</p>
+                    <div class="ute-kicker mb-2" th:text="#{home.rooms.kicker}">Villa - Suite - Pavilion</div>
+                    <h2 class="font-serif fw-normal mb-1" th:text="#{home.rooms.title}">Không gian lưu trú tiêu biểu</h2>
+                    <p class="text-muted small mb-0" th:text="#{home.rooms.subtitle}">Tuyển chọn các hạng phòng, Suite và Pool Villa nghỉ dưỡng tại ba miền Việt Nam</p>
                 </div>
 
                 <div class="d-flex flex-wrap align-items-center gap-3 mt-3 mt-md-0">
-                    <a th:href="@{/rooms}" class="btn btn-ute-outline btn-sm">
+                    <a th:href="@{/rooms}" class="btn btn-ute-outline btn-sm" th:text="#{home.rooms.viewAll}">
                         Xem tất cả phòng
                     </a>
                 </div>
@@ -297,24 +298,24 @@
                         <div class="ute-img-zoom-wrap">
                             <img th:src="${room.primaryImageUrl}"
                                  class="w-100" style="height: 225px; object-fit: cover;"
-                                 th:alt="${room.typeName}">
+                                 th:alt="${@i18n.roomName(room.typeName)}">
                             <span class="ute-collection-pill position-absolute top-0 start-0 m-3"
-                                  th:text="${room.branchCity}">Hà Nội</span>
+                                  th:text="${@i18n.city(room.branchCity)}">Hà Nội</span>
                             <span class="ute-collection-pill position-absolute top-0 end-0 m-3"
                                   th:if="${room.availableRoomCount > 0}"
                                   style="background-color: rgba(36, 56, 44, 0.9);">
-                                Còn <span th:text="${room.availableRoomCount}">2</span> phòng
+                                <span th:text="#{home.rooms.remaining}">Còn</span> <span th:text="${room.availableRoomCount}">2</span> <span th:text="${room.availableRoomCount == 1 ? #messages.msg('common.room') : #messages.msg('common.rooms')}">phòng</span>
                             </span>
 
                             <!-- Floating Wishlist Icon -->
                             <div class="room-card-actions">
                                 <button type="button"
                                         class="btn-card-icon"
-                                        title="Lưu vào Wishlist"
+                                        th:title="#{common.saveWishlist}"
                                         th:attr="data-wishlist-id=${room.id},
-                                                 data-room-name=${room.typeName},
-                                                 data-room-branch=${room.branchName},
-                                                 data-room-price=${#numbers.formatDecimal(room.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ/đêm'},
+                                                 data-room-name=${@i18n.roomName(room.typeName)},
+                                                 data-room-branch=${@i18n.branchName(room.branchName)},
+                                                 data-room-price=${#numbers.formatDecimal(room.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ' + #messages.msg('common.perNight')},
                                                  data-room-image=${room.primaryImageUrl}">
                                     <i class="bi bi-heart"></i>
                                 </button>
@@ -322,7 +323,7 @@
                         </div>
                         <div class="p-4 d-flex flex-column flex-grow-1">
                             <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span class="text-muted small" th:text="${room.branchName}">Chi nhánh</span>
+                                <span class="text-muted small" th:text="${@i18n.branchName(room.branchName)}">Chi nhánh</span>
                                 <span class="small fw-semibold">
                                     <i class="bi bi-star-fill text-warning me-1"></i>
                                     <span th:text="${room.averageRating}">5.0</span>
@@ -332,22 +333,22 @@
 
                             <h5 class="font-serif fw-normal mb-2">
                                 <a th:href="@{/rooms/{id}(id=${room.id}, checkIn=${defaultCheckIn}, checkOut=${defaultCheckOut})}"
-                                   class="text-dark text-decoration-none" th:text="${room.typeName}">
+                                   class="text-dark text-decoration-none" th:text="${@i18n.roomName(room.typeName)}">
                                     Deluxe Old Quarter View
                                 </a>
                             </h5>
 
                             <div class="d-flex flex-wrap gap-3 text-secondary small mb-3">
                                 <span><i class="bi bi-arrows-fullscreen me-1"></i><span th:text="${room.areaM2}">35</span> m²</span>
-                                <span><i class="bi bi-people me-1"></i>Tối đa <span th:text="${room.maxCapacity}">2</span> khách</span>
-                                <span><i class="bi bi-lamp me-1"></i><span th:text="${room.numBeds}">1</span> giường</span>
+                                <span><i class="bi bi-people me-1"></i><span th:text="#{home.rooms.maxGuestsPrefix}">Tối đa</span> <span th:text="${room.maxCapacity}">2</span> <span th:text="${room.maxCapacity == 1 ? #messages.msg('common.guest') : #messages.msg('common.guests')}">khách</span></span>
+                                <span><i class="bi bi-lamp me-1"></i><span th:text="${room.numBeds}">1</span> <span th:text="${room.numBeds == 1 ? #messages.msg('common.bed') : #messages.msg('common.beds')}">giường</span></span>
                             </div>
 
                             <div class="d-flex flex-wrap gap-1 mb-3">
                                 <span th:each="am, iter : ${room.amenities}" th:if="${iter.index < 3}"
                                       class="badge amenity-badge px-2 py-1 fw-normal">
                                     <i th:class="${'bi ' + am.iconClass + ' me-1'}" style="color: var(--ute-forest);"></i>
-                                    <span th:text="${am.amenityName}">Wifi tốc độ cao</span>
+                                    <span th:text="${@i18n.amenityName(am.amenityName)}">Wifi tốc độ cao</span>
                                 </span>
                             </div>
 
@@ -358,11 +359,11 @@
                                               th:text="${#numbers.formatDecimal(room.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">
                                             1,400,000 đ
                                         </span>
-                                        <span class="text-muted small">/đêm</span>
+                                        <span class="text-muted small" th:text="#{common.perNight}">/đêm</span>
                                     </div>
 
                                     <a th:href="@{/rooms/{id}(id=${room.id}, checkIn=${defaultCheckIn}, checkOut=${defaultCheckOut})}"
-                                       class="btn btn-ute-primary btn-sm">
+                                       class="btn btn-ute-primary btn-sm" th:text="#{common.details}">
                                         Xem chi tiết
                                     </a>
                                 </div>
@@ -379,14 +380,14 @@
         <div class="container py-3">
             <div class="row g-5 align-items-center ute-reveal">
                 <div class="col-lg-5">
-                    <div class="ute-kicker-light mb-2">Cam kết phát triển bền vững</div>
-                    <h2 class="font-serif display-6 fw-normal text-white mb-3">Earth Lab: Khi nghỉ dưỡng song hành cùng bảo&nbsp;tồn</h2>
-                    <p class="small text-white-50 mb-4" style="line-height: 1.85;">
+                    <div class="ute-kicker-light mb-2" th:text="#{home.earthlab.kicker}">Cam kết phát triển bền vững</div>
+                    <h2 class="font-serif display-6 fw-normal text-white mb-3" th:text="#{home.earthlab.title}">Earth Lab: Khi nghỉ dưỡng song hành cùng bảo tồn</h2>
+                    <p class="small text-white-50 mb-4" style="line-height: 1.85;" th:text="#{home.earthlab.desc}">
                         Tại UTEHotel Collection, phát triển bền vững là triết lý cốt lõi trong vận hành hàng ngày: từ nguồn nước lọc đóng chai thủy tinh tái sử dụng, vật liệu gỗ đá bản địa đến việc đồng hành bảo tồn hệ sinh thái địa phương.
                     </p>
                     <div class="d-flex flex-wrap align-items-center gap-3">
-                        <a th:href="@{/branches}" class="btn btn-ute-bronze">Khám phá điểm đến</a>
-                        <a th:href="@{/rooms}" class="btn btn-ute-outline-light">Đặt phòng ngay</a>
+                        <a th:href="@{/branches}" class="btn btn-ute-bronze" th:text="#{home.earthlab.exploreBtn}">Khám phá điểm đến</a>
+                        <a th:href="@{/rooms}" class="btn btn-ute-outline-light" th:text="#{home.earthlab.bookBtn}">Đặt phòng ngay</a>
                     </div>
                 </div>
                 <div class="col-lg-7">
@@ -394,29 +395,29 @@
                         <div class="col-sm-6">
                             <div class="earthlab-stat py-2">
                                 <div class="font-serif display-5 text-white">98%</div>
-                                <div class="fw-semibold text-warning small text-uppercase mb-1" style="letter-spacing: 0.1em;">Giảm nhựa dùng một lần</div>
-                                <p class="small text-white-50 mb-0">Thay thế hầu hết đồ nhựa dùng một lần bằng thủy tinh, tre và gỗ tự nhiên.</p>
+                                <div class="fw-semibold text-warning small text-uppercase mb-1" style="letter-spacing: 0.1em;" th:text="#{home.earthlab.stat1.title}">Giảm nhựa dùng một lần</div>
+                                <p class="small text-white-50 mb-0" th:text="#{home.earthlab.stat1.desc}">Thay thế hầu hết đồ nhựa dùng một lần bằng thủy tinh, tre và gỗ tự nhiên.</p>
                             </div>
                         </div>
                         <div class="col-sm-6">
                             <div class="earthlab-stat py-2">
                                 <div class="font-serif display-5 text-white">100%</div>
-                                <div class="fw-semibold text-warning small text-uppercase mb-1" style="letter-spacing: 0.1em;">Gỗ và đá bản địa</div>
-                                <p class="small text-white-50 mb-0">Kiến trúc tôn trọng địa hình tự nhiên tại Hà Nội, Đà Nẵng và TP. Hồ Chí Minh.</p>
+                                <div class="fw-semibold text-warning small text-uppercase mb-1" style="letter-spacing: 0.1em;" th:text="#{home.earthlab.stat2.title}">Gỗ và đá bản địa</div>
+                                <p class="small text-white-50 mb-0" th:text="#{home.earthlab.stat2.desc}">Kiến trúc tôn trọng địa hình tự nhiên tại Hà Nội, Đà Nẵng và TP. Hồ Chí Minh.</p>
                             </div>
                         </div>
                         <div class="col-sm-6">
                             <div class="earthlab-stat py-2">
-                                <div class="font-serif display-5 text-white" th:text="${totalBranches + ' điểm đến'}">3 điểm đến</div>
-                                <div class="fw-semibold text-warning small text-uppercase mb-1" style="letter-spacing: 0.1em;">Kết nối ba miền</div>
-                                <p class="small text-white-50 mb-0">Kết nối hành trình giữa phố cổ di sản, vịnh biển cùng trung tâm đô thị.</p>
+                                <div class="font-serif display-5 text-white" th:text="${totalBranches + ' ' + #messages.msg('home.earthlab.stat3.suffix')}">3 điểm đến</div>
+                                <div class="fw-semibold text-warning small text-uppercase mb-1" style="letter-spacing: 0.1em;" th:text="#{home.earthlab.stat3.title}">Kết nối ba miền</div>
+                                <p class="small text-white-50 mb-0" th:text="#{home.earthlab.stat3.desc}">Kết nối hành trình giữa phố cổ di sản, vịnh biển cùng trung tâm đô thị.</p>
                             </div>
                         </div>
                         <div class="col-sm-6">
                             <div class="earthlab-stat py-2">
-                                <div class="font-serif display-5 text-white" th:text="${totalRooms + ' Suite - Villa'}">13 Suite - Villa</div>
-                                <div class="fw-semibold text-warning small text-uppercase mb-1" style="letter-spacing: 0.1em;">Mật độ lưu trú thấp</div>
-                                <p class="small text-white-50 mb-0">Mật độ phòng chọn lọc đảm bảo sự tĩnh lặng và trải nghiệm riêng tư.</p>
+                                <div class="font-serif display-5 text-white" th:text="${totalRooms + ' ' + #messages.msg('home.earthlab.stat4.suffix')}">13 Suite - Villa</div>
+                                <div class="fw-semibold text-warning small text-uppercase mb-1" style="letter-spacing: 0.1em;" th:text="#{home.earthlab.stat4.title}">Mật độ lưu trú thấp</div>
+                                <p class="small text-white-50 mb-0" th:text="#{home.earthlab.stat4.desc}">Mật độ phòng chọn lọc đảm bảo sự tĩnh lặng và trải nghiệm riêng tư.</p>
                             </div>
                         </div>
                     </div>

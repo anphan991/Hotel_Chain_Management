@@ -1,5 +1,6 @@
 package com.hotel.chain.controller.api;
 
+import com.hotel.chain.controller.web.customer.CustomerBookingHistorySupport;
 import com.hotel.chain.dto.common.ApiResponse;
 import com.hotel.chain.dto.request.CancelBookingRequest;
 import com.hotel.chain.dto.request.ReviewCreateRequest;
@@ -20,9 +21,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -32,7 +30,6 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
@@ -73,14 +70,7 @@ public class CustomerPortalApiController {
             .filter(b -> matchesBookingStatusFilter(b, normalized))
             .toList();
 
-        int p = Math.max(page, 0);
-        int s = size > 0 ? Math.min(size, 50) : 10;
-        Pageable pageable = PageRequest.of(p, s);
-        int start = (int) pageable.getOffset();
-        Page<OnlineBookingResponseDTO> resultPage = start >= filtered.size()
-            ? new PageImpl<>(Collections.emptyList(), pageable, filtered.size())
-            : new PageImpl<>(filtered.subList(start, Math.min(start + pageable.getPageSize(), filtered.size())), pageable, filtered.size());
-
+        Page<OnlineBookingResponseDTO> resultPage = CustomerBookingHistorySupport.sliceBookingsPage(filtered, page, size);
         return ResponseEntity.ok(ApiResponse.ok("Tải lịch sử đặt phòng thành công", resultPage));
     }
 

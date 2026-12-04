@@ -13,31 +13,31 @@
         <div class="container py-2">
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-2 small">
-                    <li class="breadcrumb-item"><a th:href="@{/}" class="text-white-50 text-decoration-none">Trang chủ</a></li>
-                    <li class="breadcrumb-item"><a th:href="@{/rooms}" class="text-white-50 text-decoration-none">Phòng và Villa</a></li>
-                    <li class="breadcrumb-item active text-white" aria-current="page">Xác nhận dịch vụ</li>
+                    <li class="breadcrumb-item"><a th:href="@{/}" class="text-white-50 text-decoration-none" th:text="#{nav.home}">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a th:href="@{/rooms}" class="text-white-50 text-decoration-none" th:text="#{nav.rooms}">Phòng và Villa</a></li>
+                    <li class="breadcrumb-item active text-white" aria-current="page" th:text="#{payment.breadcrumbCurrent}">Xác nhận dịch vụ</li>
                 </ol>
             </nav>
 
             <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
                 <div>
-                    <div class="ute-kicker-light mb-1">Xác nhận trực tuyến VietQR</div>
-                    <h1 class="h2 font-serif fw-normal mb-1">Hoàn tất xác nhận dịch vụ qua VietQR</h1>
+                    <div class="ute-kicker-light mb-1" th:text="#{payment.kicker}">Xác nhận trực tuyến VietQR</div>
+                    <h1 class="h2 font-serif fw-normal mb-1" th:text="#{payment.title}">Hoàn tất xác nhận dịch vụ qua VietQR</h1>
                     <p class="text-white-50 small mb-0" th:if="${payment != null}">
-                        Mã đơn chính: <strong class="text-white" th:text="${payment.primaryBookingCode}">BK-000000</strong>
+                        <span th:text="#{checkout.createdCodeLabel}">Mã đơn chính:</span> <strong class="text-white" th:text="${payment.primaryBookingCode}">BK-000000</strong>
                     </p>
                 </div>
 
                 <div class="d-flex flex-wrap align-items-center gap-2 small">
                     <span class="px-3 py-2 text-white-50 border border-white border-opacity-25" style="border-radius: 2px;">
-                        <i class="bi bi-check2 me-1"></i>01. Thông tin đặt phòng
+                        <i class="bi bi-check2 me-1"></i><span th:text="#{checkout.step1}">01. Thông tin đặt phòng</span>
                     </span>
                     <i class="bi bi-chevron-right text-white-50"></i>
-                    <span class="px-3 py-2 fw-semibold" style="background-color: var(--ute-bronze); color: #FFFFFF; border-radius: 2px;">
+                    <span class="px-3 py-2 fw-semibold" style="background-color: var(--ute-bronze); color: #FFFFFF; border-radius: 2px;" th:text="#{checkout.step2}">
                         02. Xác nhận dịch vụ
                     </span>
                     <i class="bi bi-chevron-right text-white-50"></i>
-                    <span class="px-3 py-2 text-white-50 border border-white border-opacity-25" style="border-radius: 2px;">
+                    <span class="px-3 py-2 text-white-50 border border-white border-opacity-25" style="border-radius: 2px;" th:text="#{checkout.step3}">
                         03. Hoàn tất
                     </span>
                 </div>
@@ -56,20 +56,20 @@
                     <i th:unless="${paymentRequiresAuth}" class="bi bi-calendar2-heart display-5" style="color: var(--ute-bronze);"></i>
                 </div>
                 <div class="ute-kicker-sage mb-1"
-                     th:text="${paymentErrorKicker != null ? paymentErrorKicker : 'Thông báo tình trạng phòng'}">Thông báo tình trạng phòng</div>
+                     th:text="${paymentErrorKicker != null ? paymentErrorKicker : #messages.msg('payment.errKicker')}">Thông báo tình trạng phòng</div>
                 <h3 class="font-serif fw-normal mb-3"
-                    th:text="${paymentErrorTitle != null ? paymentErrorTitle : 'Phòng vừa có thay đổi về tình trạng trống'}">Phòng vừa có thay đổi về tình trạng trống</h3>
+                    th:text="${paymentErrorTitle != null ? paymentErrorTitle : #messages.msg('payment.errTitle')}">Phòng vừa có thay đổi về tình trạng trống</h3>
                 <p class="text-secondary small mb-4" th:text="${paymentError}">
                     Rất tiếc, hạng phòng này vừa có khách khác hoàn tất đặt trong khoảng ngày đã chọn.
                 </p>
                 <div class="d-flex flex-wrap justify-content-center gap-2">
                     <a th:if="${paymentRequiresAuth}" th:href="@{/login}" class="btn btn-ute-forest px-4 py-2">
-                        <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập tài khoản
+                        <i class="bi bi-box-arrow-in-right me-1"></i><span th:text="#{checkout.loginPromptBtn}">Đăng nhập tài khoản</span>
                     </a>
                     <a th:unless="${paymentRequiresAuth}" th:href="@{/rooms}" class="btn btn-ute-forest px-4 py-2">
-                        <i class="bi bi-search me-1"></i>Tìm hạng phòng hoặc ngày khác
+                        <i class="bi bi-search me-1"></i><span th:text="#{payment.errFindOther}">Tìm hạng phòng hoặc ngày khác</span>
                     </a>
-                    <a th:href="@{/}" class="btn btn-ute-outline px-4 py-2">
+                    <a th:href="@{/}" class="btn btn-ute-outline px-4 py-2" th:text="#{payment.backHome}">
                         Về trang chủ
                     </a>
                 </div>
@@ -83,17 +83,17 @@
                 <div class="mb-3">
                     <i class="bi bi-hourglass-split display-5" style="color: var(--ute-bronze);"></i>
                 </div>
-                <div class="ute-kicker-sage mb-1">Khép lại phiên giữ phòng ưu tiên</div>
-                <h3 class="font-serif fw-normal mb-3">Thời gian giữ phòng 15 phút đã hoàn tất</h3>
+                <div class="ute-kicker-sage mb-1" th:text="#{payment.expiredKicker}">Khép lại phiên giữ phòng ưu tiên</div>
+                <h3 class="font-serif fw-normal mb-3" th:text="#{payment.expiredTitle}">Thời gian giữ phòng 15 phút đã hoàn tất</h3>
                 <p class="text-secondary small mb-4" style="line-height: 1.75;"
-                   th:text="${payment != null and payment.statusMessage != null ? payment.statusMessage : 'Thời gian giữ phòng ưu tiên 15 phút vừa khép lại để nhường lịch trống cho các du khách khác. Mọi điểm thưởng đã áp dụng (nếu có) đã được hoàn lại tự động, quý khách có thể kiểm tra lại phòng trống và đặt lại bất cứ lúc nào.'}">
+                   th:text="${payment != null and payment.statusMessage != null ? payment.statusMessage : #messages.msg('payment.expiredDesc')}">
                     Thời gian giữ phòng ưu tiên 15 phút vừa khép lại để nhường lịch trống cho các du khách khác.
                 </p>
                 <div class="d-flex flex-wrap justify-content-center gap-2">
                     <a th:href="@{/rooms}" class="btn btn-ute-forest px-4 py-2">
-                        <i class="bi bi-arrow-repeat me-1"></i>Kiểm tra lại phòng trống
+                        <i class="bi bi-arrow-repeat me-1"></i><span th:text="#{payment.expiredCheckBtn}">Kiểm tra lại phòng trống</span>
                     </a>
-                    <a th:href="@{/}" class="btn btn-ute-outline px-4 py-2">
+                    <a th:href="@{/}" class="btn btn-ute-outline px-4 py-2" th:text="#{payment.backHome}">
                         Về trang chủ
                     </a>
                 </div>
@@ -110,11 +110,11 @@
                          style="background-color: #FAF6EE; border: 1px solid #E5D7BC; border-radius: 2px;">
                         <div class="small" style="color: #5D513E; max-width: 440px; line-height: 1.6;">
                             <i class="bi bi-stars me-1" style="color: var(--ute-bronze-dark);"></i>
-                            Phòng của quý khách đang được ưu tiên giữ riêng trong <strong style="color: var(--ute-forest);">15 phút</strong> để thuận tiện hoàn tất giao dịch. Nếu cần thêm thời gian suy nghĩ, quý khách có thể quay lại bước trước bất cứ lúc nào.
+                            <span th:text="#{payment.holdBannerPrefix}">Phòng của quý khách đang được ưu tiên giữ riêng trong</span> <strong style="color: var(--ute-forest);" th:text="#{payment.holdBannerMid}">15 phút</strong> <span th:text="#{payment.holdBannerSuffix}">để thuận tiện hoàn tất giao dịch. Nếu cần thêm thời gian suy nghĩ, quý khách có thể quay lại bước trước bất cứ lúc nào.</span>
                         </div>
                         <div class="px-3 py-2 text-center"
                              style="background-color: #FFFFFF; border: 1px solid #DFCFAF; border-radius: 2px; min-width: 132px;">
-                            <div class="text-muted" style="font-size: 0.7rem;">Thời gian ưu tiên</div>
+                            <div class="text-muted" style="font-size: 0.7rem;" th:text="#{payment.holdPriorityLabel}">Thời gian ưu tiên</div>
                             <strong id="paymentCountdownTimer" class="fs-5 font-monospace" style="color: var(--ute-forest);">15:00</strong>
                         </div>
                     </div>
@@ -122,16 +122,16 @@
                     <div th:if="${cancelledNotice}" class="alert border small rounded-1 mb-4"
                          style="background-color: var(--ute-ivory); border-color: var(--ute-border) !important; color: #5D5850;">
                         <i class="bi bi-info-circle me-2" style="color: var(--ute-bronze-dark);"></i>
-                        Giao dịch trước đó chưa được thực hiện. Quý khách có thể quét mã VietQR bên dưới để tiếp tục hoặc quay lại bước thông tin nếu muốn thay đổi lựa chọn.
+                        <span th:text="#{payment.cancelledNotice}">Giao dịch trước đó chưa được thực hiện. Quý khách có thể quét mã VietQR bên dưới để tiếp tục hoặc quay lại bước thông tin nếu muốn thay đổi lựa chọn.</span>
                     </div>
 
                     <div id="paymentActionAlert" class="alert alert-warning small rounded-1 d-none mb-4"></div>
 
                     <div class="bg-white border p-4 p-lg-5" style="border-color: var(--ute-border) !important;">
                         <div class="text-center mb-4">
-                            <div class="ute-kicker-sage mb-1">Thanh toán chuyển khoản nhanh</div>
-                            <h4 class="font-serif fw-normal mb-1">Quét mã VietQR bằng ứng dụng ngân hàng</h4>
-                            <p class="text-muted small mb-0">
+                            <div class="ute-kicker-sage mb-1" th:text="#{payment.scanKicker}">Thanh toán chuyển khoản nhanh</div>
+                            <h4 class="font-serif fw-normal mb-1" th:text="#{payment.scanTitle}">Quét mã VietQR bằng ứng dụng ngân hàng</h4>
+                            <p class="text-muted small mb-0" th:text="#{payment.scanSub}">
                                 Số tiền và nội dung chuyển khoản sẽ tự động được điền chính xác.
                             </p>
                         </div>
@@ -140,42 +140,42 @@
                             <div class="col-md-6 text-center">
                                 <div class="p-3 d-inline-block bg-white border shadow-sm" style="border-color: var(--ute-border) !important; border-radius: 3px;">
                                     <canvas id="vietqrCanvas" width="230" height="230" class="d-block mx-auto"></canvas>
-                                    <img id="vietqrServerImg" width="230" height="230" class="d-none mx-auto" alt="Mã VietQR thanh toán">
+                                    <img id="vietqrServerImg" width="230" height="230" class="d-none mx-auto" th:alt="#{payment.qrAlt}" alt="Mã VietQR thanh toán">
                                     <div id="vietqrFallbackBox" class="d-none p-3 small text-muted" style="width: 230px;">
                                         <i class="bi bi-qr-code fs-1 d-block mb-2" style="color: var(--ute-forest);"></i>
                                         <div class="text-break" style="font-size: 0.72rem;" th:text="${payment.qrCode}">QR</div>
                                     </div>
                                 </div>
                                 <div class="mt-2 small text-muted">
-                                    Mã giao dịch: <strong class="text-dark" th:text="${payment.orderCode}">105202611</strong>
+                                    <span th:text="#{payment.orderCode}">Mã giao dịch:</span> <strong class="text-dark" th:text="${payment.orderCode}">105202611</strong>
                                 </div>
                             </div>
 
                             <div class="col-md-6">
                                 <div class="p-3 small" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
                                     <div class="mb-2 pb-2 border-bottom" style="border-color: var(--ute-border) !important;">
-                                        <div class="text-muted" style="font-size: 0.74rem;">Khoản thanh toán trước</div>
+                                        <div class="text-muted" style="font-size: 0.74rem;" th:text="#{payment.prepaidLabel}">Khoản thanh toán trước</div>
                                         <div class="fs-4 fw-bold" style="color: var(--ute-forest);"
                                              th:text="${#numbers.formatDecimal(payment.amount, 0, 'COMMA', 0, 'POINT') + ' đ'}">1,500,000 đ</div>
                                     </div>
                                     <div class="mb-2">
-                                        <div class="text-muted" style="font-size: 0.74rem;">Chủ tài khoản</div>
+                                        <div class="text-muted" style="font-size: 0.74rem;" th:text="#{payment.accountOwner}">Chủ tài khoản</div>
                                         <strong th:text="${payment.accountName}">UTEHOTEL COLLECTION</strong>
                                     </div>
                                     <div class="mb-2" th:if="${payment.accountNumber != null and !#strings.isEmpty(payment.accountNumber)}">
-                                        <div class="text-muted" style="font-size: 0.74rem;">Số tài khoản</div>
+                                        <div class="text-muted" style="font-size: 0.74rem;" th:text="#{payment.accountNumber}">Số tài khoản</div>
                                         <div class="d-flex justify-content-between align-items-center">
                                             <strong id="copyAccountNum" th:text="${payment.accountNumber}">190368689999</strong>
-                                            <button type="button" class="btn btn-sm py-0 px-2 btn-ute-outline copy-btn" data-copy-target="copyAccountNum" title="Sao chép số tài khoản">
+                                            <button type="button" class="btn btn-sm py-0 px-2 btn-ute-outline copy-btn" data-copy-target="copyAccountNum" th:title="#{payment.copyNumberTitle}" title="Sao chép số tài khoản">
                                                 <i class="bi bi-clipboard"></i>
                                             </button>
                                         </div>
                                     </div>
                                     <div>
-                                        <div class="text-muted" style="font-size: 0.74rem;">Nội dung chuyển khoản</div>
+                                        <div class="text-muted" style="font-size: 0.74rem;" th:text="#{payment.transferDesc}">Nội dung chuyển khoản</div>
                                         <div class="d-flex justify-content-between align-items-center">
                                             <strong id="copyTransferDesc" th:text="${payment.transferDescription}">TT BK2026</strong>
-                                            <button type="button" class="btn btn-sm py-0 px-2 btn-ute-outline copy-btn" data-copy-target="copyTransferDesc" title="Sao chép nội dung">
+                                            <button type="button" class="btn btn-sm py-0 px-2 btn-ute-outline copy-btn" data-copy-target="copyTransferDesc" th:title="#{payment.copyDescTitle}" title="Sao chép nội dung">
                                                 <i class="bi bi-clipboard"></i>
                                             </button>
                                         </div>
@@ -184,7 +184,7 @@
 
                                 <div class="mt-3 d-flex align-items-center gap-2 small text-muted">
                                     <span class="spinner-border spinner-border-sm" style="color: var(--ute-forest);" role="status" aria-hidden="true"></span>
-                                    <span>Đang chờ hệ thống ghi nhận chuyển khoản tự động...</span>
+                                    <span th:text="#{payment.waitingSync}">Đang chờ hệ thống ghi nhận chuyển khoản tự động...</span>
                                 </div>
                             </div>
                         </div>
@@ -193,21 +193,21 @@
                         <div class="mt-4 pt-4 border-top d-flex flex-wrap justify-content-between align-items-center gap-2"
                              style="border-color: var(--ute-border) !important;">
                             <button type="button" id="releaseLockBackBtn" class="btn btn-ute-outline btn-sm px-3 py-2">
-                                <i class="bi bi-arrow-left me-1"></i>Quay lại bước thông tin
+                                <i class="bi bi-arrow-left me-1"></i><span th:text="#{payment.backInfoBtn}">Quay lại bước thông tin</span>
                             </button>
 
                             <div class="d-flex flex-wrap gap-2">
                                 <a th:if="${!payment.sandboxMode and payment.checkoutUrl != null and !#strings.isEmpty(payment.checkoutUrl)}"
                                    th:href="${payment.checkoutUrl}"
                                    class="btn btn-ute-forest px-4 py-2">
-                                    <i class="bi bi-box-arrow-up-right me-1"></i>Xác nhận qua VietQR
+                                    <i class="bi bi-box-arrow-up-right me-1"></i><span th:text="#{payment.confirmVietQrBtn}">Xác nhận qua VietQR</span>
                                 </a>
 
                                 <button th:if="${payment.sandboxMode}"
                                         type="button"
                                         id="sandboxConfirmBtn"
                                         class="btn btn-ute-forest px-4 py-2">
-                                    <i class="bi bi-check2-circle me-1"></i>Xác nhận thanh toán trước (VietQR Sandbox)
+                                    <i class="bi bi-check2-circle me-1"></i><span th:text="#{payment.confirmSandboxBtn}">Xác nhận thanh toán trước (VietQR Sandbox)</span>
                                 </button>
                             </div>
                         </div>
@@ -215,7 +215,7 @@
                         <div th:if="${payment.sandboxMode}" class="mt-3 p-2 px-3 small text-muted"
                              style="background-color: var(--ute-ivory); border: 1px dashed var(--ute-border);">
                             <i class="bi bi-sliders me-1"></i>
-                            Chế độ VietQR Sandbox đang bật do chưa cấu hình khóa kết nối cổng thanh toán trực tuyến trong tệp <code>.env</code>. Nút xác nhận trên sẽ chạy qua đúng luồng Webhook để kiểm thử.
+                            <span th:text="#{payment.sandboxNote}">Chế độ VietQR Sandbox đang bật do chưa cấu hình khóa kết nối cổng thanh toán trực tuyến trong tệp .env. Nút xác nhận trên sẽ chạy qua đúng luồng Webhook để kiểm thử.</span>
                         </div>
                     </div>
                 </div>
@@ -223,26 +223,26 @@
                 <!-- CỘT PHẢI: CHI TIẾT CÁC PHÒNG ĐANG THANH TOÁN -->
                 <div class="col-lg-5">
                     <div class="bg-white border shadow-sm p-4 sticky-booking-sidebar" style="border-color: var(--ute-border) !important;">
-                        <div class="ute-kicker-sage mb-1">Chi tiết đặt phòng</div>
-                        <h5 class="font-serif fw-normal mb-3">Danh sách phòng giữ ưu tiên</h5>
+                        <div class="ute-kicker-sage mb-1" th:text="#{payment.summaryKicker}">Chi tiết đặt phòng</div>
+                        <h5 class="font-serif fw-normal mb-3" th:text="#{payment.summaryTitle}">Danh sách phòng giữ ưu tiên</h5>
 
                         <div class="d-flex flex-column gap-2 mb-3">
                             <div class="p-3 border" style="background-color: var(--ute-ivory); border-color: var(--ute-border) !important;"
                                  th:each="item : ${payment.items}">
                                 <div class="d-flex justify-content-between align-items-start gap-2">
                                     <div>
-                                        <span class="ute-member-badge me-1" th:text="|Phòng ${item.roomNumber}|">Phòng 101</span>
-                                        <div class="fw-semibold text-dark mt-1" th:text="${item.roomTypeName}">Deluxe</div>
-                                        <div class="text-muted small" th:text="${item.branchName}">Chi nhánh</div>
+                                        <span class="ute-member-badge me-1" th:text="|#{booking.card.roomPrefix} ${item.roomNumber}|">Phòng 101</span>
+                                        <div class="fw-semibold text-dark mt-1" th:text="${@i18n.roomName(item.roomTypeName)}">Deluxe</div>
+                                        <div class="text-muted small" th:text="${@i18n.branchName(item.branchName)}">Chi nhánh</div>
                                         <div class="text-secondary small">
                                             <span th:text="${#temporals.format(item.checkInDate, 'dd-MM-yyyy')}">01-12-2026</span>
-                                            đến
+                                            <span th:text="#{payment.toDate}">đến</span>
                                             <span th:text="${#temporals.format(item.checkOutDate, 'dd-MM-yyyy')}">02-12-2026</span>
-                                            (<span th:text="${item.totalNights}">1</span> đêm)
+                                            (<span th:text="${item.totalNights}">1</span> <span th:text="${item.totalNights == 1 ? #messages.msg('common.night') : #messages.msg('common.nights')}">đêm</span>)
                                         </div>
                                     </div>
                                     <div class="text-end small">
-                                        <div class="text-muted">Thanh toán trước</div>
+                                        <div class="text-muted" th:text="#{payment.prepaidLabel}">Thanh toán trước</div>
                                         <strong style="color: var(--ute-forest);"
                                                 th:text="${#numbers.formatDecimal(item.lineDeposit, 0, 'COMMA', 0, 'POINT') + ' đ'}">750,000 đ</strong>
                                     </div>
@@ -252,27 +252,27 @@
 
                         <div class="p-3 small mb-3" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
                             <div class="d-flex justify-content-between mb-1">
-                                <span class="text-muted">Khách lưu trú</span>
+                                <span class="text-muted" th:text="#{payment.customerLabel}">Khách lưu trú</span>
                                 <strong th:text="${payment.customerName}">Khách hàng</strong>
                             </div>
                             <div class="d-flex justify-content-between mb-1">
-                                <span class="text-muted">Email nhận xác nhận</span>
+                                <span class="text-muted" th:text="#{payment.emailLabel}">Email nhận xác nhận</span>
                                 <strong th:text="${payment.customerEmail}">email@utehotel.vn</strong>
                             </div>
                             <div class="d-flex justify-content-between mb-2">
-                                <span class="text-muted">Tổng giá trị đơn</span>
+                                <span class="text-muted" th:text="#{payment.totalOrderLabel}">Tổng giá trị đơn</span>
                                 <strong th:text="${#numbers.formatDecimal(payment.totalBookingAmount, 0, 'COMMA', 0, 'POINT') + ' đ'}">3,000,000 đ</strong>
                             </div>
                             <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color: var(--ute-border) !important;">
-                                <span class="fw-semibold" style="color: var(--ute-forest);">Khoản thanh toán trước</span>
+                                <span class="fw-semibold" style="color: var(--ute-forest);" th:text="#{payment.prepaidLabel}">Khoản thanh toán trước</span>
                                 <strong class="fs-5" style="color: var(--ute-forest);"
                                         th:text="${#numbers.formatDecimal(payment.amount, 0, 'COMMA', 0, 'POINT') + ' đ'}">1,500,000 đ</strong>
                             </div>
                         </div>
 
                         <div class="small text-muted" style="line-height: 1.65;">
-                            <div><i class="bi bi-envelope-check me-2" style="color: var(--ute-forest);"></i>Email xác nhận sẽ được gửi ngay sau khi hoàn tất xác nhận dịch vụ.</div>
-                            <div class="mt-1"><i class="bi bi-clock-history me-2" style="color: var(--ute-forest);"></i>Hỗ trợ hủy linh hoạt và hoàn khoản trả trước 48 giờ nhận phòng.</div>
+                            <div><i class="bi bi-envelope-check me-2" style="color: var(--ute-forest);"></i><span th:text="#{payment.emailHint}">Email xác nhận sẽ được gửi ngay sau khi hoàn tất xác nhận dịch vụ.</span></div>
+                            <div class="mt-1"><i class="bi bi-clock-history me-2" style="color: var(--ute-forest);"></i><span th:text="#{payment.freeCancelHint}">Hỗ trợ hủy linh hoạt và hoàn khoản trả trước 48 giờ nhận phòng.</span></div>
                         </div>
                     </div>
                 </div>
@@ -334,6 +334,12 @@
             fallbackBox.classList.remove('d-none');
         }
 
+        const copiedToastTitle = /*[[#{payment.copiedToast}]]*/ 'Đã sao chép';
+        const verifyingLabel = /*[[#{payment.verifyingLabel}]]*/ 'Đang xác thực giao dịch...';
+        const sandboxErrMsg = /*[[#{payment.sandboxErr}]]*/ 'Không thể hoàn tất xác nhận mô phỏng.';
+        const networkErrMsg = /*[[#{payment.networkErr}]]*/ 'Kết nối tạm gián đoạn. Vui lòng thử lại.';
+        const confirmSandboxLabel = /*[[#{payment.confirmSandboxBtn}]]*/ 'Xác nhận thanh toán trước (VietQR Sandbox)';
+
         // 2. Nút sao chép số tài khoản / nội dung chuyển khoản
         document.querySelectorAll('.copy-btn').forEach(function (btn) {
             btn.addEventListener('click', function () {
@@ -342,7 +348,7 @@
                 if (!el || !navigator.clipboard) return;
                 navigator.clipboard.writeText(el.textContent.trim()).then(function () {
                     if (typeof window.showUteToast === 'function') {
-                        window.showUteToast('Đã sao chép', el.textContent.trim(), 'bi-clipboard-check text-warning');
+                        window.showUteToast(copiedToastTitle, el.textContent.trim(), 'bi-clipboard-check text-warning');
                     }
                 });
             });
@@ -421,7 +427,7 @@
         if (sandboxBtn) {
             sandboxBtn.addEventListener('click', async function () {
                 sandboxBtn.disabled = true;
-                sandboxBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xác thực giao dịch...';
+                sandboxBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>' + verifyingLabel;
                 try {
                     const params = new URLSearchParams();
                     if (primaryBookingCode) params.set('bookingCode', primaryBookingCode);
@@ -442,18 +448,18 @@
                     }
                     const alertEl = document.getElementById('paymentActionAlert');
                     if (alertEl) {
-                        alertEl.textContent = (body && body.message) || 'Không thể hoàn tất xác nhận mô phỏng.';
+                        alertEl.textContent = (body && body.message) || sandboxErrMsg;
                         alertEl.classList.remove('d-none');
                     }
                 } catch (err) {
                     const alertEl = document.getElementById('paymentActionAlert');
                     if (alertEl) {
-                        alertEl.textContent = 'Kết nối tạm gián đoạn. Vui lòng thử lại.';
+                        alertEl.textContent = networkErrMsg;
                         alertEl.classList.remove('d-none');
                     }
                 }
                 sandboxBtn.disabled = false;
-                sandboxBtn.innerHTML = '<i class="bi bi-check2-circle me-1"></i>Xác nhận thanh toán trước (VietQR Sandbox)';
+                sandboxBtn.innerHTML = '<i class="bi bi-check2-circle me-1"></i>' + confirmSandboxLabel;
             });
         }
 

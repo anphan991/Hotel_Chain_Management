@@ -1,6 +1,7 @@
 package com.hotel.chain.controller.web.customer;
 
 import com.hotel.chain.security.CustomUserDetails;
+import com.hotel.chain.service.I18nTextService;
 import com.hotel.chain.service.MembershipService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -26,7 +27,8 @@ public class CustomerProfileController {
         Model model
     ) {
         model.addAttribute("loyalty", membershipService.getCustomerLoyaltySummary(userDetails.getAccountId()));
-        model.addAttribute("pageTitle", "Hồ sơ hội viên và điểm thưởng");
+        model.addAttribute("pageTitle",
+            I18nTextService.isCurrentLocaleEn() ? "Member Profile & Loyalty" : "Hồ sơ hội viên và điểm thưởng");
         return "customer/profile";
     }
 }

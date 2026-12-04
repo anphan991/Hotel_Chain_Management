@@ -25,10 +25,12 @@ public class MyBookingsController {
         @RequestParam(value = "status", required = false, defaultValue = "ALL") String statusFilter,
         @RequestParam(value = "bookingCode", required = false) String bookingCode,
         @RequestParam(value = "phone", required = false) String phone,
+        @RequestParam(value = "page", defaultValue = "0") int page,
+        @RequestParam(value = "size", defaultValue = "8") int size,
         @AuthenticationPrincipal CustomUserDetails userDetails,
         Model model
     ) {
-        bookingHistorySupport.populateModel(statusFilter, bookingCode, phone, userDetails, model, "/booking/my-bookings");
+        bookingHistorySupport.populateModel(statusFilter, bookingCode, phone, page, size, userDetails, model, "/booking/my-bookings");
         return "customer/my-bookings";
     }
 }
