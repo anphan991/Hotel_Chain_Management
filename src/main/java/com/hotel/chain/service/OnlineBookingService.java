@@ -64,4 +64,9 @@ public interface OnlineBookingService {
         List<String> sessionBookingCodes,
         Long authenticatedAccountId
     );
+
+    /**
+     * Lấy chi tiết một đơn đặt phòng thuộc quyền sở hữu của hội viên (CUST02).
+     */
+    OnlineBookingResponseDTO getCustomerBookingDetail(Long bookingId, Long authenticatedAccountId);
 }

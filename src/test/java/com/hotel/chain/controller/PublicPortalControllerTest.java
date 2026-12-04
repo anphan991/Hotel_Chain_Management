@@ -104,6 +104,7 @@ class PublicPortalControllerTest {
         assertThat(supRoom.getMemberPrice()).isEqualByComparingTo(new BigDecimal("1233000"));
         assertThat(supRoom.getTotalNights()).isEqualTo(2L);
         assertThat(supRoom.getEstimatedTotalPrice()).isEqualByComparingTo(new BigDecimal("2900000.00"));
+        assertThat(supRoom.getRequiredDeposit()).isEqualByComparingTo(new BigDecimal("1450000.00"));
 
         mockMvc.perform(get("/rooms")
                 .param("branchId", danangId.toString())

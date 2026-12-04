@@ -37,6 +37,8 @@ CREATE TABLE IF NOT EXISTS accounts (
     is_active BOOLEAN DEFAULT TRUE,
     confirmation_token VARCHAR(64) NULL,           -- UC01: token xác nhận kích hoạt tài khoản
     confirmation_token_expires_at TIMESTAMP NULL,   -- UC01: hạn hiệu lực của token xác nhận
+    password_reset_token VARCHAR(64) NULL,          -- UC25: token đổi mật khẩu do Admin cấp
+    password_reset_token_expires_at TIMESTAMP NULL, -- UC25: hạn hiệu lực của liên kết đổi mật khẩu
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_account_branch FOREIGN KEY (branch_id) REFERENCES hotel_branches(id) ON DELETE SET NULL
@@ -311,8 +313,37 @@ CREATE TABLE IF NOT EXISTS loyalty_transactions (
     CONSTRAINT fk_lt_branch FOREIGN KEY (branch_id) REFERENCES hotel_branches(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 19. BẢNG ĐÁNH GIÁ SAU LƯU TRÚ (REVIEWS - CUST04 / UC15)
+CREATE TABLE IF NOT EXISTS reviews (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    booking_id BIGINT UNIQUE,
+    customer_id BIGINT NOT NULL,
+    room_type_id BIGINT NOT NULL,
+    rating_stars INT NOT NULL,
+    comment_text TEXT,
+    image_urls TEXT,
+    status VARCHAR(30) NOT NULL DEFAULT 'APPROVED', -- PENDING, APPROVED, HIDDEN
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_review_booking FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE SET NULL,
+    CONSTRAINT fk_review_customer FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE,
+    CONSTRAINT fk_review_room_type FOREIGN KEY (room_type_id) REFERENCES room_types(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 20. BẢNG PHÒNG YÊU THÍCH (WISHLISTS - CUST03 / UC16)
+CREATE TABLE IF NOT EXISTS wishlists (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    customer_id BIGINT NOT NULL,
+    room_type_id BIGINT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_wishlist_customer FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE,
+    CONSTRAINT fk_wishlist_room_type FOREIGN KEY (room_type_id) REFERENCES room_types(id) ON DELETE CASCADE,
+    CONSTRAINT uq_customer_room_type UNIQUE (customer_id, room_type_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- CHỈ MỤC TỐI ƯU TRUY VẤN
 CREATE INDEX idx_rooms_branch_status ON rooms(branch_id, status);
 CREATE INDEX idx_bookings_branch_dates ON bookings(branch_id, check_in_date, check_out_date);
 CREATE INDEX idx_bookings_status ON bookings(status);
 CREATE INDEX idx_invoices_status_date ON invoices(status, issued_at);
+CREATE INDEX idx_reviews_room_status ON reviews(room_type_id, status);
+CREATE INDEX idx_wishlists_customer ON wishlists(customer_id);

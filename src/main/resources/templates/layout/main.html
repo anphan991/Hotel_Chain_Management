@@ -57,7 +57,8 @@
     <th:block layout:fragment="custom-css"></th:block>
 </head>
 <body class="d-flex flex-column min-vh-100 ute-body"
-      th:attr="data-auth-user=${#authentication != null and #authentication.authenticated and #authentication.name != 'anonymousUser' ? #authentication.name : 'guest'}">
+      th:attr="data-auth-user=${#authentication != null and #authentication.authenticated and #authentication.name != 'anonymousUser' ? #authentication.name : 'guest'},
+               data-can-customer-wishlist=${#authorization.expression('hasAnyRole(''CUSTOMER'',''ADMIN'')')}">
 
     <!-- HTMX Top Loading Progress Bar -->
     <div id="htmx-progress-bar" class="ute-top-loader"></div>
@@ -124,8 +125,9 @@
             <div id="wishlistDrawerItems" class="flex-grow-1">
                 <!-- Populated dynamically by window.UteWishlist in app.js -->
             </div>
-            <div class="pt-3 border-top mt-3">
-                <a th:href="@{/rooms}" class="btn btn-ute-forest w-100">Xem toàn bộ phòng và villa</a>
+            <div class="pt-3 border-top mt-3 d-grid gap-2">
+                <a th:href="@{/customer/wishlist}" class="btn btn-ute-forest w-100">Mở trang Wishlist của tôi</a>
+                <a th:href="@{/rooms}" class="btn btn-ute-outline w-100">Xem toàn bộ phòng và villa</a>
             </div>
         </div>
     </div>

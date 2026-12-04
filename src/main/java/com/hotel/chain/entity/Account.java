@@ -51,4 +51,10 @@ public class Account extends BaseEntity {
 
     @Column(name = "confirmation_token_expires_at")
     private LocalDateTime confirmationTokenExpiresAt;
+
+    @Column(name = "password_reset_token", length = 64)
+    private String passwordResetToken;
+
+    @Column(name = "password_reset_token_expires_at")
+    private LocalDateTime passwordResetTokenExpiresAt;
 }

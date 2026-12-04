@@ -17,4 +17,13 @@ public interface AuthService {
      * @throws IllegalArgumentException khi token không tồn tại hoặc đã hết hạn.
      */
     Account confirmAccount(String token);
+
+    /**
+     * UC25 - Người dùng xác nhận bằng mật khẩu tạm do Admin cấp (qua email liên kết)
+     * rồi đặt mật khẩu riêng của mình.
+     *
+     * @throws IllegalArgumentException khi token không tồn tại hoặc đã hết hạn.
+     * @throws IllegalStateException    khi mật khẩu tạm nhập vào không khớp.
+     */
+    void changePasswordByToken(String token, String temporaryPassword, String newPassword);
 }
