@@ -64,6 +64,7 @@ public class FrontOfficeService {
     private final InvoiceRepository invoiceRepository;
     private final PaymentRepository paymentRepository;
     private final MembershipService membershipService;
+    private final UserNotificationService userNotificationService;
 
     public FrontOfficeService(
         BookingRepository bookingRepository,
@@ -74,7 +75,8 @@ public class FrontOfficeService {
         HotelBranchRepository branchRepository,
         InvoiceRepository invoiceRepository,
         PaymentRepository paymentRepository,
-        MembershipService membershipService
+        MembershipService membershipService,
+        UserNotificationService userNotificationService
     ) {
         this.bookingRepository = bookingRepository;
         this.bookingDetailRepository = bookingDetailRepository;
@@ -85,6 +87,7 @@ public class FrontOfficeService {
         this.invoiceRepository = invoiceRepository;
         this.paymentRepository = paymentRepository;
         this.membershipService = membershipService;
+        this.userNotificationService = userNotificationService;
     }
 
     @Transactional(readOnly = true)
@@ -346,6 +349,12 @@ public class FrontOfficeService {
         bookingRepository.save(booking);
 
         membershipService.awardLoyaltyAndUpgradeTier(booking, finalTotal);
+        userNotificationService.notifyBookingEvent(
+            booking,
+            "BOOKING_CHECKED_OUT",
+            "Hoàn tất trả phòng",
+            "Đơn " + booking.getBookingCode() + " đã hoàn tất thanh toán. Kính mời quý khách gửi đánh giá trải nghiệm!"
+        );
         return booking;
     }
 
