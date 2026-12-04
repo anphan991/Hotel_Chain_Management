@@ -4,6 +4,7 @@ import com.hotel.chain.entity.HotelBranch;
 import com.hotel.chain.entity.Room;
 import com.hotel.chain.entity.enums.CleaningStatus;
 import com.hotel.chain.entity.enums.RoomStatus;
+import com.hotel.chain.service.impl.RoomRealtimeServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -26,7 +27,7 @@ class RoomRealtimeServiceTest {
         TransactionSynchronizationManager.initSynchronization();
         TransactionSynchronizationManager.setActualTransactionActive(true);
         try {
-            new RoomRealtimeService(messaging).roomChanged(room, "Khách A");
+            new RoomRealtimeServiceImpl(messaging).roomChanged(room, "Khách A");
             verifyNoInteractions(messaging);
             TransactionSynchronizationManager.getSynchronizations()
                 .forEach(TransactionSynchronization::afterCommit);
