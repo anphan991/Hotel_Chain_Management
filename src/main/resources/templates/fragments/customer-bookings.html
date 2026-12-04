@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head></head>
+<body>
+<div th:fragment="bookingHistorySection(basePath)">
+
+    <!-- PAGE BANNER -->
+    <section class="page-banner-editorial text-white py-4">
+        <div class="container py-2">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-2 small">
+                    <li class="breadcrumb-item"><a th:href="@{/}" class="text-white-50 text-decoration-none">Trang chủ</a></li>
+                    <li class="breadcrumb-item active text-white" aria-current="page">Đơn đặt phòng của tôi</li>
+                </ol>
+            </nav>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+                <div>
+                    <div class="ute-kicker-light mb-1">Cổng khách hàng thành viên</div>
+                    <h1 class="h2 font-serif fw-normal mb-1">Lịch sử đặt phòng và quyền lợi lưu trú</h1>
+                    <p class="text-white-50 small mb-0">
+                        Theo dõi trạng thái lưu trú, hủy đơn hoàn cọc trước 48 giờ, xem hóa đơn và viết đánh giá sau check-out.
+                    </p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a th:if="${isLoggedIn}" th:href="@{/customer/wishlist}" class="btn btn-ute-outline btn-sm px-3 py-2 text-white border-white border-opacity-50">
+                        <i class="bi bi-heart me-1"></i>Phòng yêu thích
+                    </a>
+                    <a th:href="@{/rooms}" class="btn btn-ute-bronze btn-sm px-3 py-2">
+                        <i class="bi bi-calendar2-plus me-1"></i>Đặt thêm phòng
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-5">
+        <div class="container">
+
+            <!-- THÔNG BÁO ĐÁNH GIÁ THÀNH CÔNG -->
+            <div th:if="${reviewSuccessMessage != null or param.reviewSubmitted != null}"
+                 class="mb-4 bg-white border p-4 shadow-sm"
+                 style="border-color: var(--ute-border) !important; border-left: 3px solid var(--ute-bronze) !important;"
+                 role="alert">
+                <div class="d-flex align-items-start gap-3">
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
+                         style="width: 40px; height: 40px; background-color: #FAF4EA; color: var(--ute-bronze-dark);">
+                        <i class="bi bi-star-fill fs-5"></i>
+                    </div>
+                    <div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                            <span class="ute-kicker-sage">Gửi đánh giá thành công</span>
+                            <span th:if="${reviewBookingCode != null}" class="ute-member-badge" th:text="${reviewBookingCode}">BK-000000</span>
+                        </div>
+                        <p class="text-secondary small mb-0"
+                           th:text="${reviewSuccessMessage != null ? reviewSuccessMessage : 'Cảm ơn quý khách đã chia sẻ trải nghiệm lưu trú tại UTEHotel Collection.'}">
+                            Cảm ơn quý khách đã gửi đánh giá!
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- THÔNG BÁO KẾT QUẢ HỦY ĐƠN -->
+            <div id="cancelSuccessFeedbackAlert" class="d-none mb-4 bg-white border p-4 shadow-sm"
+                 style="border-color: var(--ute-border) !important; border-left: 3px solid var(--ute-forest) !important;"
+                 role="alert">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
+                             style="width: 40px; height: 40px; background-color: #EDF4EE; color: var(--ute-forest);">
+                            <i class="bi bi-check2 fs-5"></i>
+                        </div>
+                        <div>
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                <span class="ute-kicker-sage">Xác nhận hủy đơn</span>
+                                <span id="cancelFeedbackCodeBadge" class="ute-member-badge d-none" style="font-size: 0.68rem;">BK-000000</span>
+                            </div>
+                            <h5 class="font-serif fw-normal text-dark mb-1" id="cancelSuccessHeadline">
+                                Yêu cầu hủy đơn của quý khách đã được xác nhận
+                            </h5>
+                            <p class="text-secondary small mb-1" id="cancelSuccessBody" style="line-height: 1.65;"></p>
+                            <p class="text-muted small fst-italic mb-0" id="cancelSuccessClosing"></p>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close btn-sm flex-shrink-0" aria-label="Đóng"
+                            onclick="document.getElementById('cancelSuccessFeedbackAlert').classList.add('d-none')"></button>
+                </div>
+            </div>
+
+            <!-- HUY HIỆU HẠNG THÀNH VIÊN VIP & CHI TIÊU TÍCH LŨY (CUST01) -->
+            <div th:if="${isLoggedIn and loyalty != null}" class="mb-4 p-4 text-white shadow-sm"
+                 style="background: linear-gradient(135deg, #1E2E24 0%, #24382C 65%, #3B4B3B 100%); border-radius: 3px;">
+                <div class="row g-3 align-items-center">
+                    <div class="col-lg-5">
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="badge rounded-1 px-3 py-2 d-inline-flex align-items-center gap-2"
+                                  th:style="${loyalty.currentRank.name() == 'PLATINUM'
+                                      ? 'background-color: #F4EFE6; color: #191816; border: 1px solid #DFC9A6;'
+                                      : (loyalty.currentRank.name() == 'GOLD'
+                                          ? 'background-color: #9C7E54; color: #FAF8F4; border: 1px solid #EBD7B8;'
+                                          : (loyalty.currentRank.name() == 'SILVER'
+                                              ? 'background-color: #E5E7EB; color: #1F2937; border: 1px solid #D1D5DB;'
+                                              : 'background-color: rgba(255,255,255,0.16); color: #FAF8F4; border: 1px solid rgba(255,255,255,0.28);'))}">
+                                <i class="bi bi-award-fill"></i>
+                                <span th:text="${loyalty.currentRankName}">Gold Member</span>
+                            </span>
+                            <div>
+                                <div class="small text-white-50">Xin chào hội viên</div>
+                                <div class="font-serif fs-5" th:text="${loyalty.fullName}">Hoàng Văn Khách</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4">
+                        <div class="d-flex justify-content-between small text-white-50 mb-1">
+                            <span>Tổng chi tiêu tích lũy</span>
+                            <strong class="text-white" th:text="${#numbers.formatDecimal(loyalty.totalSpent, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</strong>
+                        </div>
+                        <div class="progress rounded-0 mb-1" style="height: 6px; background-color: rgba(255,255,255,0.18);">
+                            <div class="progress-bar" role="progressbar"
+                                 th:style="${'background-color: #DFC9A6; width: ' + loyalty.progressPercent + '%'}"
+                                 th:aria-valuenow="${loyalty.progressPercent}" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                        <div class="small text-white-50" th:if="${loyalty.nextRank != null}">
+                            Còn <strong class="text-warning" th:text="${#numbers.formatDecimal(loyalty.amountToNextTier, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</strong>
+                            để lên hạng <strong class="text-white" th:text="${loyalty.nextRankName}">Platinum Member</strong>
+                        </div>
+                        <div class="small text-warning" th:if="${loyalty.nextRank == null}">
+                            <i class="bi bi-stars me-1"></i>Hạng cao nhất trong hệ thống UTEHotel Honors
+                        </div>
+                    </div>
+                    <div class="col-lg-3 d-flex flex-wrap justify-content-lg-end align-items-center gap-3">
+                        <div class="text-lg-end">
+                            <div class="small text-white-50">Điểm khả dụng</div>
+                            <div class="font-serif fs-4 text-warning" th:text="${loyalty.loyaltyPoints + ' điểm'}">0 điểm</div>
+                        </div>
+                        <a th:href="@{/customer/profile}" class="btn btn-ute-bronze btn-sm text-nowrap">
+                            Chi tiết VIP
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TRA CỨU ĐƠN NHANH (TIỆN DỤNG CHO CẢ KHÁCH VÃNG LAI VÀ HỘI VIÊN) -->
+            <div class="bg-white border p-4 mb-4 shadow-sm" style="border-color: var(--ute-border) !important;">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <div class="ute-kicker-sage mb-1">Tra cứu đơn trực tuyến</div>
+                        <h5 class="font-serif fw-normal mb-0">Tìm kiếm nhanh bằng Mã đơn đặt phòng</h5>
+                    </div>
+                    <div th:if="${!isLoggedIn}" class="small text-muted">
+                        Hoặc <a th:href="@{/login}" class="fw-semibold text-decoration-none" style="color: var(--ute-forest);">đăng nhập</a> để xem toàn bộ lịch sử đơn của tài khoản.
+                    </div>
+                </div>
+
+                <form th:action="@{${basePath}}" method="get" class="row g-2 align-items-end">
+                    <div class="col-md-5">
+                        <label class="form-label small text-muted mb-1" for="lookupCodeInput">Mã đơn đặt phòng</label>
+                        <input type="text" id="lookupCodeInput" name="bookingCode"
+                               th:value="${searchCode}"
+                               class="form-control"
+                               placeholder="Ví dụ: BK-20261129-XXXXXX" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small text-muted mb-1" for="lookupPhoneInput">Số điện thoại liên hệ</label>
+                        <input type="text" id="lookupPhoneInput" name="phone"
+                               th:value="${searchPhone}"
+                               class="form-control"
+                               placeholder="Số điện thoại đã điền khi đặt" required>
+                    </div>
+                    <div class="col-md-3 d-grid">
+                        <button type="submit" class="btn btn-ute-forest py-2">
+                            <i class="bi bi-search me-1"></i>Tra cứu đơn
+                        </button>
+                    </div>
+                </form>
+
+                <div th:if="${lookupError != null}" class="alert alert-warning border-0 rounded-1 small mt-3 mb-0">
+                    <i class="bi bi-info-circle me-2"></i>
+                    <span th:text="${lookupError}">Không tìm thấy đơn phù hợp.</span>
+                </div>
+
+                <div th:if="${lookupResult != null}" class="mt-4 pt-3 border-top" style="border-color: var(--ute-border) !important;">
+                    <div class="small fw-semibold text-uppercase text-muted mb-2" style="letter-spacing: 0.08em;">
+                        Kết quả tra cứu đơn đặt phòng
+                    </div>
+                    <div th:replace="~{fragments/booking-card :: bookingCard(${lookupResult})}"></div>
+                </div>
+            </div>
+
+            <!-- KHU VỰC ĐƠN ĐÃ ĐẶT GẦN ĐÂY TRÊN TRÌNH DUYỆT CHO KHÁCH VÃNG LAI -->
+            <div th:if="${!isLoggedIn}" id="guestRecentBookingsSection" class="d-none mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <div class="ute-kicker-sage mb-1">Đã xác nhận trên thiết bị này</div>
+                        <h4 class="font-serif fw-normal mb-0">Đơn vừa hoàn tất gần đây</h4>
+                    </div>
+                    <button type="button" id="clearGuestRecentBtn" class="btn btn-ute-outline btn-sm">
+                        Ẩn danh sách tạm
+                    </button>
+                </div>
+                <div id="guestRecentBookingsList" class="d-flex flex-column gap-3"></div>
+            </div>
+
+            <!-- DANH SÁCH ĐƠN CỦA HỘI VIÊN ĐÃ ĐĂNG NHẬP -->
+            <div th:if="${isLoggedIn}">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <div class="ute-kicker-sage mb-1">Tài khoản hội viên</div>
+                        <h4 class="font-serif fw-normal mb-0">
+                            Lịch sử đơn đặt phòng (<span th:text="${allBookingsCount}">0</span> đơn)
+                        </h4>
+                    </div>
+                    <div class="small text-muted">
+                        <i class="bi bi-shield-check me-1" style="color: var(--ute-forest);"></i>
+                        Miễn phí hủy và hoàn 100% khoản trả trước nếu báo trước 48 giờ nhận phòng.
+                    </div>
+                </div>
+
+                <!-- Tab phân loại chuẩn Sprint 3 B3.1: Tất cả, Sắp tới, Đang lưu trú, Đã hoàn tất, Đã hủy -->
+                <div class="d-flex flex-wrap gap-2 mb-4">
+                    <a th:href="@{${basePath}(status='ALL')}"
+                       class="ute-filter-pill"
+                       th:classappend="${selectedStatus == 'ALL' ? 'active' : ''}">
+                        Tất cả <span class="opacity-75" th:text="${'(' + allBookingsCount + ')'}">(0)</span>
+                    </a>
+                    <a th:href="@{${basePath}(status='UPCOMING')}"
+                       class="ute-filter-pill"
+                       th:classappend="${selectedStatus == 'UPCOMING' or selectedStatus == 'CONFIRMED' or selectedStatus == 'PENDING' ? 'active' : ''}">
+                        Sắp tới <span class="opacity-75" th:text="${'(' + upcomingCount + ')'}">(0)</span>
+                    </a>
+                    <a th:href="@{${basePath}(status='CHECKED_IN')}"
+                       class="ute-filter-pill"
+                       th:classappend="${selectedStatus == 'CHECKED_IN' ? 'active' : ''}">
+                        Đang lưu trú <span class="opacity-75" th:text="${'(' + activeStayCount + ')'}">(0)</span>
+                    </a>
+                    <a th:href="@{${basePath}(status='CHECKED_OUT')}"
+                       class="ute-filter-pill"
+                       th:classappend="${selectedStatus == 'CHECKED_OUT' ? 'active' : ''}">
+                        Đã hoàn tất <span class="opacity-75" th:text="${'(' + completedCount + ')'}">(0)</span>
+                    </a>
+                    <a th:href="@{${basePath}(status='CANCELLED')}"
+                       class="ute-filter-pill"
+                       th:classappend="${selectedStatus == 'CANCELLED' ? 'active' : ''}">
+                        Đã hủy <span class="opacity-75" th:text="${'(' + cancelledCount + ')'}">(0)</span>
+                    </a>
+                </div>
+
+                <div th:if="${#lists.isEmpty(bookings)}" class="bg-white border p-5 text-center"
+                     style="border-color: var(--ute-border) !important;">
+                    <i class="bi bi-calendar2-check display-5 d-block mb-3" style="color: var(--ute-bronze);"></i>
+                    <h5 class="font-serif fw-normal mb-2">Chưa có đơn đặt phòng nào trong mục này</h5>
+                    <p class="text-muted small mb-4">
+                        Quý khách có thể khám phá các khu nghỉ dưỡng và đặt phòng mới bất cứ lúc nào.
+                    </p>
+                    <a th:href="@{/rooms}" class="btn btn-ute-forest px-4 py-2">
+                        Tìm phòng trống ngay
+                    </a>
+                </div>
+
+                <div th:if="${not #lists.isEmpty(bookings)}" class="d-flex flex-column gap-3">
+                    <div th:each="bk : ${bookings}">
+                        <div th:replace="~{fragments/booking-card :: bookingCard(${bk})}"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <div th:replace="~{fragments/booking-cancel-modal :: cancelModal(${isLoggedIn})}"></div>
+
+</div>
+
+<th:block th:fragment="bookingHistoryScripts">
+<script th:inline="javascript">
+    document.addEventListener('DOMContentLoaded', async function () {
+        const cancelAlertEl = document.getElementById('cancelSuccessFeedbackAlert');
+        const cancelCodeEl = document.getElementById('cancelFeedbackCodeBadge');
+        const cancelHeadlineEl = document.getElementById('cancelSuccessHeadline');
+        const cancelBodyEl = document.getElementById('cancelSuccessBody');
+        const cancelClosingEl = document.getElementById('cancelSuccessClosing');
+        try {
+            const rawMeta = sessionStorage.getItem('ute_cancel_feedback_meta');
+            const feedback = sessionStorage.getItem('ute_cancel_feedback');
+            if ((rawMeta || feedback) && cancelAlertEl && cancelBodyEl) {
+                let meta = null;
+                try { meta = rawMeta ? JSON.parse(rawMeta) : null; } catch (err) {}
+                const msgText = (meta && meta.message) ? meta.message : feedback;
+                if (meta && meta.code && cancelCodeEl) {
+                    cancelCodeEl.textContent = meta.code;
+                    cancelCodeEl.classList.remove('d-none');
+                }
+                const sentences = String(msgText || '')
+                    .split('.')
+                    .map(function (s) { return s.trim(); })
+                    .filter(Boolean);
+                if (sentences.length >= 2) {
+                    if (cancelHeadlineEl) cancelHeadlineEl.textContent = sentences[0] + '.';
+                    if (sentences.length >= 3) {
+                        cancelBodyEl.textContent = sentences.slice(1, sentences.length - 1).join('. ') + '.';
+                        if (cancelClosingEl) cancelClosingEl.textContent = sentences[sentences.length - 1] + '.';
+                    } else {
+                        cancelBodyEl.textContent = sentences[1] + '.';
+                        if (cancelClosingEl) cancelClosingEl.textContent = 'Rất mong sớm được đón tiếp quý khách trong các lịch trình khác.';
+                    }
+                } else {
+                    cancelBodyEl.textContent = msgText || '';
+                    if (cancelClosingEl) cancelClosingEl.textContent = 'Rất mong sớm được đón tiếp quý khách trong các lịch trình khác.';
+                }
+                cancelAlertEl.classList.remove('d-none');
+                sessionStorage.removeItem('ute_cancel_feedback');
+                sessionStorage.removeItem('ute_cancel_feedback_meta');
+            }
+        } catch (e) {}
+
+        const isLoggedIn = Boolean(/*[[${isLoggedIn}]]*/ false);
+        if (isLoggedIn) {
+            return;
+        }
+
+        const RECENT_CONFIRMED_KEY = 'utehotel_recent_confirmed_v1';
+        const sectionEl = document.getElementById('guestRecentBookingsSection');
+        const listEl = document.getElementById('guestRecentBookingsList');
+        const clearBtn = document.getElementById('clearGuestRecentBtn');
+        if (!sectionEl || !listEl) return;
+
+        if (clearBtn) {
+            clearBtn.addEventListener('click', function () {
+                try { localStorage.removeItem(RECENT_CONFIRMED_KEY); } catch (e) {}
+                sectionEl.classList.add('d-none');
+            });
+        }
+
+        let recentList = [];
+        try {
+            const raw = localStorage.getItem(RECENT_CONFIRMED_KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            if (Array.isArray(parsed)) recentList = parsed;
+        } catch (e) {}
+
+        if (recentList.length === 0) return;
+
+        function esc(txt) {
+            if (txt == null) return '';
+            return String(txt)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function fmtMoney(v) {
+            return Math.round(Number(v) || 0).toLocaleString('en-US') + ' đ';
+        }
+
+        function fmtDate(iso) {
+            if (!iso || !iso.includes('-')) return iso || '';
+            const p = iso.split('-');
+            return p[2] + '-' + p[1] + '-' + p[0];
+        }
+
+        const loadedCards = [];
+        for (const entry of recentList) {
+            if (!entry || !entry.code || !entry.phone) continue;
+            try {
+                const url = '/api/bookings/lookup?bookingCode=' + encodeURIComponent(entry.code)
+                    + '&phone=' + encodeURIComponent(entry.phone);
+                const res = await fetch(url);
+                if (!res.ok) continue;
+                const body = await res.json();
+                if (body && body.success && body.data) {
+                    loadedCards.push(body.data);
+                }
+            } catch (e) {}
+        }
+
+        if (loadedCards.length === 0) return;
+
+        listEl.innerHTML = loadedCards.map(function (bk) {
+            const items = Array.isArray(bk.bookedItems) ? bk.bookedItems : [];
+            const roomsHtml = items.map(function (item) {
+                return '<div class="p-2 px-3 border small" style="background-color: var(--ute-ivory); border-color: var(--ute-border) !important;">' +
+                    '<span class="ute-member-badge me-2">Phòng ' + esc(item.roomNumber) + '</span>' +
+                    '<strong class="text-dark">' + esc(item.roomTypeName) + '</strong>' +
+                    '<div class="text-muted mt-1" style="font-size: 0.78rem;">' +
+                        'Nhận phòng: ' + fmtDate(item.checkInDate) + ' | Trả phòng: ' + fmtDate(item.checkOutDate) +
+                    '</div>' +
+                '</div>';
+            }).join('');
+
+            const actionUrl = bk.status === 'PENDING'
+                ? ('/booking/payment?bookingCode=' + encodeURIComponent(bk.bookingCode))
+                : ('/booking/success?bookingCode=' + encodeURIComponent(bk.bookingCode));
+            const actionLabel = bk.status === 'PENDING' ? 'Tiếp tục xác nhận' : 'Xem phiếu xác nhận';
+            const cancelBtnHtml = bk.canCancelOnline
+                ? ('<button type="button" class="btn btn-outline-danger btn-sm text-nowrap js-open-cancel-modal" ' +
+                    'style="border-radius: 2px; font-size: 0.72rem; letter-spacing: 0.06em; padding: 0.45rem 0.9rem;" ' +
+                    'data-booking-code="' + esc(bk.bookingCode) + '" ' +
+                    'data-booking-status="' + esc(bk.status) + '" ' +
+                    'data-refund-eligible="' + (bk.refundEligibleIfCancelledNow ? 'true' : 'false') + '" ' +
+                    'data-refund-amount="' + Math.round(Number(bk.depositAmount) || 0) + '" ' +
+                    'data-phone="' + esc(bk.customerPhone) + '"><i class="bi bi-x-circle me-1"></i>Hủy đặt phòng</button>')
+                : '';
+
+            return (
+                '<div class="bg-white border p-4 shadow-sm" style="border-color: var(--ute-border) !important;">' +
+                    '<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 pb-3 mb-3 border-bottom" style="border-color: var(--ute-border) !important;">' +
+                        '<div>' +
+                            '<strong class="fs-5 font-serif me-2" style="color: var(--ute-forest);">' + esc(bk.bookingCode) + '</strong>' +
+                            '<span class="badge rounded-1 px-2 py-1" style="background-color: #1E2E24; color: #FFFFFF;">' + esc(bk.statusLabel) + '</span>' +
+                            '<div class="small text-muted mt-1">' + esc(bk.branchName) + '</div>' +
+                        '</div>' +
+                        '<div class="d-flex flex-wrap gap-2">' +
+                            (bk.status !== 'CANCELLED' ? ('<a href="' + actionUrl + '" class="btn btn-ute-outline btn-sm text-nowrap">' + actionLabel + '</a>') : '') +
+                            cancelBtnHtml +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="row g-3 align-items-center">' +
+                        '<div class="col-lg-7 d-flex flex-column gap-2">' + roomsHtml + '</div>' +
+                        '<div class="col-lg-5">' +
+                            '<div class="p-3 small" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">' +
+                                '<div class="d-flex justify-content-between mb-1"><span class="text-muted">Tổng giá trị đơn</span><strong>' + fmtMoney(bk.totalAmount) + '</strong></div>' +
+                                '<div class="d-flex justify-content-between"><span class="text-success fw-semibold">Thanh toán trước</span><strong class="text-success">' + fmtMoney(bk.depositAmount) + '</strong></div>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>'
+            );
+        }).join('');
+
+        sectionEl.classList.remove('d-none');
+    });
+</script>
+</th:block>
+</body>
+</html>

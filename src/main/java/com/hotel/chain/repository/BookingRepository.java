@@ -84,6 +84,19 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
         LEFT JOIN FETCH b.bookingDetails bd
         LEFT JOIN FETCH bd.room r
         LEFT JOIN FETCH r.roomType
+        WHERE b.id = :id
+        """)
+    Optional<Booking> findDetailedById(@Param("id") Long id);
+
+    @Query("""
+        SELECT DISTINCT b
+        FROM Booking b
+        LEFT JOIN FETCH b.branch
+        LEFT JOIN FETCH b.customer c
+        LEFT JOIN FETCH c.account
+        LEFT JOIN FETCH b.bookingDetails bd
+        LEFT JOIN FETCH bd.room r
+        LEFT JOIN FETCH r.roomType
         WHERE b.bookingCode = :bookingCode
         """)
     Optional<Booking> findDetailedByBookingCode(@Param("bookingCode") String bookingCode);

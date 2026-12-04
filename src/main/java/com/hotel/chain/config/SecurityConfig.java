@@ -15,7 +15,11 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.security.web.util.matcher.AnyRequestMatcher;
+import jakarta.servlet.http.HttpServletResponse;
 
 @Configuration
 @EnableWebSecurity
@@ -70,7 +74,7 @@ public class SecurityConfig {
                     "/api/auth/login", "/api/auth/register", "/api/auth/confirm", "/api/auth/logout",
                     "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**",
                     "/login", "/register", "/forgot-password", "/confirm-account",
-                    "/css/**", "/js/**", "/images/**", "/vendor/**", "/favicon.ico",
+                    "/css/**", "/js/**", "/images/**", "/uploads/**", "/vendor/**", "/favicon.ico",
                     "/ws/**"
                 ).permitAll()
 
@@ -79,10 +83,32 @@ public class SecurityConfig {
                 .requestMatchers("/manager/**").hasAnyRole("MANAGER", "ADMIN")
                 .requestMatchers("/reception/**").hasAnyRole("RECEPTIONIST", "MANAGER", "ADMIN")
                 .requestMatchers("/housekeeping/**").hasAnyRole("HOUSEKEEPER", "MANAGER", "ADMIN")
-                .requestMatchers("/customer/**").hasAnyRole("CUSTOMER", "ADMIN")
+                .requestMatchers("/customer/**", "/api/customer/**").hasAnyRole("CUSTOMER", "ADMIN")
 
                 // Mọi request khác cần đăng nhập
                 .anyRequest().authenticated()
+            )
+            .exceptionHandling(ex -> ex
+                .defaultAuthenticationEntryPointFor(
+                    (request, response, authException) -> {
+                        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                        response.setContentType("application/json;charset=UTF-8");
+                        response.getWriter().write("{\"success\":false,\"errorCode\":\"UNAUTHORIZED\",\"message\":\"Vui lòng đăng nhập để sử dụng tính năng này\"}");
+                    },
+                    new AntPathRequestMatcher("/api/customer/**")
+                )
+                .defaultAuthenticationEntryPointFor(
+                    new LoginUrlAuthenticationEntryPoint("/login"),
+                    AnyRequestMatcher.INSTANCE
+                )
+                .defaultAccessDeniedHandlerFor(
+                    (request, response, accessDeniedException) -> {
+                        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                        response.setContentType("application/json;charset=UTF-8");
+                        response.getWriter().write("{\"success\":false,\"errorCode\":\"FORBIDDEN\",\"message\":\"Tài khoản không có quyền thực hiện thao tác này\"}");
+                    },
+                    new AntPathRequestMatcher("/api/customer/**")
+                )
             )
             .formLogin(login -> login
                 .loginPage("/login")

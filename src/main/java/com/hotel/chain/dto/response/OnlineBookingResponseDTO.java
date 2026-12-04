@@ -75,4 +75,9 @@ public class OnlineBookingResponseDTO {
     private boolean canCancelOnline;
     private boolean refundEligibleIfCancelledNow;
     private LocalDateTime freeCancellationDeadline;
+
+    private boolean canWriteReview;
+    private boolean hasReview;
+    private Integer reviewStars;
+    private String reviewStatus;
 }
