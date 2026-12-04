@@ -120,7 +120,8 @@ public class FrontOfficeWorkflowServiceImpl implements FrontOfficeWorkflowServic
         }
 
         List<BookingDetail> bookingDetails = activeDetails(booking);
-        if (roomAssignments == null || roomAssignments.containsKey(null) || roomAssignments.containsValue(null)
+        if (roomAssignments == null
+            || roomAssignments.entrySet().stream().anyMatch(entry -> entry.getKey() == null || entry.getValue() == null)
             || roomAssignments.size() != bookingDetails.size()
             || new HashSet<>(roomAssignments.values()).size() != bookingDetails.size()) {
             throw new FrontOfficeOperationException("Mỗi hạng phòng phải được gán một phòng vật lý riêng.");

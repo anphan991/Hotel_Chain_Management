@@ -41,7 +41,9 @@ class RoomGridTest {
         mvc.perform(get("/reception/room-grid"))
             .andExpect(status().isOk())
             .andExpect(view().name("reception/room-grid"))
-            .andExpect(content().string(org.hamcrest.Matchers.containsString("Sơ đồ phòng theo tầng")));
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Sơ đồ phòng theo tầng")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"reception-main\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("data-branch-id=\"" + branchId + "\"")));
         mvc.perform(get("/reception/room-grid/data"))
             .andExpect(status().isOk())
             .andExpect(content().string(org.hamcrest.Matchers.containsString("\"number\":\"201\"")))
