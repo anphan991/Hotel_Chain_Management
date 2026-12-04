@@ -11,17 +11,29 @@ import com.hotel.chain.repository.CustomerRepository;
 import com.hotel.chain.service.AuthService;
 import com.hotel.chain.service.EmailService;
 import com.hotel.chain.service.I18nTextService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
+@Slf4j
 @Service
 public class AuthServiceImpl implements AuthService {
 
     private static final long CONFIRMATION_TOKEN_TTL_HOURS = 24;
+    private static final long RESET_OTP_TTL_MINUTES = 15;
+    private static final String OTP_TOKEN_PREFIX = "OTP:";
+    private static final SecureRandom OTP_RANDOM = new SecureRandom();
+    private static final Pattern PASSWORD_STRENGTH = Pattern.compile("^(?=.*[A-Za-z])(?=.*\\d).{6,100}$");
 
     private final AccountRepository accountRepository;
     private final CustomerRepository customerRepository;
@@ -151,5 +163,94 @@ public class AuthServiceImpl implements AuthService {
         account.setPasswordResetToken(null);
         account.setPasswordResetTokenExpiresAt(null);
         accountRepository.save(account);
+    }
+
+    @Override
+    @Transactional
+    public void requestPasswordReset(String email) {
+        if (email == null || email.isBlank()) {
+            return;
+        }
+        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        Optional<Account> accountOpt = resolveActiveAccountByEmail(normalizedEmail);
+        if (accountOpt.isEmpty()) {
+            log.warn("UC04 - Bỏ qua gửi OTP khôi phục mật khẩu vì không tìm thấy tài khoản hoạt động khớp email '{}'",
+                normalizedEmail);
+            return;
+        }
+        Account account = accountOpt.get();
+
+        String otp = String.format("%06d", 100_000 + OTP_RANDOM.nextInt(900_000));
+        account.setPasswordResetToken(OTP_TOKEN_PREFIX + otp);
+        account.setPasswordResetTokenExpiresAt(LocalDateTime.now().plusMinutes(RESET_OTP_TTL_MINUTES));
+        accountRepository.save(account);
+
+        String targetEmail = normalizedEmail.contains("@") ? normalizedEmail : account.getEmail();
+        log.info("UC04 - Đã tạo OTP khôi phục mật khẩu cho tài khoản '{}' và gửi tới email '{}'",
+            account.getUsername(), targetEmail);
+        emailService.sendPasswordResetEmail(
+            targetEmail, account.getFullName(), otp, RESET_OTP_TTL_MINUTES
+        );
+    }
+
+    @Override
+    @Transactional(noRollbackFor = IllegalArgumentException.class)
+    public void resetPasswordWithOtp(String email, String otp, String newPassword, String confirmNewPassword) {
+        boolean en = I18nTextService.isCurrentLocaleEn();
+        if (email == null || email.isBlank() || otp == null || otp.isBlank()) {
+            throw new IllegalArgumentException(en
+                ? "Please enter your registered email and 6-digit verification code."
+                : "Vui lòng nhập đầy đủ email và mã OTP 6 chữ số.");
+        }
+
+        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        String expectedToken = OTP_TOKEN_PREFIX + otp.trim();
+
+        Account account = resolveActiveAccountByEmail(normalizedEmail)
+            .filter(acc -> acc.getPasswordResetToken() != null
+                && MessageDigest.isEqual(
+                    acc.getPasswordResetToken().getBytes(StandardCharsets.UTF_8),
+                    expectedToken.getBytes(StandardCharsets.UTF_8)))
+            .orElseThrow(() -> new IllegalArgumentException(en
+                ? "Invalid verification code or email."
+                : "Mã xác thực OTP hoặc email không chính xác."));
+
+        if (account.getPasswordResetTokenExpiresAt() == null
+            || account.getPasswordResetTokenExpiresAt().isBefore(LocalDateTime.now())) {
+            account.setPasswordResetToken(null);
+            account.setPasswordResetTokenExpiresAt(null);
+            accountRepository.save(account);
+            throw new IllegalArgumentException(en
+                ? "Verification code has expired (15-minute limit). Please request a new code."
+                : "Mã xác thực OTP đã hết hạn (quá 15 phút). Vui lòng yêu cầu gửi lại mã mới.");
+        }
+
+        if (newPassword == null || !PASSWORD_STRENGTH.matcher(newPassword).matches()) {
+            throw new IllegalArgumentException(en
+                ? "New password must be 6-100 characters and include both letters and numbers."
+                : "Mật khẩu mới phải từ 6 đến 100 ký tự, bao gồm cả chữ và số.");
+        }
+        if (!newPassword.equals(confirmNewPassword)) {
+            throw new IllegalArgumentException(en
+                ? "Confirmation password does not match."
+                : "Mật khẩu xác nhận không khớp.");
+        }
+
+        account.setPasswordHash(passwordEncoder.encode(newPassword));
+        account.setPasswordResetToken(null);
+        account.setPasswordResetTokenExpiresAt(null);
+        accountRepository.save(account);
+    }
+
+    private Optional<Account> resolveActiveAccountByEmail(String normalizedEmail) {
+        Optional<Account> byAccount = accountRepository.findByEmailIgnoreCase(normalizedEmail)
+            .filter(acc -> Boolean.TRUE.equals(acc.getIsActive()));
+        if (byAccount.isPresent()) {
+            return byAccount;
+        }
+        return customerRepository.findLinkedByEmailIgnoreCaseOrderByIdDesc(normalizedEmail).stream()
+            .map(Customer::getAccount)
+            .filter(acc -> acc != null && Boolean.TRUE.equals(acc.getIsActive()))
+            .findFirst();
     }
 }

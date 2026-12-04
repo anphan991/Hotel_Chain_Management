@@ -488,9 +488,13 @@ public class MembershipServiceImpl implements MembershipService {
         }
 
         return LoyaltySummaryDTO.builder()
+            .username(acc.getUsername())
             .fullName(customer != null ? customer.getFullName() : acc.getFullName())
             .email(customer != null ? customer.getEmail() : acc.getEmail())
             .phone(customer != null ? customer.getPhone() : acc.getPhone())
+            .identityCard(customer != null ? customer.getIdentityCard() : null)
+            .address(customer != null ? customer.getAddress() : null)
+            .avatarUrl(acc.getAvatarUrl())
             .currentRank(currentRank)
             .currentRankName(currentRank.getDisplayName())
             .totalSpent(totalSpent)

@@ -26,4 +26,14 @@ public interface AuthService {
      * @throws IllegalStateException    khi mật khẩu tạm nhập vào không khớp.
      */
     void changePasswordByToken(String token, String temporaryPassword, String newPassword);
+
+    /**
+     * UC04 - Khởi tạo mã OTP 6 số (hiệu lực 15 phút) và gửi email khôi phục mật khẩu nếu tài khoản tồn tại.
+     */
+    void requestPasswordReset(String email);
+
+    /**
+     * UC04 - Xác nhận email + mã OTP 6 số (còn hiệu lực trong 15 phút), đặt lại mật khẩu BCrypt và vô hiệu hóa OTP.
+     */
+    void resetPasswordWithOtp(String email, String otp, String newPassword, String confirmNewPassword);
 }

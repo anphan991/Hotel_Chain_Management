@@ -17,15 +17,31 @@
                 </ol>
             </nav>
             <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
-                <div>
-                    <div class="ute-kicker-light mb-1" th:text="#{profile.kicker}">Chương trình UTEHotel Honors</div>
-                    <h1 class="h2 font-serif fw-normal mb-1" th:text="${loyalty.fullName}">Hoàng Văn Khách</h1>
-                    <p class="text-white-50 small mb-0">
-                        <span th:text="${loyalty.email}">khach1@gmail.com</span> -
-                        <span th:text="${loyalty.phone}">0912345678</span>
-                    </p>
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-circle overflow-hidden flex-shrink-0 d-flex align-items-center justify-content-center"
+                         style="width: 68px; height: 68px; background-color: rgba(223, 201, 166, 0.22); border: 2px solid #DFC9A6;">
+                        <img th:if="${loyalty.avatarUrl != null}" th:src="${loyalty.avatarUrl}" alt="Avatar"
+                             class="w-100 h-100" style="object-fit: cover;">
+                        <span th:unless="${loyalty.avatarUrl != null}"
+                              class="font-serif fs-3 text-warning"
+                              th:text="${#strings.isEmpty(loyalty.fullName) ? 'U' : #strings.toUpperCase(#strings.substring(loyalty.fullName, 0, 1))}">U</span>
+                    </div>
+                    <div>
+                        <div class="ute-kicker-light mb-1" th:text="#{profile.kicker}">Chương trình UTEHotel Honors</div>
+                        <h1 class="h2 font-serif fw-normal mb-1" th:text="${loyalty.fullName}">Hoàng Văn Khách</h1>
+                        <p class="text-white-50 small mb-0">
+                            <span th:text="${loyalty.email}">khach1@gmail.com</span> -
+                            <span th:text="${loyalty.phone}">0912345678</span>
+                            <span th:if="${not #strings.isEmpty(loyalty.identityCard)}">
+                                - CCCD/ID: <strong class="text-white" th:text="${loyalty.identityCard}">001200000123</strong>
+                            </span>
+                        </p>
+                    </div>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
+                    <a href="#securityCard" class="btn btn-ute-outline-light btn-sm">
+                        <i class="bi bi-shield-lock me-1"></i><span th:text="#{profile.securityBtn}">Đổi mật khẩu</span>
+                    </a>
                     <a th:href="@{/rooms}" class="btn btn-ute-bronze btn-sm">
                         <i class="bi bi-calendar2-check me-1"></i><span th:text="#{profile.bookNow}">Đặt phòng ngay</span>
                     </a>
@@ -36,6 +52,24 @@
 
     <section class="py-5">
         <div class="container">
+
+            <!-- Thông báo cập nhật hồ sơ / mật khẩu -->
+            <div th:if="${profileSuccess}" class="alert alert-success alert-dismissible fade show rounded-1 small mb-4" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i><span th:text="${profileSuccess}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            <div th:if="${profileError}" class="alert alert-danger alert-dismissible fade show rounded-1 small mb-4" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${profileError}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            <div th:if="${passwordSuccess}" class="alert alert-success alert-dismissible fade show rounded-1 small mb-4" role="alert">
+                <i class="bi bi-shield-check me-2"></i><span th:text="${passwordSuccess}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            <div th:if="${passwordError}" class="alert alert-danger alert-dismissible fade show rounded-1 small mb-4" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${passwordError}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
 
             <!-- Thẻ tổng quan hạng thành viên & ví điểm -->
             <div class="row g-4 mb-5">
@@ -135,6 +169,140 @@
                 </div>
             </div>
 
+            <!-- Hồ sơ cá nhân, ảnh đại diện & Đổi mật khẩu (UC11 / UC12) -->
+            <div class="row g-4 mb-5">
+                <div class="col-lg-7">
+                    <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
+                        <div class="ute-kicker-sage mb-1" th:text="#{profile.edit.kicker}">Thông tin cá nhân</div>
+                        <h4 class="font-serif fw-normal mb-4" th:text="#{profile.edit.heading}">Hồ sơ và Ảnh đại diện</h4>
+
+                        <!-- Form tải lên ảnh đại diện (UC30) -->
+                        <form th:action="@{/customer/profile/avatar}" method="post" enctype="multipart/form-data"
+                              class="p-3 mb-4 border d-flex flex-wrap align-items-center justify-content-between gap-3"
+                              style="background-color: var(--ute-ivory); border-color: var(--ute-border) !important;">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="rounded-circle overflow-hidden flex-shrink-0 d-flex align-items-center justify-content-center border"
+                                     style="width: 60px; height: 60px; background-color: #1E2E24; border-color: var(--ute-bronze) !important;">
+                                    <img id="memberAvatarPreview"
+                                         th:src="${loyalty.avatarUrl != null ? loyalty.avatarUrl : ''}"
+                                         th:classappend="${loyalty.avatarUrl == null ? 'd-none' : ''}"
+                                         alt="Avatar Preview" class="w-100 h-100" style="object-fit: cover;">
+                                    <span id="memberAvatarInitial"
+                                          th:classappend="${loyalty.avatarUrl != null ? 'd-none' : ''}"
+                                          class="font-serif fs-4 text-warning"
+                                          th:text="${#strings.isEmpty(loyalty.fullName) ? 'U' : #strings.toUpperCase(#strings.substring(loyalty.fullName, 0, 1))}">U</span>
+                                </div>
+                                <div>
+                                    <div class="fw-semibold small text-dark" th:text="#{profile.avatar.label}">Ảnh đại diện</div>
+                                    <div class="text-muted" style="font-size: 0.74rem;" th:text="#{profile.avatar.hint}">Hỗ trợ JPG, PNG, WebP tối đa 5MB</div>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                <input type="file" id="avatarFile" name="avatarFile"
+                                       class="form-control form-control-sm" style="max-width: 220px;"
+                                       accept="image/jpeg,image/png,image/webp" required>
+                                <button type="submit" class="btn btn-ute-outline btn-sm text-nowrap">
+                                    <i class="bi bi-cloud-upload me-1"></i><span th:text="#{profile.avatar.uploadBtn}">Tải ảnh lên</span>
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Form cập nhật thông tin cá nhân -->
+                        <form th:action="@{/customer/profile}" th:object="${profileForm}" method="post" novalidate>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="profileFullName" class="form-label small fw-semibold text-muted" th:text="#{profile.edit.fullName}">Họ và tên</label>
+                                    <input type="text" id="profileFullName" th:field="*{fullName}" class="form-control py-2"
+                                           th:classappend="${#fields.hasErrors('fullName')} ? 'is-invalid' : ''" required>
+                                    <div class="invalid-feedback" th:errors="*{fullName}"></div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="profileEmail" class="form-label small fw-semibold text-muted" th:text="#{profile.edit.email}">Email đăng nhập</label>
+                                    <input type="email" id="profileEmail" class="form-control py-2 bg-light" th:value="${loyalty.email}" disabled readonly>
+                                    <div class="form-text" style="font-size: 0.72rem;" th:text="#{profile.edit.emailLocked}">Email tài khoản được cố định để bảo mật đăng nhập</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="profilePhone" class="form-label small fw-semibold text-muted" th:text="#{profile.edit.phone}">Số điện thoại</label>
+                                    <input type="tel" id="profilePhone" th:field="*{phone}" class="form-control py-2"
+                                           th:classappend="${#fields.hasErrors('phone')} ? 'is-invalid' : ''" required>
+                                    <div class="invalid-feedback" th:errors="*{phone}"></div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="profileIdentityCard" class="form-label small fw-semibold text-muted" th:text="#{profile.edit.identityCard}">Số CCCD / Hộ chiếu</label>
+                                    <input type="text" id="profileIdentityCard" th:field="*{identityCard}" class="form-control py-2"
+                                           th:classappend="${#fields.hasErrors('identityCard')} ? 'is-invalid' : ''"
+                                           th:placeholder="#{profile.edit.identityPlaceholder}">
+                                    <div class="invalid-feedback" th:errors="*{identityCard}"></div>
+                                </div>
+                                <div class="col-12">
+                                    <label for="profileAddress" class="form-label small fw-semibold text-muted" th:text="#{profile.edit.address}">Địa chỉ liên hệ</label>
+                                    <input type="text" id="profileAddress" th:field="*{address}" class="form-control py-2"
+                                           th:classappend="${#fields.hasErrors('address')} ? 'is-invalid' : ''"
+                                           th:placeholder="#{profile.edit.addressPlaceholder}">
+                                    <div class="invalid-feedback" th:errors="*{address}"></div>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-ute-forest btn-sm px-4 mt-4">
+                                <i class="bi bi-check2-circle me-1"></i><span th:text="#{profile.edit.submit}">Lưu thay đổi</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="col-lg-5" id="securityCard">
+                    <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
+                        <div class="ute-kicker-sage mb-1" th:text="#{profile.security.kicker}">Bảo mật tài khoản</div>
+                        <h4 class="font-serif fw-normal mb-1" th:text="#{profile.security.heading}">Đổi mật khẩu</h4>
+                        <p class="text-muted small mb-4" th:text="#{profile.security.subtitle}">Mật khẩu mới tối thiểu 6 ký tự và phải bao gồm cả chữ và số.</p>
+
+                        <form th:action="@{/customer/change-password}" th:object="${passwordForm}" method="post" novalidate>
+                            <div class="mb-3">
+                                <label for="currentPassword" class="form-label small fw-semibold text-muted" th:text="#{profile.security.currentPassword}">Mật khẩu hiện tại</label>
+                                <div class="input-group has-validation">
+                                    <input type="password" id="currentPassword" th:field="*{currentPassword}" class="form-control py-2"
+                                           th:classappend="${#fields.hasErrors('currentPassword')} ? 'is-invalid' : ''"
+                                           th:placeholder="#{profile.security.currentPlaceholder}" autocomplete="current-password" required>
+                                    <button type="button" class="btn btn-outline-secondary rounded-0 js-toggle-pwd" data-target="currentPassword" tabindex="-1">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                    <div class="invalid-feedback" th:errors="*{currentPassword}"></div>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="newPassword" class="form-label small fw-semibold text-muted" th:text="#{profile.security.newPassword}">Mật khẩu mới</label>
+                                <div class="input-group has-validation">
+                                    <input type="password" id="newPassword" th:field="*{newPassword}" class="form-control py-2"
+                                           th:classappend="${#fields.hasErrors('newPassword')} ? 'is-invalid' : ''"
+                                           th:placeholder="#{profile.security.newPlaceholder}" autocomplete="new-password" required>
+                                    <button type="button" class="btn btn-outline-secondary rounded-0 js-toggle-pwd" data-target="newPassword" tabindex="-1">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                    <div class="invalid-feedback" th:errors="*{newPassword}"></div>
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="confirmNewPassword" class="form-label small fw-semibold text-muted" th:text="#{profile.security.confirmPassword}">Xác nhận mật khẩu mới</label>
+                                <div class="input-group has-validation">
+                                    <input type="password" id="confirmNewPassword" th:field="*{confirmNewPassword}" class="form-control py-2"
+                                           th:classappend="${#fields.hasErrors('confirmNewPassword')} ? 'is-invalid' : ''"
+                                           th:placeholder="#{profile.security.confirmPlaceholder}" autocomplete="new-password" required>
+                                    <button type="button" class="btn btn-outline-secondary rounded-0 js-toggle-pwd" data-target="confirmNewPassword" tabindex="-1">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                    <div class="invalid-feedback" th:errors="*{confirmNewPassword}"></div>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-ute-forest w-100 py-2">
+                                <i class="bi bi-shield-lock me-1"></i><span th:text="#{profile.security.submit}">Cập nhật mật khẩu</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
             <!-- Lịch sử điểm thưởng & Lịch sử đơn đặt -->
             <div class="row g-4">
                 <div class="col-lg-6">
@@ -227,5 +395,38 @@
     </section>
 
 </div>
+
+<th:block layout:fragment="custom-js">
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const avatarInput = document.getElementById('avatarFile');
+        const avatarImg = document.getElementById('memberAvatarPreview');
+        const avatarInit = document.getElementById('memberAvatarInitial');
+        if (avatarInput && avatarImg) {
+            avatarInput.addEventListener('change', function () {
+                const file = avatarInput.files && avatarInput.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function (ev) {
+                    avatarImg.src = ev.target.result;
+                    avatarImg.classList.remove('d-none');
+                    if (avatarInit) avatarInit.classList.add('d-none');
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        document.querySelectorAll('.js-toggle-pwd').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const input = document.getElementById(btn.getAttribute('data-target'));
+                if (!input) return;
+                const isPwd = input.getAttribute('type') === 'password';
+                input.setAttribute('type', isPwd ? 'text' : 'password');
+                btn.innerHTML = isPwd ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+            });
+        });
+    });
+</script>
+</th:block>
 </body>
 </html>

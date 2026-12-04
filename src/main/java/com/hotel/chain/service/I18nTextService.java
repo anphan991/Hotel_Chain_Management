@@ -93,20 +93,34 @@ public class I18nTextService {
 
     private static final Map<String, String> SERVICE_NAME_EN = Map.ofEntries(
         Map.entry("Ăn sáng Buffet", "Buffet Breakfast"),
+        Map.entry("Buffet sáng quốc tế (thêm khách)", "International Buffet Breakfast (Extra Guest)"),
         Map.entry("Xe đưa đón sân bay", "Airport Shuttle"),
+        Map.entry("Xe riêng đưa đón sân bay", "Private Airport Transfer"),
         Map.entry("Xe đón sân bay Nội Bài", "Noi Bai Airport Pickup"),
         Map.entry("Nước suối", "Mineral Water"),
         Map.entry("Nước suối Lavie 500ml", "Lavie Mineral Water 500ml"),
+        Map.entry("Nước suối khoáng Lavie 500ml", "Lavie Mineral Water 500ml"),
         Map.entry("Giặt ủi", "Laundry Service"),
         Map.entry("Giặt ủi quần áo", "Laundry Service"),
+        Map.entry("Giặt ủi trang phục lấy trong ngày", "Same-Day Laundry Service"),
         Map.entry("Bia Heineken (lon)", "Heineken Beer (can)"),
         Map.entry("Massage toàn thân 60p", "60-Min Full Body Massage"),
-        Map.entry("Coca-cola", "Coca-Cola")
+        Map.entry("Massage thảo dược toàn thân 60 phút", "60-Min Herbal Full-Body Massage"),
+        Map.entry("Bố trí giường phụ (Extra Bed)", "In-Room Extra Bed Setup"),
+        Map.entry("Trang trí phòng kỷ niệm và Hoa tươi", "Romantic Floral Celebration Setup"),
+        Map.entry("Trang trí phòng kỷ niệm & Hoa tươi", "Romantic Floral Celebration Setup"),
+        Map.entry("Gia hạn trả phòng muộn đến 16:00", "Late Check-Out Until 16:00"),
+        Map.entry("Coca-cola", "Coca-Cola"),
+        Map.entry("Coca-Cola Minibar", "Coca-Cola Minibar")
     );
 
     private static final Map<String, String> SERVICE_UNIT_EN = Map.ofEntries(
         Map.entry("suất", "serving"),
         Map.entry("lượt", "trip"),
+        Map.entry("buổi", "session"),
+        Map.entry("bộ", "set"),
+        Map.entry("đêm", "night"),
+        Map.entry("gói", "package"),
         Map.entry("lon", "can"),
         Map.entry("chai", "bottle"),
         Map.entry("lần", "time")
@@ -351,14 +365,28 @@ public class I18nTextService {
     }
 
     public String serviceUnit(String rawUnit) {
-        return serviceUnit(rawUnit, isEn());
+        return serviceUnit(rawUnit, null, isEn());
+    }
+
+    public String serviceUnit(String rawUnit, String serviceName) {
+        return serviceUnit(rawUnit, serviceName, isEn());
     }
 
     public String serviceUnit(String rawUnit, boolean en) {
+        return serviceUnit(rawUnit, null, en);
+    }
+
+    public String serviceUnit(String rawUnit, String serviceName, boolean en) {
         if (!en || !StringUtils.hasText(rawUnit)) {
             return rawUnit;
         }
         String trimmed = rawUnit.trim().toLowerCase(Locale.ROOT);
+        if (("lượt".equals(trimmed) || "lần".equals(trimmed)) && StringUtils.hasText(serviceName)) {
+            String normalizedName = serviceName.trim().toLowerCase(Locale.ROOT);
+            if (normalizedName.contains("massage") || normalizedName.contains("spa")) {
+                return "session";
+            }
+        }
         return SERVICE_UNIT_EN.getOrDefault(trimmed, rawUnit);
     }
 

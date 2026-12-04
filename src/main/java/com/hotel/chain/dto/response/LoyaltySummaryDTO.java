@@ -14,9 +14,13 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 public class LoyaltySummaryDTO {
+    private String username;
     private String fullName;
     private String email;
     private String phone;
+    private String identityCard;
+    private String address;
+    private String avatarUrl;
     private VipRank currentRank;
     private String currentRankName;
     private BigDecimal totalSpent;

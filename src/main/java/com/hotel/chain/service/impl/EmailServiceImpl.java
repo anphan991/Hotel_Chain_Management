@@ -10,6 +10,8 @@ import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -75,7 +77,9 @@ public class EmailServiceImpl implements EmailService {
         context.put("fullName", fullName);
         context.put("otp", otp);
         context.put("expiryMinutes", expiryMinutes);
-        context.put("resetUrl", baseUrl + "/reset-password?otp=" + otp + (en ? "&lang=en" : ""));
+        String encodedEmail = toEmail != null ? URLEncoder.encode(toEmail.trim(), StandardCharsets.UTF_8) : "";
+        context.put("resetUrl",
+            baseUrl + "/reset-password?email=" + encodedEmail + "&otp=" + otp + (en ? "&lang=en" : ""));
         asyncEmailSender.send(
             toEmail,
             en ? "UTEHotel Password Reset Verification Code" : "Mã xác thực khôi phục mật khẩu UTEHotel",
