@@ -11,6 +11,7 @@ import com.hotel.chain.repository.*;
 import com.hotel.chain.dto.response.ImageUploadResultDTO;
 import com.hotel.chain.service.RoomTypeService;
 import com.hotel.chain.storage.CloudinaryStorageService;
+import com.hotel.chain.service.RoomRealtimeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +36,7 @@ public class RoomTypeServiceImpl implements RoomTypeService {
 
     private static final List<String> ALLOWED_IMAGE_TYPES = List.of("image/jpeg", "image/png", "image/webp");
     private static final long MAX_IMAGE_SIZE_BYTES = 5L * 1024 * 1024;
+    private final RoomRealtimeService realtime;
 
     @Override
     @Transactional(readOnly = true)
@@ -130,6 +132,7 @@ public class RoomTypeServiceImpl implements RoomTypeService {
             .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy phòng ID: " + roomId));
         room.setStatus(status);
         roomRepository.save(room);
+        realtime.roomChanged(room, null);
     }
 
     @Override
