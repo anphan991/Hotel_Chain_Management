@@ -1,10 +1,13 @@
 package com.hotel.chain.service;
 
 import com.hotel.chain.dto.request.BookingHoldRequest;
+import com.hotel.chain.dto.request.MembershipQuoteRequest;
 import com.hotel.chain.dto.request.OnlineBookingCreateRequest;
 import com.hotel.chain.dto.response.BookingHoldResponseDTO;
+import com.hotel.chain.dto.response.BookingPricingQuoteDTO;
 import com.hotel.chain.dto.response.CustomerPrefillDTO;
 import com.hotel.chain.dto.response.OnlineBookingResponseDTO;
+import com.hotel.chain.dto.response.OnlineServiceOptionDTO;
 import com.hotel.chain.dto.response.SessionBookingsSummaryDTO;
 
 import java.util.List;
@@ -18,6 +21,16 @@ public interface OnlineBookingService {
      * Khóa tạm thời danh sách phòng vật lý trong 15 phút để tránh trùng đặt phòng.
      */
     BookingHoldResponseDTO holdRooms(BookingHoldRequest request, Long authenticatedAccountId);
+
+    /**
+     * Tính toán báo giá phòng, ưu đãi thành viên và dịch vụ bổ sung đặt trước.
+     */
+    BookingPricingQuoteDTO calculateBookingQuote(MembershipQuoteRequest request, Long authenticatedAccountId);
+
+    /**
+     * Lấy danh sách dịch vụ bổ sung đang phục vụ tại chi nhánh cho màn hình đặt phòng online.
+     */
+    List<OnlineServiceOptionDTO> getAvailableOnlineServices(Long branchId);
 
     /**
      * Lấy thông tin phiên giữ phòng đang còn hiệu lực.

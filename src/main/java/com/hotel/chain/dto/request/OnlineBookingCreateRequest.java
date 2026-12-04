@@ -1,5 +1,6 @@
 package com.hotel.chain.dto.request;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -8,6 +9,7 @@ import jakarta.validation.constraints.Pattern;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -76,4 +78,8 @@ public class OnlineBookingCreateRequest {
 
     @Builder.Default
     private Boolean requestFreeUpgrade = false;
+
+    @Valid
+    @Builder.Default
+    private List<OnlineServiceSelectionRequest> selectedServices = new ArrayList<>();
 }

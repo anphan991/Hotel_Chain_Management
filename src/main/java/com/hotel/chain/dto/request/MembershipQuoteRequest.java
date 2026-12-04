@@ -1,10 +1,13 @@
 package com.hotel.chain.dto.request;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 @Getter
 @Setter
@@ -35,4 +38,8 @@ public class MembershipQuoteRequest {
     @Min(0)
     @Builder.Default
     private Integer pointsToRedeem = 0;
+
+    @Valid
+    @Builder.Default
+    private List<OnlineServiceSelectionRequest> selectedServices = new ArrayList<>();
 }

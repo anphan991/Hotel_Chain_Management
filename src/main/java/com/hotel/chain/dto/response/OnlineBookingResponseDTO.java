@@ -80,4 +80,13 @@ public class OnlineBookingResponseDTO {
     private boolean hasReview;
     private Integer reviewStars;
     private String reviewStatus;
+
+    @Builder.Default
+    private BigDecimal serviceChargeTotal = BigDecimal.ZERO;
+
+    @Builder.Default
+    private BigDecimal serviceCreditApplied = BigDecimal.ZERO;
+
+    @Builder.Default
+    private List<BookingServiceItemDTO> selectedServices = new ArrayList<>();
 }

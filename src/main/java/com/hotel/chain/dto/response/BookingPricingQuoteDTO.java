@@ -51,4 +51,13 @@ public class BookingPricingQuoteDTO {
     private int flexibleHoursGranted;
     private boolean upgradeEligible;
     private String perkSummary;
+
+    @Builder.Default
+    private BigDecimal serviceChargeTotal = BigDecimal.ZERO;
+
+    @Builder.Default
+    private BigDecimal serviceCreditApplied = BigDecimal.ZERO;
+
+    @Builder.Default
+    private BigDecimal netServiceCharge = BigDecimal.ZERO;
 }

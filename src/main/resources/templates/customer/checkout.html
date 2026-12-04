@@ -202,6 +202,53 @@
                                     </div>
                                 </div>
 
+                                <!-- DỊCH VỤ ĐÍNH KÈM TRỰC TUYẾN (UC-09) -->
+                                <div class="col-12" th:if="${availableServices != null and !#lists.isEmpty(availableServices)}">
+                                    <div class="p-3 rounded-1" style="background-color: #FAF8F4; border: 1px solid var(--ute-border);" id="onlineAddOnServicesBox">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <div>
+                                                <div class="ute-kicker-sage mb-0">Dịch vụ bổ sung tại chi nhánh</div>
+                                                <div class="fw-semibold small text-dark">Chọn thêm bữa sáng, đưa đón sân bay hoặc tiện ích đi kèm</div>
+                                            </div>
+                                            <span class="badge bg-light text-dark border small" th:text="${#lists.size(availableServices) + ' dịch vụ'}">2 dịch vụ</span>
+                                        </div>
+                                        <div class="d-flex flex-column gap-2">
+                                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-2 bg-white border addon-service-row"
+                                                 style="border-color: var(--ute-border) !important;"
+                                                 th:each="svc : ${availableServices}"
+                                                 th:attr="data-service-id=${svc.id},data-service-code=${svc.serviceCode},data-unit-price=${svc.unitPrice}">
+                                                <div class="form-check m-0 flex-grow-1">
+                                                    <input class="form-check-input addon-service-check" type="checkbox"
+                                                           th:id="${'addonServiceCheck_' + svc.id}"
+                                                           th:attr="data-service-id=${svc.id},data-unit-price=${svc.unitPrice}">
+                                                    <label class="form-check-label small" th:for="${'addonServiceCheck_' + svc.id}">
+                                                        <span class="fw-semibold text-dark" th:text="${svc.serviceName}">Ăn sáng Buffet</span>
+                                                        <span class="text-muted ms-1" th:if="${svc.categoryName != null}" th:text="${'(' + svc.categoryName + ')'}">(Ẩm thực)</span>
+                                                        <div class="text-muted" style="font-size: 0.78rem;">
+                                                            <span class="fw-semibold" style="color: var(--ute-forest);"
+                                                                  th:text="${#numbers.formatDecimal(svc.unitPrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">250,000 đ</span>
+                                                            <span>/</span>
+                                                            <span th:text="${svc.unit}">suất</span>
+                                                        </div>
+                                                    </label>
+                                                </div>
+                                                <div class="input-group input-group-sm" style="width: 112px;">
+                                                    <button type="button" class="btn btn-outline-secondary addon-qty-dec" th:attr="data-service-id=${svc.id}" aria-label="Giảm số lượng">-</button>
+                                                    <input type="number" class="form-control text-center addon-service-qty"
+                                                           th:id="${'addonServiceQty_' + svc.id}"
+                                                           th:attr="data-service-id=${svc.id},data-unit-price=${svc.unitPrice}"
+                                                           value="1" min="1" max="20" disabled>
+                                                    <button type="button" class="btn btn-outline-secondary addon-qty-inc" th:attr="data-service-id=${svc.id}" aria-label="Tăng số lượng">+</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="small text-muted mt-2" th:if="${isMemberLoggedIn and pricingQuote != null and pricingQuote.serviceCreditGranted.compareTo(T(java.math.BigDecimal).ZERO) > 0}">
+                                            <i class="bi bi-stars me-1" style="color: var(--ute-forest);"></i>
+                                            Credit dịch vụ thành viên sẽ tự động khấu trừ vào tổng phí dịch vụ đã chọn.
+                                        </div>
+                                    </div>
+                                </div>
+
                                 <!-- PHẦN ĐẶC QUYỀN HẠNG THÀNH VIÊN & QUY ĐỔI ĐIỂM -->
                                 <div class="col-12" th:if="${isMemberLoggedIn and pricingQuote != null}">
                                     <div class="p-3 border" style="background-color: #F7F9F7; border-color: rgba(36, 56, 44, 0.25) !important;">
@@ -435,6 +482,14 @@
                                     <span class="text-success">Đổi điểm trừ tiền phòng</span>
                                     <strong class="text-success" id="summaryPointsDiscountAmount">-0 đ</strong>
                                 </div>
+                                <div class="d-flex justify-content-between mb-2 d-none" id="summaryServiceChargeRow">
+                                    <span class="text-secondary">Dịch vụ bổ sung đã chọn</span>
+                                    <strong class="text-dark" id="summaryServiceChargeAmount">+0 đ</strong>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2 d-none" id="summaryServiceCreditAppliedRow">
+                                    <span class="text-success">Khấu trừ Credit dịch vụ VIP</span>
+                                    <strong class="text-success" id="summaryServiceCreditAppliedAmount">-0 đ</strong>
+                                </div>
                                 <div class="d-flex justify-content-between text-muted mb-2">
                                     <span>Thuế VAT và phí dịch vụ</span>
                                     <span style="color: var(--ute-forest);">Đã bao gồm</span>
@@ -443,7 +498,7 @@
                                 <hr class="my-2">
 
                                 <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <span class="fw-semibold text-dark">Tổng tiền phòng sau ưu đãi</span>
+                                    <span class="fw-semibold text-dark">Tổng thanh toán dự kiến</span>
                                     <strong class="fs-6 text-dark" id="summaryTotalAmount"
                                             th:text="${#numbers.formatDecimal(estimatedTotal, 0, 'COMMA', 0, 'POINT') + ' đ'}">2,900,000 đ</strong>
                                 </div>
@@ -554,11 +609,38 @@
             }
         }
 
+        function collectSelectedServices() {
+            const items = [];
+            document.querySelectorAll('.addon-service-check').forEach(function (cb) {
+                if (!cb.checked) return;
+                const serviceId = Number(cb.getAttribute('data-service-id'));
+                if (!serviceId) return;
+                const qtyEl = document.getElementById('addonServiceQty_' + serviceId);
+                const quantity = qtyEl ? Math.max(1, Math.min(20, parseInt(qtyEl.value, 10) || 1)) : 1;
+                items.push({ serviceId: serviceId, quantity: quantity });
+            });
+            return items;
+        }
+
+        function computeClientServiceChargeTotal() {
+            let total = 0;
+            document.querySelectorAll('.addon-service-check').forEach(function (cb) {
+                if (!cb.checked) return;
+                const serviceId = Number(cb.getAttribute('data-service-id'));
+                const unitPrice = parseFloat(cb.getAttribute('data-unit-price')) || 0;
+                const qtyEl = document.getElementById('addonServiceQty_' + serviceId);
+                const quantity = qtyEl ? Math.max(1, Math.min(20, parseInt(qtyEl.value, 10) || 1)) : 1;
+                total += unitPrice * quantity;
+            });
+            return total;
+        }
+
         async function updateSummaryTotals() {
             const qty = parseInt(qtySelect.value, 10) || 1;
             const guests = parseInt(guestsSelect.value, 10) || 2;
             const pointsInput = document.getElementById('pointsToRedeemInput');
             const requestedPoints = pointsInput ? (parseInt(pointsInput.value, 10) || 0) : 0;
+            const selectedServices = collectSelectedServices();
 
             document.getElementById('summaryQuantity').textContent = qty;
             document.getElementById('summaryGuestsText').textContent = guests + ' khách';
@@ -574,7 +656,8 @@
                         checkOutDate: document.getElementById('checkOutDate').value,
                         quantity: qty,
                         numGuests: guests,
-                        pointsToRedeem: requestedPoints
+                        pointsToRedeem: requestedPoints,
+                        selectedServices: selectedServices
                     })
                 });
                 const quoteBody = await quoteRes.json();
@@ -599,6 +682,22 @@
                         const hasPtsDisc = Number(q.pointsDiscountAmount || 0) > 0;
                         ptsRow.classList.toggle('d-none', !hasPtsDisc);
                         ptsAmt.textContent = '-' + formatVnd(q.pointsDiscountAmount || 0);
+                    }
+
+                    const svcRow = document.getElementById('summaryServiceChargeRow');
+                    const svcAmt = document.getElementById('summaryServiceChargeAmount');
+                    if (svcRow && svcAmt) {
+                        const svcCharge = Number(q.serviceChargeTotal || 0);
+                        svcRow.classList.toggle('d-none', svcCharge <= 0);
+                        svcAmt.textContent = '+' + formatVnd(svcCharge);
+                    }
+
+                    const svcCreditRow = document.getElementById('summaryServiceCreditAppliedRow');
+                    const svcCreditAmt = document.getElementById('summaryServiceCreditAppliedAmount');
+                    if (svcCreditRow && svcCreditAmt) {
+                        const svcCreditApplied = Number(q.serviceCreditApplied || 0);
+                        svcCreditRow.classList.toggle('d-none', svcCreditApplied <= 0);
+                        svcCreditAmt.textContent = '-' + formatVnd(svcCreditApplied);
                     }
 
                     const earnEl = document.getElementById('summaryEarnPoints');
@@ -633,7 +732,14 @@
                 }
             } catch (e) {}
 
-            const total = Math.round(activePrice * nights * qty);
+            const serviceTotal = computeClientServiceChargeTotal();
+            const svcRow = document.getElementById('summaryServiceChargeRow');
+            const svcAmt = document.getElementById('summaryServiceChargeAmount');
+            if (svcRow && svcAmt) {
+                svcRow.classList.toggle('d-none', serviceTotal <= 0);
+                svcAmt.textContent = '+' + formatVnd(serviceTotal);
+            }
+            const total = Math.round(activePrice * nights * qty + serviceTotal);
             const deposit = Math.round(total * 0.50);
             const remaining = total - deposit;
             document.getElementById('summaryNightlyRate').textContent = formatVnd(activePrice);
@@ -785,6 +891,63 @@
         });
         guestsSelect.addEventListener('change', updateSummaryTotals);
 
+        document.querySelectorAll('.addon-service-check').forEach(function (cb) {
+            cb.addEventListener('change', function () {
+                const serviceId = cb.getAttribute('data-service-id');
+                const qtyEl = document.getElementById('addonServiceQty_' + serviceId);
+                if (qtyEl) {
+                    qtyEl.disabled = !cb.checked;
+                    if (cb.checked && (!qtyEl.value || parseInt(qtyEl.value, 10) < 1)) {
+                        qtyEl.value = 1;
+                    }
+                }
+                updateSummaryTotals();
+                document.getElementById('holdSessionId').value = '';
+            });
+        });
+        document.querySelectorAll('.addon-service-qty').forEach(function (qtyEl) {
+            qtyEl.addEventListener('change', function () {
+                const val = Math.max(1, Math.min(20, parseInt(qtyEl.value, 10) || 1));
+                qtyEl.value = val;
+                updateSummaryTotals();
+                document.getElementById('holdSessionId').value = '';
+            });
+        });
+        document.querySelectorAll('.addon-qty-inc').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const serviceId = btn.getAttribute('data-service-id');
+                const cb = document.getElementById('addonServiceCheck_' + serviceId);
+                const qtyEl = document.getElementById('addonServiceQty_' + serviceId);
+                if (!qtyEl) return;
+                if (cb && !cb.checked) {
+                    cb.checked = true;
+                    qtyEl.disabled = false;
+                    qtyEl.value = 1;
+                } else {
+                    qtyEl.value = Math.min(20, (parseInt(qtyEl.value, 10) || 1) + 1);
+                }
+                updateSummaryTotals();
+                document.getElementById('holdSessionId').value = '';
+            });
+        });
+        document.querySelectorAll('.addon-qty-dec').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const serviceId = btn.getAttribute('data-service-id');
+                const cb = document.getElementById('addonServiceCheck_' + serviceId);
+                const qtyEl = document.getElementById('addonServiceQty_' + serviceId);
+                if (!qtyEl || !cb || !cb.checked) return;
+                const current = parseInt(qtyEl.value, 10) || 1;
+                if (current <= 1) {
+                    cb.checked = false;
+                    qtyEl.disabled = true;
+                } else {
+                    qtyEl.value = current - 1;
+                }
+                updateSummaryTotals();
+                document.getElementById('holdSessionId').value = '';
+            });
+        });
+
         const pointsInputEl = document.getElementById('pointsToRedeemInput');
         const redeemZeroBtn = document.getElementById('redeemZeroBtn');
         const redeemMaxBtn = document.getElementById('redeemMaxBtn');
@@ -848,6 +1011,7 @@
                 const upgradeCheck = document.getElementById('requestFreeUpgrade');
 
                 // Giữ phòng tạm thời 15 phút trước khi tạo đơn
+                const selectedServicesPayload = collectSelectedServices();
                 const holdPayload = {
                     branchId: Number(document.getElementById('branchId').value),
                     roomTypeId: Number(document.getElementById('roomTypeId').value),
@@ -856,7 +1020,8 @@
                     checkInDate: document.getElementById('checkInDate').value,
                     checkOutDate: document.getElementById('checkOutDate').value,
                     rateType: rateTypeVal,
-                    pointsToRedeem: pointsToRedeemVal
+                    pointsToRedeem: pointsToRedeemVal,
+                    selectedServices: selectedServicesPayload
                 };
 
                 const holdRes = await fetch('/api/bookings/hold', {
@@ -891,7 +1056,8 @@
                     rateType: rateTypeVal,
                     pointsToRedeem: pointsToRedeemVal,
                     requestFlexibleHours: flexCheck ? flexCheck.checked : false,
-                    requestFreeUpgrade: upgradeCheck ? upgradeCheck.checked : false
+                    requestFreeUpgrade: upgradeCheck ? upgradeCheck.checked : false,
+                    selectedServices: selectedServicesPayload
                 };
 
                 const res = await fetch('/api/bookings/create', {

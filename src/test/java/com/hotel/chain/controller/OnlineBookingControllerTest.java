@@ -277,4 +277,162 @@ class OnlineBookingControllerTest {
                 .andExpect(jsonPath("$.data.roomCount").value(0));
         }
     }
+
+    @Test
+    @DisplayName("UC09 & UC10: Chọn dịch vụ đi kèm khi checkout, khấu trừ VIP credit vào Invoice và hiển thị chuông thông báo cho hội viên")
+    void checkoutWithAddOnServicesAndAuthenticatedNotificationBellShouldWork() throws Exception {
+        List<RoomTypeSearchResultDTO> featured = roomSearchService.getFeaturedRoomTypes(3);
+        assertThat(featured).isNotEmpty();
+        RoomTypeSearchResultDTO room = featured.get(0);
+
+        LocalDate checkIn = LocalDate.now().plusDays(120);
+        LocalDate checkOut = checkIn.plusDays(2);
+
+        // 1. Khách vãng lai không thấy chuông thông báo cá nhân trên navbar
+        mockMvc.perform(get("/"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("id=\"navNotificationBtn\""))));
+
+        // 2. Đăng nhập customer1 (GOLD -> có Credit dịch vụ chi nhánh)
+        MvcResult loginResult = mockMvc.perform(post("/login")
+                .with(csrf())
+                .param("username", "customer1")
+                .param("password", "123456"))
+            .andExpect(status().is3xxRedirection())
+            .andReturn();
+        Cookie jwtCookie = loginResult.getResponse().getCookie("ACCESS_TOKEN");
+        assertThat(jwtCookie).isNotNull();
+
+        mockMvc.perform(get("/").cookie(jwtCookie))
+            .andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"navNotificationBtn\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"navNotificationList\"")));
+
+        mockMvc.perform(get("/js/websocket.js"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("/user/queue/notifications")));
+
+        mockMvc.perform(get("/js/app.js"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("UteNotifications")));
+
+        // 3. Mở checkout -> có danh sách dịch vụ đi kèm đã seed cho chi nhánh
+        MvcResult checkoutResult = mockMvc.perform(get("/booking/checkout")
+                .cookie(jwtCookie)
+                .param("branchId", String.valueOf(room.getBranchId()))
+                .param("roomTypeId", String.valueOf(room.getId()))
+                .param("checkIn", checkIn.toString())
+                .param("checkOut", checkOut.toString())
+                .param("quantity", "1")
+                .param("numGuests", "2"))
+            .andExpect(status().isOk())
+            .andExpect(model().attributeExists("availableServices"))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Ăn sáng Buffet")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Xe đưa đón sân bay")))
+            .andReturn();
+
+        @SuppressWarnings("unchecked")
+        List<com.hotel.chain.dto.response.OnlineServiceOptionDTO> availableServices =
+            (List<com.hotel.chain.dto.response.OnlineServiceOptionDTO>) checkoutResult.getModelAndView().getModel().get("availableServices");
+        assertThat(availableServices).hasSizeGreaterThanOrEqualTo(2);
+
+        var firstSvc = availableServices.get(0);
+        var secondSvc = availableServices.get(1);
+        BigDecimal expectedServiceCharge = firstSvc.getUnitPrice().multiply(BigDecimal.valueOf(2))
+            .add(secondSvc.getUnitPrice());
+
+        // 4. Báo giá không dịch vụ vs có dịch vụ để kiểm tra netServiceCharge và VIP Credit
+        String baseQuotePayload = String.format(
+            "{\"branchId\":%d,\"roomTypeId\":%d,\"checkInDate\":\"%s\",\"checkOutDate\":\"%s\",\"quantity\":1,\"numGuests\":2,\"pointsToRedeem\":0}",
+            room.getBranchId(), room.getId(), checkIn, checkOut
+        );
+        MvcResult baseQuoteRes = mockMvc.perform(post("/api/bookings/quote")
+                .cookie(jwtCookie)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(baseQuotePayload))
+            .andExpect(status().isOk())
+            .andReturn();
+        JsonNode baseQuoteData = objectMapper.readTree(baseQuoteRes.getResponse().getContentAsString()).path("data");
+
+        String servicesJson = String.format(
+            "[{\"serviceId\":%d,\"quantity\":2},{\"serviceId\":%d,\"quantity\":1}]",
+            firstSvc.getId(), secondSvc.getId()
+        );
+        String withSvcQuotePayload = String.format(
+            "{\"branchId\":%d,\"roomTypeId\":%d,\"checkInDate\":\"%s\",\"checkOutDate\":\"%s\",\"quantity\":1,\"numGuests\":2,\"pointsToRedeem\":0,\"selectedServices\":%s}",
+            room.getBranchId(), room.getId(), checkIn, checkOut, servicesJson
+        );
+        MvcResult svcQuoteRes = mockMvc.perform(post("/api/bookings/quote")
+                .cookie(jwtCookie)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(withSvcQuotePayload))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true))
+            .andReturn();
+        JsonNode svcQuoteData = objectMapper.readTree(svcQuoteRes.getResponse().getContentAsString()).path("data");
+
+        assertThat(svcQuoteData.path("serviceChargeTotal").decimalValue()).isEqualByComparingTo(expectedServiceCharge);
+        BigDecimal serviceCreditApplied = svcQuoteData.path("serviceCreditApplied").decimalValue();
+        assertThat(serviceCreditApplied).isGreaterThan(BigDecimal.ZERO);
+        BigDecimal expectedNetService = svcQuoteData.path("netServiceCharge").decimalValue();
+        assertThat(expectedNetService).isEqualByComparingTo(expectedServiceCharge.subtract(serviceCreditApplied));
+        assertThat(svcQuoteData.path("finalTotalAmount").decimalValue())
+            .isEqualByComparingTo(baseQuoteData.path("finalTotalAmount").decimalValue().add(expectedNetService));
+
+        // 5. Hold & Create booking kèm selectedServices
+        String holdPayload = String.format(
+            "{\"branchId\":%d,\"roomTypeId\":%d,\"quantity\":1,\"numGuests\":2,\"checkInDate\":\"%s\",\"checkOutDate\":\"%s\",\"selectedServices\":%s}",
+            room.getBranchId(), room.getId(), checkIn, checkOut, servicesJson
+        );
+        MvcResult holdRes = mockMvc.perform(post("/api/bookings/hold")
+                .cookie(jwtCookie)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(holdPayload))
+            .andExpect(status().isOk())
+            .andReturn();
+        JsonNode holdData = objectMapper.readTree(holdRes.getResponse().getContentAsString()).path("data");
+        String holdSessionId = holdData.path("holdSessionId").asText();
+        assertThat(holdData.path("totalAmount").decimalValue())
+            .isEqualByComparingTo(svcQuoteData.path("finalTotalAmount").decimalValue());
+
+        String createPayload = String.format(
+            "{\"holdSessionId\":\"%s\",\"branchId\":%d,\"roomTypeId\":%d,\"quantity\":1,\"numGuests\":2,"
+                + "\"checkInDate\":\"%s\",\"checkOutDate\":\"%s\","
+                + "\"customerName\":\"Nguyễn Thành Viên\",\"customerEmail\":\"vip.addon@utehotel.vn\","
+                + "\"customerPhone\":\"0909123456\",\"customerIdentityCard\":\"079091112233\","
+                + "\"notes\":\"Đón sân bay đúng giờ\",\"selectedServices\":%s}",
+            holdSessionId, room.getBranchId(), room.getId(), checkIn, checkOut, servicesJson
+        );
+        MvcResult createRes = mockMvc.perform(post("/api/bookings/create")
+                .cookie(jwtCookie)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(createPayload))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.data.selectedServices.length()").value(2))
+            .andReturn();
+
+        JsonNode createdData = objectMapper.readTree(createRes.getResponse().getContentAsString()).path("data");
+        assertThat(createdData.path("serviceChargeTotal").decimalValue()).isEqualByComparingTo(expectedServiceCharge);
+        assertThat(createdData.path("serviceCreditApplied").decimalValue()).isEqualByComparingTo(serviceCreditApplied);
+
+        Booking savedBooking = bookingRepository.findByBookingCode(createdData.path("bookingCode").asText()).orElseThrow();
+        var invoice = invoiceRepository.findByBookingId(savedBooking.getId()).orElseThrow();
+        assertThat(invoice.getServiceCharge()).isEqualByComparingTo(expectedServiceCharge);
+        assertThat(invoice.getServiceCreditApplied()).isEqualByComparingTo(serviceCreditApplied);
+
+        // 6. Trang chi tiết đơn hiển thị dịch vụ đã chọn và phí dịch vụ
+        mockMvc.perform(get("/customer/bookings/{id}", savedBooking.getId()).cookie(jwtCookie))
+            .andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString(firstSvc.getServiceName())))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString(secondSvc.getServiceName())))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Dịch vụ đi kèm đã đặt")));
+
+        // 7. Hủy đơn test để giải phóng trạng thái PENDING của customer1 khỏi session chung
+        mockMvc.perform(post("/api/bookings/{code}/cancel", savedBooking.getBookingCode())
+                .cookie(jwtCookie)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"reason\":\"Test cleanup\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true));
+    }
 }

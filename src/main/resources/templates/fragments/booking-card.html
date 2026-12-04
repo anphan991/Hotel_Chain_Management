@@ -115,6 +115,21 @@
                 </div>
             </div>
 
+            <div class="mt-2 p-2 px-3 border small"
+                 style="background-color: #FAF8F4; border-color: var(--ute-border) !important;"
+                 th:if="${bk.selectedServices != null and !#lists.isEmpty(bk.selectedServices)}">
+                <div class="fw-semibold text-dark mb-1">
+                    <i class="bi bi-cup-hot me-1" style="color: var(--ute-forest);"></i>Dịch vụ đi kèm đã đặt
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <span class="badge bg-white text-dark border fw-normal py-1 px-2"
+                          th:each="svc : ${bk.selectedServices}">
+                        <span th:text="${svc.serviceName}">Ăn sáng Buffet</span>
+                        <span class="text-muted" th:text="${' × ' + svc.quantity + ' (' + #numbers.formatDecimal(svc.totalPrice, 0, 'COMMA', 0, 'POINT') + ' đ)'}"> × 1</span>
+                    </span>
+                </div>
+            </div>
+
             <div class="mt-2 small text-muted d-flex flex-wrap gap-3"
                  th:if="${bk.tierName != null or (bk.serviceCreditGranted != null and bk.serviceCreditGranted.compareTo(T(java.math.BigDecimal).ZERO) > 0) or (bk.pointsUsed != null and bk.pointsUsed > 0)}">
                 <span th:if="${bk.tierName != null}">
@@ -138,6 +153,16 @@
                 <div class="d-flex justify-content-between mb-1">
                     <span class="text-muted">Người nhận phòng</span>
                     <strong th:text="${bk.customerName}">Khách hàng</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-1"
+                     th:if="${bk.status.name() != 'CANCELLED' and bk.serviceChargeTotal != null and bk.serviceChargeTotal.compareTo(T(java.math.BigDecimal).ZERO) > 0}">
+                    <span class="text-muted">Phí dịch vụ đi kèm</span>
+                    <span th:text="${'+' + #numbers.formatDecimal(bk.serviceChargeTotal, 0, 'COMMA', 0, 'POINT') + ' đ'}">+250,000 đ</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1 text-success"
+                     th:if="${bk.status.name() != 'CANCELLED' and bk.serviceCreditApplied != null and bk.serviceCreditApplied.compareTo(T(java.math.BigDecimal).ZERO) > 0}">
+                    <span>Khấu trừ Credit dịch vụ</span>
+                    <span th:text="${'-' + #numbers.formatDecimal(bk.serviceCreditApplied, 0, 'COMMA', 0, 'POINT') + ' đ'}">-200,000 đ</span>
                 </div>
                 <div class="d-flex justify-content-between mb-1" th:if="${bk.status.name() != 'CANCELLED'}">
                     <span class="text-muted">Tổng giá trị đơn</span>

@@ -120,6 +120,7 @@ public class BookingCheckoutController {
         model.addAttribute("requiredDeposit", quote.getRequiredDeposit());
         model.addAttribute("remainingAtCheckOut", quote.getRemainingAtCheckOut());
         model.addAttribute("pricingQuote", quote);
+        model.addAttribute("availableServices", onlineBookingService.getAvailableOnlineServices(roomType.getBranchId()));
         model.addAttribute("branchPolicies", membershipService.getEffectivePoliciesForBranch(roomType.getBranchId()));
         model.addAttribute("dateError", dateError);
         model.addAttribute("minDate", LocalDate.now());
