@@ -1,7 +1,9 @@
 package com.hotel.chain.service.impl;
 
 import com.hotel.chain.dto.request.BookingHoldRequest;
+import com.hotel.chain.dto.request.MembershipQuoteRequest;
 import com.hotel.chain.dto.request.OnlineBookingCreateRequest;
+import com.hotel.chain.dto.request.OnlineServiceSelectionRequest;
 import com.hotel.chain.dto.response.*;
 import com.hotel.chain.entity.*;
 import com.hotel.chain.entity.enums.BookingStatus;
@@ -53,6 +55,8 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
     private final BookingRepository bookingRepository;
     private final BookingDetailRepository bookingDetailRepository;
     private final InvoiceRepository invoiceRepository;
+    private final HotelServiceRepository hotelServiceRepository;
+    private final ServiceUsageRepository serviceUsageRepository;
     private final ReviewRepository reviewRepository;
     private final MembershipService membershipService;
 
@@ -66,6 +70,8 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         BookingRepository bookingRepository,
         BookingDetailRepository bookingDetailRepository,
         InvoiceRepository invoiceRepository,
+        HotelServiceRepository hotelServiceRepository,
+        ServiceUsageRepository serviceUsageRepository,
         ReviewRepository reviewRepository,
         MembershipService membershipService
     ) {
@@ -78,8 +84,54 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         this.bookingRepository = bookingRepository;
         this.bookingDetailRepository = bookingDetailRepository;
         this.invoiceRepository = invoiceRepository;
+        this.hotelServiceRepository = hotelServiceRepository;
+        this.serviceUsageRepository = serviceUsageRepository;
         this.reviewRepository = reviewRepository;
         this.membershipService = membershipService;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<OnlineServiceOptionDTO> getAvailableOnlineServices(Long branchId) {
+        if (branchId == null) {
+            return Collections.emptyList();
+        }
+        return hotelServiceRepository.findActiveWithCategoryByBranchId(branchId).stream()
+            .map(s -> OnlineServiceOptionDTO.builder()
+                .id(s.getId())
+                .serviceCode(s.getServiceCode())
+                .serviceName(s.getServiceName())
+                .categoryName(s.getCategory() != null ? s.getCategory().getCategoryName() : "Dịch vụ chi nhánh")
+                .unit(s.getUnit())
+                .unitPrice(s.getUnitPrice())
+                .build())
+            .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public BookingPricingQuoteDTO calculateBookingQuote(MembershipQuoteRequest request, Long authenticatedAccountId) {
+        RoomType roomType = roomTypeRepository.findActiveByIdWithBranchAndAmenities(request.getRoomTypeId())
+            .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hạng phòng được chọn."));
+        if (request.getBranchId() != null && !request.getBranchId().equals(roomType.getBranch().getId())) {
+            throw new ResourceNotFoundException("Hạng phòng không thuộc chi nhánh đã chọn.");
+        }
+        int requestedQuantity = request.getQuantity() != null && request.getQuantity() > 0 ? request.getQuantity() : 1;
+        int requestedGuests = request.getNumGuests() != null && request.getNumGuests() > 0 ? request.getNumGuests() : 2;
+        BookingPricingQuoteDTO quote = membershipService.calculateQuote(
+            roomType.getId(),
+            request.getCheckInDate(),
+            request.getCheckOutDate(),
+            requestedQuantity,
+            requestedGuests,
+            request.getPointsToRedeem(),
+            authenticatedAccountId
+        );
+        List<ResolvedServiceSelection> resolvedServices = resolveSelectedServices(
+            roomType.getBranch().getId(), request.getSelectedServices()
+        );
+        applySelectedServicesToQuote(quote, resolvedServices);
+        return quote;
     }
 
     @Override
@@ -106,6 +158,10 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             request.getPointsToRedeem(),
             authenticatedAccountId
         );
+        List<ResolvedServiceSelection> resolvedServices = resolveSelectedServices(
+            roomType.getBranch().getId(), request.getSelectedServices()
+        );
+        applySelectedServicesToQuote(quote, resolvedServices);
 
         long nights = quote.getTotalNights();
         boolean useMemberRate = quote.isAuthenticatedMember();
@@ -202,6 +258,10 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             request.getPointsToRedeem(),
             authenticatedAccountId
         );
+        List<ResolvedServiceSelection> resolvedServices = resolveSelectedServices(
+            roomType.getBranch().getId(), request.getSelectedServices()
+        );
+        applySelectedServicesToQuote(quote, resolvedServices);
 
         List<Room> lockedPhysicalRooms;
         BigDecimal nightlyPrice = quote.getEffectiveNightlyPrice();
@@ -268,15 +328,20 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
                     mergeTarget.setNotes(oldNotes + "; " + normalizedNotes);
                 }
             }
+            BookingDetail firstMergedDetail = null;
             for (Room room : lockedPhysicalRooms) {
-                bookingDetailRepository.save(BookingDetail.builder()
+                BookingDetail savedDetail = bookingDetailRepository.save(BookingDetail.builder()
                     .booking(mergeTarget)
                     .room(room)
                     .pricePerNight(nightlyPrice)
                     .numGuests(requestedGuests)
                     .status("BOOKED")
                     .build());
+                if (firstMergedDetail == null) {
+                    firstMergedDetail = savedDetail;
+                }
             }
+            persistSelectedServices(firstMergedDetail, resolvedServices);
             mergeMembershipSnapshot(mergeTarget, quote, requestedPerksText);
             if (quote.getPointsUsed() > 0 && customer.getSafeLoyaltyPoints() >= quote.getPointsUsed()) {
                 int alreadyUsed = mergeTarget.getPointsUsed() != null ? mergeTarget.getPointsUsed() : 0;
@@ -323,27 +388,38 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
                 savedBooking = bookingRepository.save(savedBooking);
             }
 
+            BookingDetail firstSavedDetail = null;
             for (Room room : lockedPhysicalRooms) {
-                bookingDetailRepository.save(BookingDetail.builder()
+                BookingDetail savedDetail = bookingDetailRepository.save(BookingDetail.builder()
                     .booking(savedBooking)
                     .room(room)
                     .pricePerNight(nightlyPrice)
                     .numGuests(requestedGuests)
                     .status("BOOKED")
                     .build());
+                if (firstSavedDetail == null) {
+                    firstSavedDetail = savedDetail;
+                }
             }
+            persistSelectedServices(firstSavedDetail, resolvedServices);
 
             BigDecimal totalDiscount = safeAmount(savedBooking.getTierDiscountAmount())
                 .add(safeAmount(savedBooking.getPointsDiscountAmount()));
-            BigDecimal grossRoomCharge = newTotalAmount.add(totalDiscount);
+            BigDecimal serviceChargeTotal = safeAmount(quote.getServiceChargeTotal());
+            BigDecimal serviceCreditApplied = safeAmount(quote.getServiceCreditApplied());
+            BigDecimal grossRoomCharge = newTotalAmount
+                .add(totalDiscount)
+                .add(serviceCreditApplied)
+                .subtract(serviceChargeTotal)
+                .max(BigDecimal.ZERO);
 
             invoiceRepository.save(Invoice.builder()
                 .invoiceNumber(generateInvoiceNumber())
                 .booking(savedBooking)
                 .roomCharge(grossRoomCharge)
-                .serviceCharge(BigDecimal.ZERO)
+                .serviceCharge(serviceChargeTotal)
                 .discountAmount(totalDiscount)
-                .serviceCreditApplied(BigDecimal.ZERO)
+                .serviceCreditApplied(serviceCreditApplied)
                 .depositDeducted(BigDecimal.ZERO)
                 .totalAmount(newTotalAmount)
                 .remainingAmount(newTotalAmount)
@@ -359,6 +435,9 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             .toList();
         List<BookedRoomItemDTO> bookedItems = mapDetailsToItems(savedBooking, savedDetails);
         List<String> allRoomNumbers = bookedItems.stream().map(BookedRoomItemDTO::getRoomNumber).toList();
+        List<ServiceUsage> bookingUsages = serviceUsageRepository.findDetailedByBookingId(savedBooking.getId());
+        BigDecimal totalServiceCharge = sumServiceUsages(bookingUsages);
+        BigDecimal appliedServiceCredit = totalServiceCharge.min(safeAmount(savedBooking.getServiceCreditGranted()));
 
         return OnlineBookingResponseDTO.builder()
             .bookingId(savedBooking.getId())
@@ -405,6 +484,9 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             .flexibleHoursGranted(savedBooking.getFlexibleHoursGranted())
             .upgradeEligible(savedBooking.getUpgradeEligible())
             .requestedPerks(savedBooking.getRequestedPerks())
+            .serviceChargeTotal(totalServiceCharge)
+            .serviceCreditApplied(appliedServiceCredit)
+            .selectedServices(mapServiceUsagesToItems(bookingUsages))
             .build();
     }
 
@@ -458,7 +540,9 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         List<BookingDetail> allDetails = booking.getBookingDetails() != null
             ? booking.getBookingDetails()
             : bookingDetailRepository.findByBookingId(booking.getId());
-        return mapBookingToResponseDto(booking, allDetails);
+        return mapBookingToResponseDto(
+            booking, allDetails, serviceUsageRepository.findDetailedByBookingId(booking.getId())
+        );
     }
 
     @Override
@@ -482,12 +566,22 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
                 reviewByBookingId.put(review.getBooking().getId(), review);
             }
         }
+        Map<Long, List<ServiceUsage>> usagesByBookingId = new HashMap<>();
+        for (ServiceUsage su : serviceUsageRepository.findDetailedByBookingIdIn(bookingIds)) {
+            if (su.getBookingDetail() != null && su.getBookingDetail().getBooking() != null) {
+                usagesByBookingId
+                    .computeIfAbsent(su.getBookingDetail().getBooking().getId(), k -> new ArrayList<>())
+                    .add(su);
+            }
+        }
         List<OnlineBookingResponseDTO> results = new ArrayList<>(bookings.size());
         for (Booking booking : bookings) {
             List<BookingDetail> details = booking.getBookingDetails() != null
                 ? booking.getBookingDetails()
                 : Collections.emptyList();
-            OnlineBookingResponseDTO dto = mapBookingToResponseDto(booking, details);
+            OnlineBookingResponseDTO dto = mapBookingToResponseDto(
+                booking, details, usagesByBookingId.getOrDefault(booking.getId(), Collections.emptyList())
+            );
             applyReviewMetadata(dto, booking.getStatus(), reviewByBookingId.get(booking.getId()));
             results.add(dto);
         }
@@ -509,7 +603,9 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         List<BookingDetail> details = booking.getBookingDetails() != null
             ? booking.getBookingDetails()
             : Collections.emptyList();
-        OnlineBookingResponseDTO dto = mapBookingToResponseDto(booking, details);
+        OnlineBookingResponseDTO dto = mapBookingToResponseDto(
+            booking, details, serviceUsageRepository.findDetailedByBookingId(booking.getId())
+        );
         applyReviewMetadata(dto, booking.getStatus(), reviewRepository.findByBookingId(booking.getId()).orElse(null));
         return dto;
     }
@@ -529,7 +625,9 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         List<BookingDetail> details = booking.getBookingDetails() != null
             ? booking.getBookingDetails()
             : bookingDetailRepository.findByBookingId(booking.getId());
-        OnlineBookingResponseDTO dto = mapBookingToResponseDto(booking, details);
+        OnlineBookingResponseDTO dto = mapBookingToResponseDto(
+            booking, details, serviceUsageRepository.findDetailedByBookingId(booking.getId())
+        );
         applyReviewMetadata(dto, booking.getStatus(), reviewRepository.findByBookingId(booking.getId()).orElse(null));
         return dto;
     }
@@ -546,7 +644,11 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         }
     }
 
-    private OnlineBookingResponseDTO mapBookingToResponseDto(Booking booking, List<BookingDetail> rawDetails) {
+    private OnlineBookingResponseDTO mapBookingToResponseDto(
+        Booking booking,
+        List<BookingDetail> rawDetails,
+        List<ServiceUsage> serviceUsages
+    ) {
         List<BookingDetail> safeRaw = rawDetails != null ? rawDetails : Collections.emptyList();
         List<BookingDetail> activeDetails = safeRaw.stream()
             .filter(d -> !"CANCELLED".equalsIgnoreCase(d.getStatus()))
@@ -616,6 +718,9 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             .canCancelOnline(canCancelOnline)
             .refundEligibleIfCancelledNow(refundEligibleIfCancelledNow)
             .freeCancellationDeadline(freeDeadline)
+            .serviceChargeTotal(sumServiceUsages(serviceUsages))
+            .serviceCreditApplied(sumServiceUsages(serviceUsages).min(safeAmount(booking.getServiceCreditGranted())))
+            .selectedServices(mapServiceUsagesToItems(serviceUsages))
             .build();
     }
 
@@ -698,6 +803,7 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             .findFirst()
             .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy phòng trong đơn đặt phòng."));
 
+        serviceUsageRepository.deleteByBookingDetailId(target.getId());
         target.setStatus("CANCELLED");
         bookingDetailRepository.save(target);
 
@@ -785,6 +891,11 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             roomSubtotalAfterTier = roomSubtotalAfterTier.add(line);
         }
 
+        List<ServiceUsage> bookingUsages = serviceUsageRepository.findDetailedByBookingId(booking.getId());
+        BigDecimal serviceChargeTotal = sumServiceUsages(bookingUsages);
+        BigDecimal serviceCreditApplied = serviceChargeTotal.min(safeAmount(booking.getServiceCreditGranted()));
+        BigDecimal netServiceCharge = serviceChargeTotal.subtract(serviceCreditApplied).max(BigDecimal.ZERO);
+
         BigDecimal pointsDiscount = safeAmount(booking.getPointsDiscountAmount());
         if (pointsDiscount.compareTo(roomSubtotalAfterTier) > 0) {
             membershipService.refundReservedPoints(
@@ -794,10 +905,11 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             pointsDiscount = BigDecimal.ZERO;
         }
 
-        final BigDecimal recalculatedTotal = roomSubtotalAfterTier.subtract(pointsDiscount).max(BigDecimal.ZERO);
+        final BigDecimal roomTotalAfterDiscounts = roomSubtotalAfterTier.subtract(pointsDiscount).max(BigDecimal.ZERO);
+        final BigDecimal recalculatedTotal = roomTotalAfterDiscounts.add(netServiceCharge);
         BigDecimal depositAmount = recalculatedTotal.multiply(ONLINE_DEPOSIT_RATE).setScale(0, RoundingMode.HALF_UP);
         BigDecimal totalDiscount = safeAmount(booking.getTierDiscountAmount()).add(pointsDiscount);
-        BigDecimal grossRoomCharge = recalculatedTotal.add(totalDiscount);
+        BigDecimal grossRoomCharge = roomSubtotalAfterTier.add(safeAmount(booking.getTierDiscountAmount()));
 
         booking.setTotalAmount(recalculatedTotal);
         booking.setDepositAmount(depositAmount);
@@ -805,12 +917,132 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
 
         invoiceRepository.findByBookingId(updated.getId()).ifPresent(inv -> {
             inv.setRoomCharge(grossRoomCharge);
+            inv.setServiceCharge(serviceChargeTotal);
             inv.setDiscountAmount(totalDiscount);
+            inv.setServiceCreditApplied(serviceCreditApplied);
             inv.setTotalAmount(recalculatedTotal);
             inv.setRemainingAmount(recalculatedTotal);
             invoiceRepository.save(inv);
         });
         return updated;
+    }
+
+    private List<ResolvedServiceSelection> resolveSelectedServices(
+        Long branchId,
+        List<OnlineServiceSelectionRequest> selections
+    ) {
+        if (branchId == null || selections == null || selections.isEmpty()) {
+            return Collections.emptyList();
+        }
+        Map<Long, Integer> mergedQtyById = new LinkedHashMap<>();
+        for (OnlineServiceSelectionRequest sel : selections) {
+            if (sel == null || sel.getServiceId() == null) {
+                continue;
+            }
+            int qty = sel.getQuantity() != null ? sel.getQuantity() : 0;
+            if (qty <= 0) {
+                continue;
+            }
+            mergedQtyById.merge(sel.getServiceId(), Math.min(99, qty), (a, b) -> Math.min(99, a + b));
+        }
+        if (mergedQtyById.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<ResolvedServiceSelection> resolved = new ArrayList<>(mergedQtyById.size());
+        for (Map.Entry<Long, Integer> entry : mergedQtyById.entrySet()) {
+            HotelService svc = hotelServiceRepository.findByIdAndBranchIdAndIsActiveTrue(entry.getKey(), branchId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                    "Dịch vụ bổ sung không tồn tại hoặc không phục vụ tại chi nhánh này."
+                ));
+            BigDecimal unitPrice = safeAmount(svc.getUnitPrice());
+            BigDecimal totalPrice = unitPrice.multiply(BigDecimal.valueOf(entry.getValue())).setScale(0, RoundingMode.HALF_UP);
+            resolved.add(new ResolvedServiceSelection(svc, entry.getValue(), totalPrice));
+        }
+        return resolved;
+    }
+
+    private void applySelectedServicesToQuote(
+        BookingPricingQuoteDTO quote,
+        List<ResolvedServiceSelection> resolvedServices
+    ) {
+        if (quote == null) {
+            return;
+        }
+        BigDecimal serviceTotal = resolvedServices.stream()
+            .map(ResolvedServiceSelection::totalPrice)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal creditApplied = serviceTotal.min(safeAmount(quote.getServiceCreditGranted()));
+        BigDecimal netServiceCharge = serviceTotal.subtract(creditApplied).max(BigDecimal.ZERO);
+
+        BigDecimal combinedTotal = safeAmount(quote.getFinalTotalAmount()).add(netServiceCharge);
+        BigDecimal combinedDeposit = combinedTotal.multiply(ONLINE_DEPOSIT_RATE).setScale(0, RoundingMode.HALF_UP);
+        BigDecimal remaining = combinedTotal.subtract(combinedDeposit).max(BigDecimal.ZERO);
+
+        quote.setServiceChargeTotal(serviceTotal);
+        quote.setServiceCreditApplied(creditApplied);
+        quote.setNetServiceCharge(netServiceCharge);
+        quote.setFinalTotalAmount(combinedTotal);
+        quote.setRequiredDeposit(combinedDeposit);
+        quote.setRemainingAtCheckOut(remaining);
+    }
+
+    private void persistSelectedServices(BookingDetail targetDetail, List<ResolvedServiceSelection> resolvedServices) {
+        if (targetDetail == null || resolvedServices == null || resolvedServices.isEmpty()) {
+            return;
+        }
+        for (ResolvedServiceSelection item : resolvedServices) {
+            serviceUsageRepository.save(ServiceUsage.builder()
+                .bookingDetail(targetDetail)
+                .service(item.service())
+                .recordedByStaff(null)
+                .quantity(item.quantity())
+                .unitPrice(safeAmount(item.service().getUnitPrice()))
+                .totalPrice(item.totalPrice())
+                .build());
+        }
+    }
+
+    private BigDecimal sumServiceUsages(List<ServiceUsage> usages) {
+        if (usages == null || usages.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        return usages.stream()
+            .map(u -> safeAmount(u.getTotalPrice()))
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private List<BookingServiceItemDTO> mapServiceUsagesToItems(List<ServiceUsage> usages) {
+        if (usages == null || usages.isEmpty()) {
+            return Collections.emptyList();
+        }
+        Map<Long, BookingServiceItemDTO> grouped = new LinkedHashMap<>();
+        for (ServiceUsage u : usages) {
+            if (u.getService() == null) {
+                continue;
+            }
+            Long svcId = u.getService().getId();
+            int qty = u.getQuantity() != null ? u.getQuantity() : 1;
+            BigDecimal lineTotal = safeAmount(u.getTotalPrice());
+            grouped.compute(svcId, (k, existing) -> {
+                if (existing == null) {
+                    return BookingServiceItemDTO.builder()
+                        .serviceId(svcId)
+                        .serviceName(u.getService().getServiceName())
+                        .unit(u.getService().getUnit())
+                        .quantity(qty)
+                        .unitPrice(safeAmount(u.getUnitPrice()))
+                        .totalPrice(lineTotal)
+                        .build();
+                }
+                existing.setQuantity(existing.getQuantity() + qty);
+                existing.setTotalPrice(safeAmount(existing.getTotalPrice()).add(lineTotal));
+                return existing;
+            });
+        }
+        return new ArrayList<>(grouped.values());
+    }
+
+    private record ResolvedServiceSelection(HotelService service, int quantity, BigDecimal totalPrice) {
     }
 
     private void mergeMembershipSnapshot(

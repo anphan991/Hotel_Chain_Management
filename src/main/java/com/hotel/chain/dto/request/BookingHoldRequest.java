@@ -1,10 +1,13 @@
 package com.hotel.chain.dto.request;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Request tạo phiên giữ phòng tạm thời trong 15 phút (POST /api/bookings/hold).
@@ -42,4 +45,8 @@ public class BookingHoldRequest {
     @Min(value = 0, message = "Số điểm quy đổi không được âm")
     @Builder.Default
     private Integer pointsToRedeem = 0;
+
+    @Valid
+    @Builder.Default
+    private List<OnlineServiceSelectionRequest> selectedServices = new ArrayList<>();
 }

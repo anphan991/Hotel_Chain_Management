@@ -555,6 +555,7 @@ public class DatabaseSeeder implements CommandLineRunner {
 
         seedMembershipPoliciesAndSamplePoints(danang, saigon, cust1);
         seedCheckedOutBookingIfMissing(hanoi, cust1, receptionHn, room101Hn);
+        seedOnlineAddOnServicesIfMissing(hanoi, danang, saigon);
 
         log.info("Sample data initialization completed successfully.");
     }
@@ -646,6 +647,48 @@ public class DatabaseSeeder implements CommandLineRunner {
             : null;
         seedMembershipPoliciesAndSamplePoints(danang, saigon, cust1);
         seedCheckedOutBookingIfMissing(hanoi, cust1, receptionHn, room101Hn);
+        seedOnlineAddOnServicesIfMissing(hanoi, danang, saigon);
+    }
+
+    private void seedOnlineAddOnServicesIfMissing(HotelBranch... branches) {
+        if (branches == null || branches.length == 0) {
+            return;
+        }
+        ServiceCategory addonCategory = serviceCategoryRepository.findAll().stream()
+            .filter(c -> "Ẩm thực & Đưa đón".equalsIgnoreCase(c.getCategoryName()))
+            .findFirst()
+            .orElseGet(() -> serviceCategoryRepository.save(ServiceCategory.builder()
+                .categoryName("Ẩm thực & Đưa đón")
+                .description("Dịch vụ ẩm thực và đưa đón khách hàng đặt trước trực tuyến.")
+                .build()));
+
+        for (HotelBranch branch : branches) {
+            if (branch == null) {
+                continue;
+            }
+            if (hotelServiceRepository.findByBranchIdAndServiceCodeIgnoreCase(branch.getId(), "BUFFET_BK").isEmpty()) {
+                hotelServiceRepository.save(HotelService.builder()
+                    .branch(branch)
+                    .category(addonCategory)
+                    .serviceCode("BUFFET_BK")
+                    .serviceName("Ăn sáng Buffet")
+                    .unit("suất")
+                    .unitPrice(new BigDecimal("250000.00"))
+                    .isActive(true)
+                    .build());
+            }
+            if (hotelServiceRepository.findByBranchIdAndServiceCodeIgnoreCase(branch.getId(), "AIRPORT_PICKUP").isEmpty()) {
+                hotelServiceRepository.save(HotelService.builder()
+                    .branch(branch)
+                    .category(addonCategory)
+                    .serviceCode("AIRPORT_PICKUP")
+                    .serviceName("Xe đưa đón sân bay")
+                    .unit("lượt")
+                    .unitPrice(new BigDecimal("450000.00"))
+                    .isActive(true)
+                    .build());
+            }
+        }
     }
 
     private void seedCheckedOutBookingIfMissing(

@@ -662,6 +662,177 @@
         }
     }
 
+    // 5. Personal Real-Time Booking Notifications (/user/queue/notifications - UC-10)
+    window.UteNotifications = {
+        maxItems: 20,
+        subscription: null,
+
+        getStorageKey: function () {
+            return 'utehotel_notifications_v1_' + resolveCurrentAuthUser();
+        },
+        readItems: function () {
+            if (resolveCurrentAuthUser() === 'guest') return [];
+            try {
+                const raw = localStorage.getItem(this.getStorageKey());
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        },
+        writeItems: function (items) {
+            if (resolveCurrentAuthUser() === 'guest') return;
+            try {
+                localStorage.setItem(this.getStorageKey(), JSON.stringify((items || []).slice(0, this.maxItems)));
+            } catch (e) {}
+        },
+        resolveSafeUrl: function (rawUrl) {
+            if (typeof rawUrl === 'string' && rawUrl.startsWith('/') && !rawUrl.startsWith('//')) {
+                return rawUrl;
+            }
+            return '/customer/bookings';
+        },
+        resolveIconMeta: function (eventType) {
+            switch (eventType) {
+                case 'BOOKING_CONFIRMED':
+                    return { toastIcon: 'bi-check-circle-fill text-success', listIcon: 'bi-check-circle-fill text-success' };
+                case 'BOOKING_CHECKED_IN':
+                    return { toastIcon: 'bi-door-open-fill text-info', listIcon: 'bi-door-open-fill text-primary' };
+                case 'BOOKING_CHECKED_OUT':
+                    return { toastIcon: 'bi-stars text-warning', listIcon: 'bi-stars text-warning' };
+                case 'BOOKING_CANCELLED':
+                    return { toastIcon: 'bi-x-circle-fill text-danger', listIcon: 'bi-x-circle-fill text-danger' };
+                default:
+                    return { toastIcon: 'bi-bell-fill text-warning', listIcon: 'bi-bell-fill text-secondary' };
+            }
+        },
+        handleIncoming: function (payload) {
+            if (!payload || resolveCurrentAuthUser() === 'guest') return;
+            const entry = {
+                id: String(Date.now()) + '_' + Math.random().toString(36).slice(2, 7),
+                eventType: payload.eventType || 'BOOKING_EVENT',
+                title: payload.title || 'Thông báo từ UTEHotel',
+                message: payload.message || '',
+                bookingCode: payload.bookingCode || '',
+                targetUrl: this.resolveSafeUrl(payload.targetUrl),
+                timestamp: payload.timestamp || new Date().toISOString(),
+                read: false
+            };
+            const items = this.readItems();
+            items.unshift(entry);
+            this.writeItems(items);
+            this.renderUI();
+
+            const iconMeta = this.resolveIconMeta(entry.eventType);
+            window.showUteToast(
+                escapeWishlistHtml(entry.title),
+                escapeWishlistHtml(entry.message),
+                iconMeta.toastIcon
+            );
+        },
+        markAllRead: function () {
+            const items = this.readItems().map(function (it) {
+                it.read = true;
+                return it;
+            });
+            this.writeItems(items);
+            this.renderUI();
+        },
+        clearAll: function () {
+            this.writeItems([]);
+            this.renderUI();
+        },
+        formatTimestamp: function (isoStr) {
+            if (!isoStr) return '';
+            const d = new Date(isoStr);
+            if (Number.isNaN(d.getTime())) return '';
+            return d.toLocaleString('vi-VN', {
+                day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+            });
+        },
+        renderUI: function () {
+            const badge = document.getElementById('navNotificationBadge');
+            const icon = document.getElementById('navNotificationIcon');
+            const listEl = document.getElementById('navNotificationList');
+            const items = this.readItems();
+            const unreadCount = items.filter(function (it) { return !it.read; }).length;
+
+            if (badge) {
+                badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
+                badge.classList.toggle('d-none', unreadCount === 0);
+            }
+            if (icon) {
+                icon.className = unreadCount > 0 ? 'bi bi-bell-fill text-warning' : 'bi bi-bell';
+            }
+            if (!listEl) return;
+
+            if (items.length === 0) {
+                listEl.innerHTML = '<div class="px-3 py-4 text-center small text-muted">Chưa có thông báo mới.</div>';
+                return;
+            }
+
+            const self = this;
+            listEl.innerHTML = items.map(function (it) {
+                const iconMeta = self.resolveIconMeta(it.eventType);
+                const bgStyle = it.read ? '' : 'background-color: #FAF6EE;';
+                const safeHref = escapeWishlistHtml(self.resolveSafeUrl(it.targetUrl));
+                const timeText = self.formatTimestamp(it.timestamp);
+                return '<a href="' + safeHref + '" class="d-block px-3 py-2 border-bottom text-decoration-none notification-dropdown-item" ' +
+                       'style="' + bgStyle + ' border-color: var(--ute-border) !important;" data-notif-id="' + escapeWishlistHtml(it.id) + '">' +
+                           '<div class="d-flex align-items-start gap-2">' +
+                               '<i class="bi ' + iconMeta.listIcon + ' mt-1"></i>' +
+                               '<div class="flex-grow-1 small">' +
+                                   '<div class="fw-semibold text-dark">' + escapeWishlistHtml(it.title) + '</div>' +
+                                   '<div class="text-secondary" style="font-size: 0.78rem; line-height: 1.4;">' + escapeWishlistHtml(it.message) + '</div>' +
+                                   (timeText ? ('<div class="text-muted mt-1" style="font-size: 0.7rem;">' + escapeWishlistHtml(timeText) + '</div>') : '') +
+                               '</div>' +
+                           '</div>' +
+                       '</a>';
+            }).join('');
+
+            listEl.querySelectorAll('.notification-dropdown-item').forEach(function (link) {
+                link.addEventListener('click', function () {
+                    const id = link.getAttribute('data-notif-id');
+                    const updated = self.readItems().map(function (it) {
+                        if (it.id === id) it.read = true;
+                        return it;
+                    });
+                    self.writeItems(updated);
+                });
+            });
+        },
+        init: function () {
+            if (resolveCurrentAuthUser() === 'guest') return;
+            this.renderUI();
+
+            const self = this;
+            const markReadBtn = document.getElementById('navNotificationMarkReadBtn');
+            const clearBtn = document.getElementById('navNotificationClearBtn');
+            if (markReadBtn) {
+                markReadBtn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    self.markAllRead();
+                });
+            }
+            if (clearBtn) {
+                clearBtn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    self.clearAll();
+                });
+            }
+
+            if (typeof HotelWebSocket !== 'undefined' && typeof HotelWebSocket.connect === 'function') {
+                HotelWebSocket.connect(function () {
+                    if (!self.subscription && typeof HotelWebSocket.subscribeUserNotifications === 'function') {
+                        self.subscription = HotelWebSocket.subscribeUserNotifications(function (payload) {
+                            self.handleIncoming(payload);
+                        });
+                    }
+                });
+            }
+        }
+    };
+
     document.addEventListener('DOMContentLoaded', function () {
         syncAuthUserTransition();
         document.querySelectorAll('form[action$="/logout"]').forEach(function (logoutForm) {
@@ -679,6 +850,7 @@
         window.UteWishlist.refreshFromServer();
         window.UteBookedRooms.renderUI();
         window.UteBookedRooms.refreshFromServer();
+        window.UteNotifications.init();
 
         const reviewDrawerBtn = document.getElementById('bookedDrawerReviewBtn');
         if (reviewDrawerBtn) {
