@@ -85,6 +85,48 @@
                     </a>
                 </li>
 
+                <!-- Thông báo cá nhân Real-time (UC-10 / WebSocket) -->
+                <li class="nav-item dropdown" sec:authorize="isAuthenticated()">
+                    <button type="button"
+                            class="btn btn-ute-nav-icon position-relative"
+                            id="navNotificationBtn"
+                            data-bs-toggle="dropdown"
+                            data-bs-auto-close="outside"
+                            aria-expanded="false"
+                            aria-label="Thông báo đặt phòng"
+                            title="Thông báo đặt phòng">
+                        <i class="bi bi-bell" id="navNotificationIcon"></i>
+                        <span id="navNotificationBadge"
+                              class="ute-nav-icon-badge d-none"
+                              style="background-color: #B45309;">0</span>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end border shadow-sm rounded-1 mt-2 p-0"
+                         aria-labelledby="navNotificationBtn"
+                         style="width: 330px; max-width: 90vw;">
+                        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom"
+                             style="background-color: var(--ute-ivory); border-color: var(--ute-border) !important;">
+                            <span class="fw-semibold small text-dark">
+                                <i class="bi bi-bell-fill me-1" style="color: var(--ute-forest);"></i>Thông báo cá nhân
+                            </span>
+                            <div class="d-flex align-items-center gap-2">
+                                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-muted"
+                                        id="navNotificationMarkReadBtn" style="font-size: 0.72rem;">
+                                    Đã đọc
+                                </button>
+                                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-danger"
+                                        id="navNotificationClearBtn" style="font-size: 0.72rem;">
+                                    Xóa
+                                </button>
+                            </div>
+                        </div>
+                        <div id="navNotificationList" style="max-height: 320px; overflow-y: auto;">
+                            <div class="px-3 py-4 text-center small text-muted">
+                                Chưa có thông báo mới.
+                            </div>
+                        </div>
+                    </div>
+                </li>
+
                 <!-- Đã đăng nhập -->
                 <li class="nav-item dropdown" sec:authorize="isAuthenticated()">
                     <a class="nav-link dropdown-toggle d-flex align-items-center gap-2 py-1" href="#" id="userMenu" role="button" data-bs-toggle="dropdown" aria-expanded="false">

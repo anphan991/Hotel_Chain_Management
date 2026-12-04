@@ -34,13 +34,14 @@ public class FrontOfficeWorkflowService {
     private final InvoiceRepository invoices;
     private final PaymentRepository payments;
     private final MembershipService membership;
+    private final UserNotificationService userNotificationService;
     private final BigDecimal vatPercent;
 
     public FrontOfficeWorkflowService(
         BookingRepository bookings, BookingDetailRepository details, RoomRepository rooms,
         CustomerRepository customers, AccountRepository accounts, HotelServiceRepository services,
         ServiceUsageRepository usages, InvoiceRepository invoices, PaymentRepository payments,
-        MembershipService membership,
+        MembershipService membership, UserNotificationService userNotificationService,
         @Value("${app.invoice.vat-percent:8}") BigDecimal vatPercent
     ) {
         this.bookings = bookings;
@@ -53,6 +54,7 @@ public class FrontOfficeWorkflowService {
         this.invoices = invoices;
         this.payments = payments;
         this.membership = membership;
+        this.userNotificationService = userNotificationService;
         this.vatPercent = vatPercent;
     }
 
@@ -180,6 +182,12 @@ public class FrontOfficeWorkflowService {
         }
         booking.setStatus(BookingStatus.CHECKED_IN);
         bookings.save(booking);
+        userNotificationService.notifyBookingEvent(
+            booking,
+            "BOOKING_CHECKED_IN",
+            "Nhận phòng thành công",
+            "Quý khách đã nhận phòng cho đơn " + booking.getBookingCode() + ". Chúc quý khách kỳ nghỉ trọn vẹn!"
+        );
     }
 
     @Transactional(readOnly = true)
@@ -294,6 +302,12 @@ public class FrontOfficeWorkflowService {
         booking.setStatus(BookingStatus.CHECKED_OUT);
         bookings.save(booking);
         membership.awardLoyaltyAndUpgradeTier(booking, bill.total());
+        userNotificationService.notifyBookingEvent(
+            booking,
+            "BOOKING_CHECKED_OUT",
+            "Hoàn tất trả phòng",
+            "Đơn " + booking.getBookingCode() + " đã hoàn tất thanh toán. Kính mời quý khách gửi đánh giá trải nghiệm!"
+        );
     }
 
     @Transactional(readOnly = true)

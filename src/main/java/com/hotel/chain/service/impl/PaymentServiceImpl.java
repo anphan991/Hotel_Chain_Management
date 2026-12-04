@@ -15,6 +15,7 @@ import com.hotel.chain.entity.Invoice;
 import com.hotel.chain.entity.Payment;
 import com.hotel.chain.entity.Room;
 import com.hotel.chain.entity.RoomType;
+import com.hotel.chain.entity.ServiceUsage;
 import com.hotel.chain.entity.enums.BookingStatus;
 import com.hotel.chain.entity.enums.InvoiceStatus;
 import com.hotel.chain.entity.enums.PaymentMethod;
@@ -29,10 +30,12 @@ import com.hotel.chain.repository.InvoiceRepository;
 import com.hotel.chain.repository.PaymentRepository;
 import com.hotel.chain.repository.RoomImageRepository;
 import com.hotel.chain.repository.RoomRepository;
+import com.hotel.chain.repository.ServiceUsageRepository;
 import com.hotel.chain.service.EmailService;
 import com.hotel.chain.service.MembershipService;
 import com.hotel.chain.service.OnlineBookingService;
 import com.hotel.chain.service.PaymentService;
+import com.hotel.chain.service.UserNotificationService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -73,10 +76,12 @@ public class PaymentServiceImpl implements PaymentService {
     private final RoomImageRepository roomImageRepository;
     private final InvoiceRepository invoiceRepository;
     private final PaymentRepository paymentRepository;
+    private final ServiceUsageRepository serviceUsageRepository;
     private final PayosGatewayService payosGatewayService;
     private final MembershipService membershipService;
     private final EmailService emailService;
     private final OnlineBookingService onlineBookingService;
+    private final UserNotificationService userNotificationService;
     private final SimpMessagingTemplate messagingTemplate;
     private final String defaultBaseUrl;
     private final long payosHoldMinutes;
@@ -88,10 +93,12 @@ public class PaymentServiceImpl implements PaymentService {
         RoomImageRepository roomImageRepository,
         InvoiceRepository invoiceRepository,
         PaymentRepository paymentRepository,
+        ServiceUsageRepository serviceUsageRepository,
         PayosGatewayService payosGatewayService,
         MembershipService membershipService,
         EmailService emailService,
         OnlineBookingService onlineBookingService,
+        UserNotificationService userNotificationService,
         SimpMessagingTemplate messagingTemplate,
         @Value("${app.base-url:http://localhost:8080}") String defaultBaseUrl,
         @Value("${app.payos.hold-minutes:15}") long payosHoldMinutes
@@ -102,10 +109,12 @@ public class PaymentServiceImpl implements PaymentService {
         this.roomImageRepository = roomImageRepository;
         this.invoiceRepository = invoiceRepository;
         this.paymentRepository = paymentRepository;
+        this.serviceUsageRepository = serviceUsageRepository;
         this.payosGatewayService = payosGatewayService;
         this.membershipService = membershipService;
         this.emailService = emailService;
         this.onlineBookingService = onlineBookingService;
+        this.userNotificationService = userNotificationService;
         this.messagingTemplate = messagingTemplate;
         this.defaultBaseUrl = defaultBaseUrl;
         this.payosHoldMinutes = payosHoldMinutes > 0 ? payosHoldMinutes : 15L;
@@ -680,6 +689,18 @@ public class PaymentServiceImpl implements PaymentService {
                     log.debug("Bỏ qua lỗi WebSocket hủy đơn {}: {}", detailed.getBookingCode(), ex.getMessage());
                 }
             }
+            String userCancelMessage = wasConfirmed
+                ? (refundEligible
+                    ? "Đơn " + detailed.getBookingCode() + " đã được hủy. Khoản trả trước "
+                        + refundAmount.longValue() + " đ đủ điều kiện hoàn 100%."
+                    : "Đơn " + detailed.getBookingCode() + " đã hủy theo yêu cầu.")
+                : "Lựa chọn đặt phòng " + detailed.getBookingCode() + " đã được hủy thành công.";
+            userNotificationService.notifyBookingEvent(
+                detailed,
+                "BOOKING_CANCELLED",
+                "Đơn đặt phòng đã hủy",
+                userCancelMessage
+            );
         });
 
         String responseMsg;
@@ -780,6 +801,12 @@ public class PaymentServiceImpl implements PaymentService {
                         log.debug("Bỏ qua lỗi gửi STOMP WebSocket cho đơn {}: {}", detailed.getBookingCode(), ex.getMessage());
                     }
                 }
+                userNotificationService.notifyBookingEvent(
+                    detailed,
+                    "BOOKING_CONFIRMED",
+                    "Đặt phòng đã xác nhận",
+                    "Đơn " + detailed.getBookingCode() + " đã thanh toán trước thành công và sẵn sàng đón tiếp."
+                );
             });
         }
     }
@@ -1080,14 +1107,23 @@ public class PaymentServiceImpl implements PaymentService {
     private Invoice findOrCreateInvoice(Booking booking) {
         return invoiceRepository.findByBookingId(booking.getId()).orElseGet(() -> {
             BigDecimal discount = safeAmount(booking.getTierDiscountAmount()).add(safeAmount(booking.getPointsDiscountAmount()));
+            BigDecimal serviceCharge = serviceUsageRepository.findDetailedByBookingId(booking.getId()).stream()
+                .map(u -> safeAmount(u.getTotalPrice()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal serviceCreditApplied = serviceCharge.min(safeAmount(booking.getServiceCreditGranted()));
             BigDecimal total = safeAmount(booking.getTotalAmount());
+            BigDecimal grossRoomCharge = total
+                .add(discount)
+                .add(serviceCreditApplied)
+                .subtract(serviceCharge)
+                .max(BigDecimal.ZERO);
             return invoiceRepository.save(Invoice.builder()
                 .invoiceNumber("INV-" + booking.getBookingCode())
                 .booking(booking)
-                .roomCharge(total.add(discount))
-                .serviceCharge(BigDecimal.ZERO)
+                .roomCharge(grossRoomCharge)
+                .serviceCharge(serviceCharge)
                 .discountAmount(discount)
-                .serviceCreditApplied(BigDecimal.ZERO)
+                .serviceCreditApplied(serviceCreditApplied)
                 .depositDeducted(BigDecimal.ZERO)
                 .totalAmount(total)
                 .remainingAmount(total)

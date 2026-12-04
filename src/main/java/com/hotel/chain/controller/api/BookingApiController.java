@@ -49,22 +49,14 @@ public class BookingApiController {
     }
 
     @PostMapping("/quote")
-    @Operation(summary = "Tính toán giá phòng, ưu đãi theo hạng thành viên, chính sách mùa vụ và quy đổi điểm")
+    @Operation(summary = "Tính toán giá phòng, ưu đãi theo hạng thành viên, chính sách mùa vụ, quy đổi điểm và dịch vụ bổ sung")
     public ResponseEntity<ApiResponse<BookingPricingQuoteDTO>> calculatePricingQuote(
         @Valid @RequestBody MembershipQuoteRequest request,
         @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
         Long accountId = userDetails != null ? userDetails.getAccountId() : null;
         roomSearchService.validateDateRange(request.getCheckInDate(), request.getCheckOutDate());
-        BookingPricingQuoteDTO quote = membershipService.calculateQuote(
-            request.getRoomTypeId(),
-            request.getCheckInDate(),
-            request.getCheckOutDate(),
-            request.getQuantity() != null ? request.getQuantity() : 1,
-            request.getNumGuests() != null ? request.getNumGuests() : 2,
-            request.getPointsToRedeem(),
-            accountId
-        );
+        BookingPricingQuoteDTO quote = onlineBookingService.calculateBookingQuote(request, accountId);
         return ResponseEntity.ok(ApiResponse.ok(quote));
     }
 
