@@ -13,27 +13,27 @@ import lombok.*;
 @Builder
 public class RegisterRequest {
 
-    @NotBlank(message = "Vui lòng nhập họ và tên")
-    @Size(max = 100, message = "Họ và tên tối đa 100 ký tự")
+    @NotBlank(message = "{auth.validation.fullNameRequired}")
+    @Size(max = 100, message = "{auth.validation.fullNameMax}")
     private String fullName;
 
-    @NotBlank(message = "Vui lòng nhập tên đăng nhập")
-    @Size(min = 3, max = 50, message = "Tên đăng nhập từ 3 đến 50 ký tự")
-    @Pattern(regexp = "^[a-zA-Z0-9._-]+$", message = "Tên đăng nhập chỉ gồm chữ cái, số, dấu chấm, gạch dưới hoặc gạch ngang")
+    @NotBlank(message = "{auth.validation.usernameRequired}")
+    @Size(min = 3, max = 50, message = "{auth.validation.usernameSize}")
+    @Pattern(regexp = "^[a-zA-Z0-9._-]+$", message = "{auth.validation.usernamePattern}")
     private String username;
 
-    @NotBlank(message = "Vui lòng nhập địa chỉ email")
-    @Email(message = "Định dạng email không hợp lệ")
+    @NotBlank(message = "{auth.validation.emailRequired}")
+    @Email(message = "{auth.validation.emailInvalid}")
     private String email;
 
-    @NotBlank(message = "Vui lòng nhập số điện thoại")
-    @Pattern(regexp = "^[0-9+\\s-]{9,20}$", message = "Số điện thoại không hợp lệ")
+    @NotBlank(message = "{auth.validation.phoneRequired}")
+    @Pattern(regexp = "^[0-9+\\s-]{9,20}$", message = "{auth.validation.phoneInvalid}")
     private String phone;
 
-    @NotBlank(message = "Vui lòng nhập mật khẩu")
-    @Size(min = 6, max = 100, message = "Mật khẩu phải có ít nhất 6 ký tự")
+    @NotBlank(message = "{auth.validation.passwordRequired}")
+    @Size(min = 6, max = 100, message = "{auth.validation.passwordSize}")
     private String password;
 
-    @NotBlank(message = "Vui lòng xác nhận mật khẩu")
+    @NotBlank(message = "{auth.validation.confirmPasswordRequired}")
     private String confirmPassword;
 }

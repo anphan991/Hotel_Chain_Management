@@ -1,5 +1,7 @@
 package com.hotel.chain.controller.web.customer;
 
+import com.hotel.chain.service.I18nTextService;
+
 import com.hotel.chain.dto.request.CreatePayosUrlRequest;
 import com.hotel.chain.dto.response.BookingStatusResponseDTO;
 import com.hotel.chain.dto.response.OnlineBookingResponseDTO;
@@ -82,7 +84,8 @@ public class BookingPaymentController {
             model.addAttribute("payment", payment);
             model.addAttribute("bookingCodesCsv", joinedCodes);
             model.addAttribute("cancelledNotice", cancelled);
-            model.addAttribute("pageTitle", "Xác nhận dịch vụ VietQR - " + primaryCode);
+            model.addAttribute("pageTitle",
+                (I18nTextService.isCurrentLocaleEn() ? "VietQR Payment Confirmation - " : "Xác nhận dịch vụ VietQR - ") + primaryCode);
         } catch (RoomUnavailableException ex) {
             model.addAttribute("paymentError", ex.getMessage());
             model.addAttribute("paymentErrorKicker", "Thông báo tình trạng phòng");
@@ -90,7 +93,8 @@ public class BookingPaymentController {
             model.addAttribute("paymentRequiresAuth", false);
             model.addAttribute("primaryBookingCode", primaryCode);
             model.addAttribute("bookingCodesCsv", joinedCodes);
-            model.addAttribute("pageTitle", "Cập nhật tình trạng phòng");
+            model.addAttribute("pageTitle",
+                I18nTextService.isCurrentLocaleEn() ? "Room Availability Update" : "Cập nhật tình trạng phòng");
         } catch (IllegalStateException ex) {
             String msg = ex.getMessage() != null ? ex.getMessage() : "Không thể tiếp tục xác nhận đặt phòng.";
             boolean requiresAuth = accountId == null
@@ -103,7 +107,10 @@ public class BookingPaymentController {
                 requiresAuth ? "Đơn đặt phòng này thuộc tài khoản hội viên" : "Không thể mở phiên xác nhận lúc này");
             model.addAttribute("primaryBookingCode", primaryCode);
             model.addAttribute("bookingCodesCsv", joinedCodes);
-            model.addAttribute("pageTitle", requiresAuth ? "Yêu cầu đăng nhập tài khoản" : "Thông báo đặt phòng");
+            boolean enNotice = I18nTextService.isCurrentLocaleEn();
+            model.addAttribute("pageTitle", requiresAuth
+                ? (enNotice ? "Sign In Required" : "Yêu cầu đăng nhập tài khoản")
+                : (enNotice ? "Booking Notice" : "Thông báo đặt phòng"));
         } catch (ResourceNotFoundException ex) {
             model.addAttribute("paymentError", ex.getMessage());
             model.addAttribute("paymentErrorKicker", "Thông báo đơn đặt phòng");
@@ -111,7 +118,8 @@ public class BookingPaymentController {
             model.addAttribute("paymentRequiresAuth", false);
             model.addAttribute("primaryBookingCode", primaryCode);
             model.addAttribute("bookingCodesCsv", joinedCodes);
-            model.addAttribute("pageTitle", "Không tìm thấy đơn đặt phòng");
+            model.addAttribute("pageTitle",
+                I18nTextService.isCurrentLocaleEn() ? "Booking Not Found" : "Không tìm thấy đơn đặt phòng");
         }
 
         return "customer/payment";
@@ -160,10 +168,12 @@ public class BookingPaymentController {
             model.addAttribute("combinedDeposit", combinedDeposit);
             model.addAttribute("combinedRemaining", combinedRemaining);
             model.addAttribute("isConfirmed", syncResult.isPaid());
-            model.addAttribute("pageTitle", "Đặt phòng thành công - " + primaryBooking.getBookingCode());
+            model.addAttribute("pageTitle",
+                (I18nTextService.isCurrentLocaleEn() ? "Booking Confirmed - " : "Đặt phòng thành công - ") + primaryBooking.getBookingCode());
         } catch (ResourceNotFoundException | IllegalStateException ex) {
             model.addAttribute("successError", ex.getMessage());
-            model.addAttribute("pageTitle", "Thông tin xác nhận đặt phòng");
+            model.addAttribute("pageTitle",
+                I18nTextService.isCurrentLocaleEn() ? "Booking Confirmation Details" : "Thông tin xác nhận đặt phòng");
         }
 
         return "customer/success";

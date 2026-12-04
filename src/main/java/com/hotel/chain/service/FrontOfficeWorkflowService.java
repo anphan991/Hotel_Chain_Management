@@ -182,11 +182,14 @@ public class FrontOfficeWorkflowService {
         }
         booking.setStatus(BookingStatus.CHECKED_IN);
         bookings.save(booking);
+        boolean enCheckIn = I18nTextService.isCurrentLocaleEn();
         userNotificationService.notifyBookingEvent(
             booking,
             "BOOKING_CHECKED_IN",
-            "Nhận phòng thành công",
-            "Quý khách đã nhận phòng cho đơn " + booking.getBookingCode() + ". Chúc quý khách kỳ nghỉ trọn vẹn!"
+            enCheckIn ? "Checked In" : "Nhận phòng thành công",
+            enCheckIn
+                ? "You are checked in for booking " + booking.getBookingCode() + ". Enjoy a wonderful stay!"
+                : "Quý khách đã nhận phòng cho đơn " + booking.getBookingCode() + ". Chúc quý khách kỳ nghỉ trọn vẹn!"
         );
     }
 
@@ -302,11 +305,14 @@ public class FrontOfficeWorkflowService {
         booking.setStatus(BookingStatus.CHECKED_OUT);
         bookings.save(booking);
         membership.awardLoyaltyAndUpgradeTier(booking, bill.total());
+        boolean enCheckOut = I18nTextService.isCurrentLocaleEn();
         userNotificationService.notifyBookingEvent(
             booking,
             "BOOKING_CHECKED_OUT",
-            "Hoàn tất trả phòng",
-            "Đơn " + booking.getBookingCode() + " đã hoàn tất thanh toán. Kính mời quý khách gửi đánh giá trải nghiệm!"
+            enCheckOut ? "Check-out Completed" : "Hoàn tất trả phòng",
+            enCheckOut
+                ? "Booking " + booking.getBookingCode() + " has been settled. We invite you to share a review of your stay!"
+                : "Đơn " + booking.getBookingCode() + " đã hoàn tất thanh toán. Kính mời quý khách gửi đánh giá trải nghiệm!"
         );
     }
 

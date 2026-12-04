@@ -6,6 +6,29 @@
 (function () {
     const WISHLIST_STORAGE_KEY = 'utehotel_wishlist_v1';
 
+    function isEnLocale() {
+        return (((document.documentElement && document.documentElement.lang) || '').toLowerCase()).startsWith('en');
+    }
+
+    function txRoomNameLocale(name) {
+        if (!isEnLocale() || !name) return name || '';
+        return String(name)
+            .replace('(Hà Nội)', '(Ha Noi)')
+            .replace('(Đà Nẵng)', '(Da Nang)')
+            .replace('(TP.HCM)', '(Ho Chi Minh City)')
+            .replace('(TP. Hồ Chí Minh)', '(Ho Chi Minh City)');
+    }
+
+    function txBranchNameLocale(name) {
+        if (!isEnLocale() || !name) return name || '';
+        return String(name)
+            .replace('Hà Nội', 'Ha Noi')
+            .replace('Đà Nẵng', 'Da Nang')
+            .replace('Sài Gòn', 'Saigon')
+            .replace('TP. Hồ Chí Minh', 'Ho Chi Minh City')
+            .replace('TP.HCM', 'Ho Chi Minh City');
+    }
+
     // 1. Toast Notification Helper
     window.showUteToast = function (title, message, iconClass) {
         const container = document.getElementById('uteToastContainer');
@@ -71,9 +94,9 @@
         mapServerItem: function (dto) {
             return {
                 id: dto.roomTypeId,
-                name: dto.typeName || 'UTEHotel Room',
-                branch: dto.branchName || 'UTEHotel Collection',
-                price: (Math.round(Number(dto.effectivePrice) || 0).toLocaleString('en-US') + ' đ/đêm'),
+                name: txRoomNameLocale(dto.typeName) || 'UTEHotel Room',
+                branch: txBranchNameLocale(dto.branchName) || 'UTEHotel Collection',
+                price: (Math.round(Number(dto.effectivePrice) || 0).toLocaleString('en-US') + (isEnLocale() ? ' đ/night' : ' đ/đêm')),
                 image: dto.primaryImageUrl || ''
             };
         },
@@ -151,7 +174,11 @@
             }
 
             if (this.isAuthenticated() && !this.canUseServerWishlist()) {
-                window.showUteToast('Chức năng Khách hàng', 'Tài khoản nhân sự nội bộ không hỗ trợ lưu Wishlist cá nhân.', 'bi-info-circle text-warning');
+                window.showUteToast(
+                    isEnLocale() ? 'Customer Feature Only' : 'Chức năng Khách hàng',
+                    isEnLocale() ? 'Internal staff accounts do not support personal wishlists.' : 'Tài khoản nhân sự nội bộ không hỗ trợ lưu Wishlist cá nhân.',
+                    'bi-info-circle text-warning'
+                );
                 return false;
             }
 
@@ -168,11 +195,19 @@
                         body: JSON.stringify({ roomTypeId: Number(room.id) })
                     });
                     if (res.status === 401) {
-                        window.showUteToast('Vui lòng đăng nhập', 'Phiên đăng nhập đã hết hạn, hãy đăng nhập lại để lưu Wishlist.', 'bi-person-lock text-warning');
+                        window.showUteToast(
+                            isEnLocale() ? 'Sign In Required' : 'Vui lòng đăng nhập',
+                            isEnLocale() ? 'Your session has expired. Please sign in again to save to your wishlist.' : 'Phiên đăng nhập đã hết hạn, hãy đăng nhập lại để lưu Wishlist.',
+                            'bi-person-lock text-warning'
+                        );
                         return false;
                     }
                     if (res.status === 403) {
-                        window.showUteToast('Không có quyền thao tác', 'Chỉ tài khoản khách hàng mới có thể lưu Wishlist.', 'bi-shield-lock text-warning');
+                        window.showUteToast(
+                            isEnLocale() ? 'Permission Denied' : 'Không có quyền thao tác',
+                            isEnLocale() ? 'Only customer accounts can save rooms to a wishlist.' : 'Chỉ tài khoản khách hàng mới có thể lưu Wishlist.',
+                            'bi-shield-lock text-warning'
+                        );
                         return false;
                     }
                     const body = await res.json();
@@ -193,12 +228,20 @@
                         this.serverItems = filtered;
                         this.serverLoaded = true;
                         this.renderUI();
-                        window.showUteToast('Đã lưu vào Wishlist', mapped.name + ' đã được lưu vào tài khoản.', 'bi-heart-fill text-danger');
+                        window.showUteToast(
+                            isEnLocale() ? 'Saved to Wishlist' : 'Đã lưu vào Wishlist',
+                            mapped.name + (isEnLocale() ? ' has been saved to your account.' : ' đã được lưu vào tài khoản.'),
+                            'bi-heart-fill text-danger'
+                        );
                     } else {
                         this.serverItems = filtered;
                         this.serverLoaded = true;
                         this.renderUI();
-                        window.showUteToast('Đã xóa khỏi Wishlist', (room.name || 'Hạng phòng') + ' đã được gỡ khỏi danh sách lưu.', 'bi-heart text-warning');
+                        window.showUteToast(
+                            isEnLocale() ? 'Removed from Wishlist' : 'Đã xóa khỏi Wishlist',
+                            (room.name || (isEnLocale() ? 'Room type' : 'Hạng phòng')) + (isEnLocale() ? ' has been removed from saved rooms.' : ' đã được gỡ khỏi danh sách lưu.'),
+                            'bi-heart text-warning'
+                        );
                     }
                     document.dispatchEvent(new CustomEvent('ute:wishlist-changed', {
                         detail: {
@@ -285,8 +328,8 @@
                 drawer.innerHTML =
                     '<div class="text-center py-5 text-muted">' +
                         '<i class="bi bi-heart fs-1 d-block mb-2" style="color: var(--ute-bronze);"></i>' +
-                        '<div class="font-serif fs-5 text-dark mb-1">Chưa có phòng yêu thích</div>' +
-                        '<p class="small mb-0">Nhấn biểu tượng trái tim trên bất kỳ hạng phòng hoặc biệt thự nào để lưu so sánh.</p>' +
+                        '<div class="font-serif fs-5 text-dark mb-1">' + (isEnLocale() ? 'No saved rooms yet' : 'Chưa có phòng yêu thích') + '</div>' +
+                        '<p class="small mb-0">' + (isEnLocale() ? 'Click the heart icon on any room or villa to save and compare.' : 'Nhấn biểu tượng trái tim trên bất kỳ hạng phòng hoặc biệt thự nào để lưu so sánh.') + '</p>' +
                     '</div>';
                 return;
             }
@@ -463,7 +506,11 @@
                     this.setCodes(body.data.bookingCodes || []);
                     this.renderUI();
                     document.dispatchEvent(new CustomEvent('ute:booked-rooms-updated', { detail: this.summary }));
-                    window.showUteToast('Đã cập nhật lịch trình', 'Phòng đã được bỏ khỏi danh sách chờ xác nhận.', 'bi-info-circle text-warning');
+                    window.showUteToast(
+                        isEnLocale() ? 'Itinerary Updated' : 'Đã cập nhật lịch trình',
+                        isEnLocale() ? 'Room removed from your pending itinerary.' : 'Phòng đã được bỏ khỏi danh sách chờ xác nhận.',
+                        'bi-info-circle text-warning'
+                    );
                 }
             } catch (e) {}
         },
@@ -490,18 +537,19 @@
                 drawer.innerHTML =
                     '<div class="text-center py-5 text-muted">' +
                         '<i class="bi bi-calendar2-check fs-1 d-block mb-2" style="color: var(--ute-bronze);"></i>' +
-                        '<div class="font-serif fs-5 text-dark mb-1">Chưa có phòng đang chờ xác nhận</div>' +
-                        '<p class="small mb-3">Sau khi bạn điền thông tin ở bước đặt phòng, các phòng chờ xác nhận sẽ hiển thị tại đây. Các đơn đã hoàn tất nằm trong mục Đơn đã đặt.</p>' +
+                        '<div class="font-serif fs-5 text-dark mb-1">' + (isEnLocale() ? 'No pending rooms yet' : 'Chưa có phòng đang chờ xác nhận') + '</div>' +
+                        '<p class="small mb-3">' + (isEnLocale() ? 'After submitting booking details, pending rooms appear here. Completed bookings are in My Bookings.' : 'Sau khi bạn điền thông tin ở bước đặt phòng, các phòng chờ xác nhận sẽ hiển thị tại đây. Các đơn đã hoàn tất nằm trong mục Đơn đã đặt.') + '</p>' +
                         '<div class="d-grid gap-2 px-3">' +
-                            '<a href="/booking/my-bookings" class="btn btn-ute-forest btn-sm">Xem đơn đã đặt</a>' +
-                            '<a href="/rooms" class="btn btn-ute-outline btn-sm">Tìm phòng trống ngay</a>' +
+                            '<a href="/booking/my-bookings" class="btn btn-ute-forest btn-sm">' + (isEnLocale() ? 'View My Bookings' : 'Xem đơn đã đặt') + '</a>' +
+                            '<a href="/rooms" class="btn btn-ute-outline btn-sm">' + (isEnLocale() ? 'Search Available Rooms' : 'Tìm phòng trống ngay') + '</a>' +
                         '</div>' +
                     '</div>';
                 return;
             }
 
             drawer.innerHTML = items.map(function (item) {
-                const dateLabel = formatIsoToVn(item.checkInDate) + ' - ' + formatIsoToVn(item.checkOutDate) + ' (' + item.totalNights + ' đêm)';
+                const nightUnit = isEnLocale() ? (item.totalNights === 1 ? 'night' : 'nights') : 'đêm';
+                const dateLabel = formatIsoToVn(item.checkInDate) + ' - ' + formatIsoToVn(item.checkOutDate) + ' (' + item.totalNights + ' ' + nightUnit + ')';
                 return (
                     '<div class="ute-card p-2 mb-3">' +
                         '<div class="d-flex gap-3 align-items-start">' +
@@ -509,17 +557,17 @@
                                  'style="width: 78px; height: 74px; object-fit: cover; border-radius: 2px;" alt="Room">' +
                             '<div class="flex-grow-1 min-w-0">' +
                                 '<div class="d-flex justify-content-between align-items-start gap-1">' +
-                                    '<span class="ute-member-badge" style="font-size: 0.64rem; padding: 0.15rem 0.45rem;">Phòng ' + escapeHtml(item.roomNumber) + '</span>' +
-                                    '<button type="button" class="btn btn-sm p-0 text-muted" onclick="window.UteBookedRooms.removeItem(\'' + escapeHtml(item.bookingCode) + '\',' + item.detailId + ')" title="Bỏ phòng này">' +
+                                    '<span class="ute-member-badge" style="font-size: 0.64rem; padding: 0.15rem 0.45rem;">' + (isEnLocale() ? 'Room ' : 'Phòng ') + escapeHtml(item.roomNumber) + '</span>' +
+                                    '<button type="button" class="btn btn-sm p-0 text-muted" onclick="window.UteBookedRooms.removeItem(\'' + escapeHtml(item.bookingCode) + '\',' + item.detailId + ')" title="' + (isEnLocale() ? 'Remove this room' : 'Bỏ phòng này') + '">' +
                                         '<i class="bi bi-x-lg"></i>' +
                                     '</button>' +
                                 '</div>' +
-                                '<div class="font-serif text-dark fw-semibold text-truncate mt-1">' + escapeHtml(item.roomTypeName) + '</div>' +
-                                '<div class="text-muted" style="font-size: 0.72rem;">' + escapeHtml(item.branchName) + '</div>' +
+                                '<div class="font-serif text-dark fw-semibold text-truncate mt-1">' + escapeHtml(txRoomNameLocale(item.roomTypeName)) + '</div>' +
+                                '<div class="text-muted" style="font-size: 0.72rem;">' + escapeHtml(txBranchNameLocale(item.branchName)) + '</div>' +
                                 '<div class="text-secondary" style="font-size: 0.72rem;">' + dateLabel + '</div>' +
                                 '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-1 pt-1 border-top" style="font-size: 0.76rem;">' +
-                                    '<span class="text-muted">Mã: <strong>' + escapeHtml(item.bookingCode) + '</strong></span>' +
-                                    '<strong style="color: var(--ute-forest);">Trả trước: ' + formatMoneyVnd(item.lineDeposit) + '</strong>' +
+                                    '<span class="text-muted">' + (isEnLocale() ? 'Code: ' : 'Mã: ') + '<strong>' + escapeHtml(item.bookingCode) + '</strong></span>' +
+                                    '<strong style="color: var(--ute-forest);">' + (isEnLocale() ? 'Advance deposit: ' : 'Trả trước: ') + formatMoneyVnd(item.lineDeposit) + '</strong>' +
                                 '</div>' +
                             '</div>' +
                         '</div>' +
@@ -620,7 +668,7 @@
         const d1 = new Date(checkInVal);
         const d2 = new Date(checkOutVal);
         const nights = Math.max(1, Math.round((d2 - d1) / (1000 * 60 * 60 * 24)));
-        badge.textContent = nights + ' đêm';
+        badge.textContent = nights + ' ' + (isEnLocale() ? (nights === 1 ? 'night' : 'nights') : 'đêm');
     }
 
     // 4. Bind Wishlist Button Clicks
@@ -706,12 +754,50 @@
                     return { toastIcon: 'bi-bell-fill text-warning', listIcon: 'bi-bell-fill text-secondary' };
             }
         },
+        translateNotification: function (title, message) {
+            if (!isEnLocale()) {
+                return { title: title || '', message: message || '' };
+            }
+            const titleMap = {
+                'Đặt phòng đã xác nhận': 'Booking Confirmed',
+                'Đơn đặt phòng đã hủy': 'Booking Cancelled',
+                'Nhận phòng thành công': 'Checked In',
+                'Hoàn tất trả phòng': 'Check-out Completed'
+            };
+            const t = titleMap[title] || title || '';
+            let m = message || '';
+            m = m.replace(
+                /^Đơn (\S+) đã thanh toán trước thành công và sẵn sàng đón tiếp\.$/,
+                'Booking $1 advance payment succeeded and is ready for your stay.'
+            );
+            m = m.replace(
+                /^Đơn (\S+) đã được hủy\. Khoản trả trước ([0-9.,]+) đ đủ điều kiện hoàn 100%\.$/,
+                'Booking $1 has been cancelled. Advance payment of $2 VND is eligible for a 100% refund.'
+            );
+            m = m.replace(
+                /^Đơn (\S+) đã hủy theo yêu cầu\.$/,
+                'Booking $1 has been cancelled per request.'
+            );
+            m = m.replace(
+                /^Lựa chọn đặt phòng (\S+) đã được hủy thành công\.$/,
+                'Room selection $1 has been cancelled successfully.'
+            );
+            m = m.replace(
+                /^Quý khách đã nhận phòng cho đơn (\S+)\. Chúc quý khách kỳ nghỉ trọn vẹn!$/,
+                'You are checked in for booking $1. Enjoy a wonderful stay!'
+            );
+            m = m.replace(
+                /^Đơn (\S+) đã hoàn tất thanh toán\. Kính mời quý khách gửi đánh giá trải nghiệm!$/,
+                'Booking $1 has been settled. We invite you to share a review of your stay!'
+            );
+            return { title: t, message: m };
+        },
         handleIncoming: function (payload) {
             if (!payload || resolveCurrentAuthUser() === 'guest') return;
             const entry = {
                 id: String(Date.now()) + '_' + Math.random().toString(36).slice(2, 7),
                 eventType: payload.eventType || 'BOOKING_EVENT',
-                title: payload.title || 'Thông báo từ UTEHotel',
+                title: payload.title || (isEnLocale() ? 'Notification from UTEHotel' : 'Thông báo từ UTEHotel'),
                 message: payload.message || '',
                 bookingCode: payload.bookingCode || '',
                 targetUrl: this.resolveSafeUrl(payload.targetUrl),
@@ -723,10 +809,11 @@
             this.writeItems(items);
             this.renderUI();
 
+            const translated = this.translateNotification(entry.title, entry.message);
             const iconMeta = this.resolveIconMeta(entry.eventType);
             window.showUteToast(
-                escapeWishlistHtml(entry.title),
-                escapeWishlistHtml(entry.message),
+                escapeWishlistHtml(translated.title),
+                escapeWishlistHtml(translated.message),
                 iconMeta.toastIcon
             );
         },
@@ -746,7 +833,7 @@
             if (!isoStr) return '';
             const d = new Date(isoStr);
             if (Number.isNaN(d.getTime())) return '';
-            return d.toLocaleString('vi-VN', {
+            return d.toLocaleString(isEnLocale() ? 'en-GB' : 'vi-VN', {
                 day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
             });
         },
@@ -767,7 +854,7 @@
             if (!listEl) return;
 
             if (items.length === 0) {
-                listEl.innerHTML = '<div class="px-3 py-4 text-center small text-muted">Chưa có thông báo mới.</div>';
+                listEl.innerHTML = '<div class="px-3 py-4 text-center small text-muted">' + (isEnLocale() ? 'No new notifications yet.' : 'Chưa có thông báo mới.') + '</div>';
                 return;
             }
 
@@ -777,13 +864,14 @@
                 const bgStyle = it.read ? '' : 'background-color: #FAF6EE;';
                 const safeHref = escapeWishlistHtml(self.resolveSafeUrl(it.targetUrl));
                 const timeText = self.formatTimestamp(it.timestamp);
+                const translated = self.translateNotification(it.title, it.message);
                 return '<a href="' + safeHref + '" class="d-block px-3 py-2 border-bottom text-decoration-none notification-dropdown-item" ' +
                        'style="' + bgStyle + ' border-color: var(--ute-border) !important;" data-notif-id="' + escapeWishlistHtml(it.id) + '">' +
                            '<div class="d-flex align-items-start gap-2">' +
                                '<i class="bi ' + iconMeta.listIcon + ' mt-1"></i>' +
                                '<div class="flex-grow-1 small">' +
-                                   '<div class="fw-semibold text-dark">' + escapeWishlistHtml(it.title) + '</div>' +
-                                   '<div class="text-secondary" style="font-size: 0.78rem; line-height: 1.4;">' + escapeWishlistHtml(it.message) + '</div>' +
+                                   '<div class="fw-semibold text-dark">' + escapeWishlistHtml(translated.title) + '</div>' +
+                                   '<div class="text-secondary" style="font-size: 0.78rem; line-height: 1.4;">' + escapeWishlistHtml(translated.message) + '</div>' +
                                    (timeText ? ('<div class="text-muted mt-1" style="font-size: 0.7rem;">' + escapeWishlistHtml(timeText) + '</div>') : '') +
                                '</div>' +
                            '</div>' +
@@ -835,6 +923,16 @@
 
     document.addEventListener('DOMContentLoaded', function () {
         syncAuthUserTransition();
+        document.querySelectorAll('[data-lang-switch]').forEach(function (link) {
+            link.addEventListener('click', function (e) {
+                const targetLang = link.getAttribute('data-lang-switch');
+                if (!targetLang) return;
+                e.preventDefault();
+                const currentUrl = new URL(window.location.href);
+                currentUrl.searchParams.set('lang', targetLang);
+                window.location.href = currentUrl.toString();
+            });
+        });
         document.querySelectorAll('form[action$="/logout"]').forEach(function (logoutForm) {
             logoutForm.addEventListener('submit', function () {
                 try {
@@ -901,7 +999,7 @@
                         if (body.success) {
                             newsletterFeedback.classList.add('text-warning');
                             newsletterFeedback.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>' + body.message;
-                            window.showUteToast('Newsletter Subscribed', body.message, 'bi-envelope-check-fill text-warning');
+                            window.showUteToast(isEnLocale() ? 'Newsletter Subscribed' : 'Đăng ký bản tin thành công', body.message, 'bi-envelope-check-fill text-warning');
                             newsletterForm.reset();
                         } else {
                             newsletterFeedback.classList.add('text-danger');
@@ -912,7 +1010,7 @@
                     .catch(function () {
                         newsletterFeedback.classList.remove('d-none');
                         newsletterFeedback.classList.add('text-danger');
-                        newsletterFeedback.textContent = 'Không thể kết nối máy chủ, vui lòng thử lại sau.';
+                        newsletterFeedback.textContent = isEnLocale() ? 'Unable to connect to the server. Please try again later.' : 'Không thể kết nối máy chủ, vui lòng thử lại sau.';
                     });
             });
         }

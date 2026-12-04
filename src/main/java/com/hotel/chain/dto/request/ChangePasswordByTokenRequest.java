@@ -14,16 +14,16 @@ import lombok.*;
 @Builder
 public class ChangePasswordByTokenRequest {
 
-    @NotBlank(message = "Thiếu liên kết đổi mật khẩu")
+    @NotBlank(message = "{auth.validation.tokenMissing}")
     private String token;
 
-    @NotBlank(message = "Vui lòng nhập mật khẩu tạm do quản trị viên cấp")
+    @NotBlank(message = "{auth.validation.tempPasswordRequired}")
     private String temporaryPassword;
 
-    @NotBlank(message = "Vui lòng nhập mật khẩu mới")
-    @Size(min = 6, max = 100, message = "Mật khẩu mới phải có ít nhất 6 ký tự")
+    @NotBlank(message = "{auth.validation.newPasswordRequired}")
+    @Size(min = 6, max = 100, message = "{auth.validation.newPasswordSize}")
     private String newPassword;
 
-    @NotBlank(message = "Vui lòng xác nhận mật khẩu mới")
+    @NotBlank(message = "{auth.validation.confirmNewPasswordRequired}")
     private String confirmPassword;
 }

@@ -2,9 +2,11 @@ package com.hotel.chain.service.impl;
 
 import com.hotel.chain.entity.Booking;
 import com.hotel.chain.service.EmailService;
+import com.hotel.chain.service.I18nTextService;
 import com.hotel.chain.service.QrInvoiceService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -32,54 +34,80 @@ public class EmailServiceImpl implements EmailService {
 
     private final AsyncEmailSender asyncEmailSender;
     private final QrInvoiceService qrInvoiceService;
+    private final I18nTextService i18nTextService;
     private final String baseUrl;
 
     public EmailServiceImpl(
         AsyncEmailSender asyncEmailSender,
         QrInvoiceService qrInvoiceService,
+        I18nTextService i18nTextService,
         @Value("${app.base-url:http://localhost:8889}") String baseUrl
     ) {
         this.asyncEmailSender = asyncEmailSender;
         this.qrInvoiceService = qrInvoiceService;
+        this.i18nTextService = i18nTextService;
         this.baseUrl = baseUrl;
     }
 
     @Override
     public void sendConfirmationEmail(String toEmail, String fullName, String confirmationToken) {
+        Locale locale = LocaleContextHolder.getLocale();
+        boolean en = i18nTextService.isEn(locale);
         Map<String, Object> context = new HashMap<>();
+        context.put("isEn", en);
         context.put("fullName", fullName);
-        context.put("confirmationUrl", baseUrl + "/confirm-account?token=" + confirmationToken);
-        asyncEmailSender.send(toEmail,
-            "Xác nhận tài khoản UTEHotel của bạn",
-            "email/account-confirmation", context);
+        context.put("confirmationUrl", baseUrl + "/confirm-account?token=" + confirmationToken + (en ? "&lang=en" : ""));
+        asyncEmailSender.send(
+            toEmail,
+            en ? "Confirm Your UTEHotel Account" : "Xác nhận tài khoản UTEHotel của bạn",
+            "email/account-confirmation",
+            context,
+            locale
+        );
     }
 
     @Override
     public void sendPasswordResetEmail(String toEmail, String fullName, String otp, long expiryMinutes) {
+        Locale locale = LocaleContextHolder.getLocale();
+        boolean en = i18nTextService.isEn(locale);
         Map<String, Object> context = new HashMap<>();
+        context.put("isEn", en);
         context.put("fullName", fullName);
         context.put("otp", otp);
         context.put("expiryMinutes", expiryMinutes);
-        context.put("resetUrl", baseUrl + "/reset-password?otp=" + otp);
-        asyncEmailSender.send(toEmail,
-            "Mã xác thực khôi phục mật khẩu UTEHotel",
-            "email/password-reset", context);
+        context.put("resetUrl", baseUrl + "/reset-password?otp=" + otp + (en ? "&lang=en" : ""));
+        asyncEmailSender.send(
+            toEmail,
+            en ? "UTEHotel Password Reset Verification Code" : "Mã xác thực khôi phục mật khẩu UTEHotel",
+            "email/password-reset",
+            context,
+            locale
+        );
     }
 
     @Override
     public void sendPasswordChangeEmail(String toEmail, String fullName, String resetToken, long expiryHours) {
+        Locale locale = LocaleContextHolder.getLocale();
+        boolean en = i18nTextService.isEn(locale);
         Map<String, Object> context = new HashMap<>();
+        context.put("isEn", en);
         context.put("fullName", fullName);
         context.put("expiryHours", expiryHours);
-        context.put("changePasswordUrl", baseUrl + "/change-password?token=" + resetToken);
-        asyncEmailSender.send(toEmail,
-            "Yêu cầu đổi mật khẩu tài khoản UTEHotel",
-            "email/password-change", context);
+        context.put("changePasswordUrl", baseUrl + "/change-password?token=" + resetToken + (en ? "&lang=en" : ""));
+        asyncEmailSender.send(
+            toEmail,
+            en ? "UTEHotel Password Change Request" : "Yêu cầu đổi mật khẩu tài khoản UTEHotel",
+            "email/password-change",
+            context,
+            locale
+        );
     }
 
     @Override
     public void sendBookingConfirmationEmail(Booking booking) {
-        Map<String, Object> context = bookingContext(booking);
+        Locale locale = LocaleContextHolder.getLocale();
+        boolean en = i18nTextService.isEn(locale);
+        Map<String, Object> context = bookingContext(booking, en);
         String lookupUrl = (String) context.get("lookupUrl");
         Map<String, byte[]> inlineImages = Collections.emptyMap();
         try {
@@ -97,37 +125,48 @@ public class EmailServiceImpl implements EmailService {
 
         asyncEmailSender.send(
             emailOf(booking),
-            "Xác nhận đặt phòng " + booking.getBookingCode() + " - UTEHotel",
+            (en ? "Booking Confirmation " : "Xác nhận đặt phòng ") + booking.getBookingCode() + " - UTEHotel",
             "email/booking-confirmed",
             context,
-            inlineImages
+            inlineImages,
+            locale
         );
     }
 
     @Override
     public void sendCancellationEmail(Booking booking, boolean refundEligible) {
-        Map<String, Object> context = bookingContext(booking);
+        Locale locale = LocaleContextHolder.getLocale();
+        boolean en = i18nTextService.isEn(locale);
+        Map<String, Object> context = bookingContext(booking, en);
         context.put("refundEligible", refundEligible);
-        context.put("refundAmount", formatMoney(refundEligible ? booking.getDepositAmount() : null));
-        asyncEmailSender.send(emailOf(booking),
-            "Hủy đặt phòng " + booking.getBookingCode() + " - UTEHotel",
-            "email/booking-cancelled", context);
+        context.put("refundAmount", formatMoney(refundEligible ? booking.getDepositAmount() : null, en));
+        asyncEmailSender.send(
+            emailOf(booking),
+            (en ? "Booking Cancellation " : "Hủy đặt phòng ") + booking.getBookingCode() + " - UTEHotel",
+            "email/booking-cancelled",
+            context,
+            locale
+        );
     }
 
-    private Map<String, Object> bookingContext(Booking booking) {
+    private Map<String, Object> bookingContext(Booking booking, boolean en) {
         Map<String, Object> context = new HashMap<>();
         String customerPhone = booking.getCustomer() != null ? booking.getCustomer().getPhone() : null;
         String lookupUrl = qrInvoiceService.buildDefaultLookupUrl(booking.getBookingCode(), customerPhone);
+        if (en && lookupUrl != null && !lookupUrl.contains("lang=")) {
+            lookupUrl = lookupUrl + (lookupUrl.contains("?") ? "&lang=en" : "?lang=en");
+        }
 
+        context.put("isEn", en);
         context.put("bookingCode", booking.getBookingCode());
         context.put("customerName",
-            booking.getCustomer() != null ? booking.getCustomer().getFullName() : "Quý khách");
+            booking.getCustomer() != null ? booking.getCustomer().getFullName() : (en ? "Valued Guest" : "Quý khách"));
         context.put("customerPhone", customerPhone != null ? customerPhone : "");
 
         if (booking.getBranch() != null) {
-            context.put("branchName", booking.getBranch().getBranchName());
+            context.put("branchName", i18nTextService.branchName(booking.getBranch().getBranchName(), en));
             context.put("branchAddress",
-                booking.getBranch().getAddress() + ", " + booking.getBranch().getCity());
+                i18nTextService.branchAddress(booking.getBranch().getAddress(), booking.getBranch().getCity(), en));
             context.put("branchPhone",
                 booking.getBranch().getPhone() != null ? booking.getBranch().getPhone() : "1900 6868");
         } else {
@@ -141,13 +180,13 @@ public class EmailServiceImpl implements EmailService {
         context.put("checkIn", formatDate(booking.getCheckInDate()));
         context.put("checkOut", formatDate(booking.getCheckOutDate()));
         context.put("nights", nightsBetween(booking.getCheckInDate(), booking.getCheckOutDate()));
-        context.put("roomTypes", roomTypeNames(booking));
+        context.put("roomTypes", roomTypeNames(booking, en));
         context.put("roomNumbers", roomNumbers(booking));
-        context.put("totalAmount", formatMoney(total));
-        context.put("depositAmount", formatMoney(deposit));
-        context.put("remainingAmount", formatMoney(remaining));
+        context.put("totalAmount", formatMoney(total, en));
+        context.put("depositAmount", formatMoney(deposit, en));
+        context.put("remainingAmount", formatMoney(remaining, en));
         context.put("lookupUrl", lookupUrl);
-        context.put("homeUrl", baseUrl + "/rooms");
+        context.put("homeUrl", baseUrl + (en ? "/rooms?lang=en" : "/rooms"));
         return context;
     }
 
@@ -163,15 +202,15 @@ public class EmailServiceImpl implements EmailService {
             .toList();
     }
 
-    private List<String> roomTypeNames(Booking booking) {
+    private List<String> roomTypeNames(Booking booking, boolean en) {
         if (booking.getBookingDetails() == null) {
             return List.of();
         }
         return booking.getBookingDetails().stream()
             .filter(detail -> !"CANCELLED".equalsIgnoreCase(detail.getStatus()))
             .map(detail -> detail.getRoom() != null && detail.getRoom().getRoomType() != null
-                ? detail.getRoom().getRoomType().getTypeName()
-                : "Phòng")
+                ? i18nTextService.roomName(detail.getRoom().getRoomType().getTypeName(), en)
+                : (en ? "Room" : "Phòng"))
             .distinct()
             .toList();
     }
@@ -191,10 +230,10 @@ public class EmailServiceImpl implements EmailService {
         return date != null ? DATE_FMT.format(date) : "";
     }
 
-    private String formatMoney(BigDecimal amount) {
+    private String formatMoney(BigDecimal amount, boolean en) {
         BigDecimal value = amount != null ? amount : BigDecimal.ZERO;
-        NumberFormat formatter = NumberFormat.getInstance(Locale.forLanguageTag("vi-VN"));
+        NumberFormat formatter = NumberFormat.getInstance(en ? Locale.US : Locale.forLanguageTag("vi-VN"));
         formatter.setMaximumFractionDigits(0);
-        return formatter.format(value) + " ₫";
+        return formatter.format(value) + (en ? " VND" : " ₫");
     }
 }

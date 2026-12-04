@@ -1,14 +1,22 @@
 package com.hotel.chain.controller.web.customer;
 
+import com.hotel.chain.service.I18nTextService;
+
+import com.hotel.chain.controller.web.InvoicePdfHttpSupport;
 import com.hotel.chain.dto.response.OnlineBookingResponseDTO;
 import com.hotel.chain.dto.response.ReviewDTO;
 import com.hotel.chain.dto.response.WishlistItemDTO;
+import com.hotel.chain.repository.InvoiceRepository;
+import com.hotel.chain.repository.PaymentRepository;
 import com.hotel.chain.security.CustomUserDetails;
 import com.hotel.chain.service.MembershipService;
 import com.hotel.chain.service.OnlineBookingService;
+import com.hotel.chain.service.QrInvoiceService;
 import com.hotel.chain.service.ReviewService;
 import com.hotel.chain.service.WishlistService;
 import com.hotel.chain.storage.CloudinaryStorageService;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -24,6 +32,7 @@ import java.util.List;
  * Controller Cổng khách hàng thành viên Sprint 3 (CUST01 - CUST04):
  * - /customer/bookings (CUST01)
  * - /customer/bookings/{id} (CUST02)
+ * - /customer/bookings/{id}/invoice (PDF hóa đơn)
  * - /customer/wishlist (CUST03)
  * - /customer/bookings/{id}/review (CUST04)
  */
@@ -38,6 +47,9 @@ public class CustomerPortalController {
     private final WishlistService wishlistService;
     private final ReviewService reviewService;
     private final CloudinaryStorageService cloudinaryStorageService;
+    private final InvoiceRepository invoiceRepository;
+    private final PaymentRepository paymentRepository;
+    private final QrInvoiceService qrInvoiceService;
 
     public CustomerPortalController(
         CustomerBookingHistorySupport bookingHistorySupport,
@@ -45,7 +57,10 @@ public class CustomerPortalController {
         MembershipService membershipService,
         WishlistService wishlistService,
         ReviewService reviewService,
-        CloudinaryStorageService cloudinaryStorageService
+        CloudinaryStorageService cloudinaryStorageService,
+        InvoiceRepository invoiceRepository,
+        PaymentRepository paymentRepository,
+        QrInvoiceService qrInvoiceService
     ) {
         this.bookingHistorySupport = bookingHistorySupport;
         this.onlineBookingService = onlineBookingService;
@@ -53,6 +68,9 @@ public class CustomerPortalController {
         this.wishlistService = wishlistService;
         this.reviewService = reviewService;
         this.cloudinaryStorageService = cloudinaryStorageService;
+        this.invoiceRepository = invoiceRepository;
+        this.paymentRepository = paymentRepository;
+        this.qrInvoiceService = qrInvoiceService;
     }
 
     @GetMapping("/bookings")
@@ -60,11 +78,25 @@ public class CustomerPortalController {
         @RequestParam(value = "status", required = false, defaultValue = "ALL") String statusFilter,
         @RequestParam(value = "bookingCode", required = false) String bookingCode,
         @RequestParam(value = "phone", required = false) String phone,
+        @RequestParam(value = "page", defaultValue = "0") int page,
+        @RequestParam(value = "size", defaultValue = "8") int size,
         @AuthenticationPrincipal CustomUserDetails userDetails,
         Model model
     ) {
-        bookingHistorySupport.populateModel(statusFilter, bookingCode, phone, userDetails, model, "/customer/bookings");
+        bookingHistorySupport.populateModel(statusFilter, bookingCode, phone, page, size, userDetails, model, "/customer/bookings");
         return "customer/bookings";
+    }
+
+    @GetMapping("/bookings/{id}/invoice")
+    public ResponseEntity<byte[]> downloadCustomerBookingInvoicePdf(
+        @PathVariable("id") Long bookingId,
+        @AuthenticationPrincipal CustomUserDetails userDetails,
+        HttpServletRequest request
+    ) {
+        OnlineBookingResponseDTO booking = onlineBookingService.getCustomerBookingDetail(bookingId, userDetails.getAccountId());
+        return InvoicePdfHttpSupport.buildInvoicePdfResponse(
+            booking, invoiceRepository, paymentRepository, qrInvoiceService, request
+        );
     }
 
     @GetMapping("/bookings/{id}")
@@ -76,7 +108,8 @@ public class CustomerPortalController {
         OnlineBookingResponseDTO booking = onlineBookingService.getCustomerBookingDetail(bookingId, userDetails.getAccountId());
         ReviewDTO existingReview = reviewService.getReviewByBookingForCustomer(bookingId, userDetails.getAccountId());
 
-        model.addAttribute("pageTitle", "Chi tiết đơn " + booking.getBookingCode());
+        model.addAttribute("pageTitle",
+            (I18nTextService.isCurrentLocaleEn() ? "Booking Details " : "Chi tiết đơn ") + booking.getBookingCode());
         model.addAttribute("booking", booking);
         model.addAttribute("existingReview", existingReview);
         model.addAttribute("loyalty", membershipService.getCustomerLoyaltySummary(userDetails.getAccountId()));
@@ -93,7 +126,8 @@ public class CustomerPortalController {
         LocalDate defaultCheckIn = LocalDate.now().plusDays(1);
         LocalDate defaultCheckOut = defaultCheckIn.plusDays(1);
 
-        model.addAttribute("pageTitle", "Danh sách phòng yêu thích");
+        model.addAttribute("pageTitle",
+            I18nTextService.isCurrentLocaleEn() ? "Saved Wishlist" : "Danh sách phòng yêu thích");
         model.addAttribute("wishlistItems", items);
         model.addAttribute("defaultCheckIn", defaultCheckIn);
         model.addAttribute("defaultCheckOut", defaultCheckOut);
@@ -153,7 +187,8 @@ public class CustomerPortalController {
         OnlineBookingResponseDTO booking = onlineBookingService.getCustomerBookingDetail(bookingId, accountId);
         ReviewDTO existingReview = reviewService.getReviewByBookingForCustomer(bookingId, accountId);
 
-        model.addAttribute("pageTitle", "Viết đánh giá - " + booking.getBookingCode());
+        model.addAttribute("pageTitle",
+            (I18nTextService.isCurrentLocaleEn() ? "Write Review - " : "Viết đánh giá - ") + booking.getBookingCode());
         model.addAttribute("booking", booking);
         model.addAttribute("existingReview", existingReview);
         model.addAttribute("ratingValue", ratingValue);

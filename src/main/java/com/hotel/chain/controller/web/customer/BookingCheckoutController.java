@@ -1,5 +1,7 @@
 package com.hotel.chain.controller.web.customer;
 
+import com.hotel.chain.service.I18nTextService;
+
 import com.hotel.chain.dto.response.BookingPricingQuoteDTO;
 import com.hotel.chain.dto.response.CustomerPrefillDTO;
 import com.hotel.chain.dto.response.RoomTypeDetailDTO;
@@ -105,7 +107,10 @@ public class BookingCheckoutController {
         boolean hasTierDiscount = quote.getTierDiscountPercent() != null
             && quote.getTierDiscountPercent().compareTo(BigDecimal.ZERO) > 0;
 
-        model.addAttribute("pageTitle", "Xác nhận thông tin đặt phòng - " + roomType.getTypeName());
+        boolean enCheckoutTitle = I18nTextService.isCurrentLocaleEn();
+        model.addAttribute("pageTitle", enCheckoutTitle
+            ? ("Booking Confirmation Details - " + I18nTextService.localizeRoomName(roomType.getTypeName(), true))
+            : ("Xác nhận thông tin đặt phòng - " + roomType.getTypeName()));
         model.addAttribute("roomType", roomType);
         model.addAttribute("checkIn", effCheckIn);
         model.addAttribute("checkOut", effCheckOut);

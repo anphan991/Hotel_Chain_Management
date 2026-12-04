@@ -1,5 +1,7 @@
 package com.hotel.chain.controller.web.pub;
 
+import com.hotel.chain.service.I18nTextService;
+
 import com.hotel.chain.dto.response.AmenityDTO;
 import com.hotel.chain.dto.response.BranchSummaryDTO;
 import com.hotel.chain.dto.response.RoomTypeSearchResultDTO;
@@ -33,7 +35,9 @@ public class HomeController {
             .mapToInt(b -> b.getTotalPhysicalRooms() != null ? b.getTotalPhysicalRooms() : 0)
             .sum();
 
-        model.addAttribute("pageTitle", "UTEHotel Collection - Hệ thống Khách sạn và Khu nghỉ dưỡng");
+        model.addAttribute("pageTitle", I18nTextService.isCurrentLocaleEn()
+            ? "UTEHotel Collection - Luxury Hotels & Resorts"
+            : "UTEHotel Collection - Hệ thống Khách sạn và Khu nghỉ dưỡng");
         model.addAttribute("branches", branches);
         model.addAttribute("featuredRooms", featuredRooms);
         model.addAttribute("amenities", amenities);

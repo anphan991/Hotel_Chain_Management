@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<html th:lang="${isEn == true ? 'en' : 'vi'}" lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Thông báo hủy đặt phòng UTEHotel</title>
+    <title th:text="${isEn == true ? 'UTEHotel Booking Cancellation Notice' : 'Thông báo hủy đặt phòng UTEHotel'}">Thông báo hủy đặt phòng UTEHotel</title>
 </head>
 <body style="margin:0; padding:0; background-color:#F1ECE3; font-family:Arial, Helvetica, sans-serif; color:#191816;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#F1ECE3; padding:24px 12px;">
@@ -19,18 +19,26 @@
                 </tr>
                 <tr>
                     <td style="padding:36px 32px 8px 32px;">
-                        <div style="font-size:11px; letter-spacing:2px; text-transform:uppercase; color:#9C7E54; font-weight:bold;">Hủy đặt phòng</div>
-                        <h1 style="font-family:Georgia,'Times New Roman',serif; font-weight:normal; font-size:26px; color:#191816; margin:12px 0 0 0;">
+                        <div style="font-size:11px; letter-spacing:2px; text-transform:uppercase; color:#9C7E54; font-weight:bold;"
+                             th:text="${isEn == true ? 'Booking Cancellation' : 'Hủy đặt phòng'}">Hủy đặt phòng</div>
+                        <h1 style="font-family:Georgia,'Times New Roman',serif; font-weight:normal; font-size:26px; color:#191816; margin:12px 0 0 0;"
+                            th:text="${isEn == true ? 'Your reservation has been cancelled' : 'Đơn đặt phòng đã được hủy'}">
                             Đơn đặt phòng đã được hủy
                         </h1>
                     </td>
                 </tr>
                 <tr>
                     <td style="padding:16px 32px 8px 32px; font-size:15px; line-height:1.7; color:#5D5850;">
-                        <p style="margin:0 0 14px 0;">Kính gửi <strong style="color:#24382C;" th:text="${customerName}">Quý khách</strong>,</p>
-                        <p style="margin:0;">
+                        <p style="margin:0 0 14px 0;">
+                            <span th:text="${isEn == true ? 'Dear ' : 'Kính gửi '}">Kính gửi </span><strong style="color:#24382C;" th:text="${customerName}">Quý khách</strong>,
+                        </p>
+                        <p th:unless="${isEn == true}" style="margin:0;">
                             Chúng tôi xác nhận đơn đặt phòng <strong style="color:#24382C;" th:text="${bookingCode}">BK-000000</strong>
                             của bạn đã được hủy thành công.
+                        </p>
+                        <p th:if="${isEn == true}" style="margin:0;">
+                            We confirm that your booking <strong style="color:#24382C;" th:text="${bookingCode}">BK-000000</strong>
+                            has been cancelled successfully.
                         </p>
                     </td>
                 </tr>
@@ -38,19 +46,22 @@
                     <td style="padding:12px 32px;">
                         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E5DDD0;">
                             <tr>
-                                <td colspan="2" style="background-color:#24382C; color:#FAF8F4; font-size:13px; letter-spacing:1px; padding:12px 18px;">
+                                <td colspan="2" style="background-color:#24382C; color:#FAF8F4; font-size:13px; letter-spacing:1px; padding:12px 18px;"
+                                    th:text="${isEn == true ? 'CANCELLED BOOKING DETAILS' : 'CHI TIẾT ĐƠN ĐÃ HỦY'}">
                                     CHI TIẾT ĐƠN ĐÃ HỦY
                                 </td>
                             </tr>
                             <tr>
-                                <td style="width:38%; padding:11px 18px; font-size:14px; color:#5D5850; background-color:#FAF8F4; border-top:1px solid #E5DDD0;">Chi nhánh</td>
+                                <td style="width:38%; padding:11px 18px; font-size:14px; color:#5D5850; background-color:#FAF8F4; border-top:1px solid #E5DDD0;"
+                                    th:text="${isEn == true ? 'Property' : 'Chi nhánh'}">Chi nhánh</td>
                                 <td style="padding:11px 18px; font-size:14px; color:#191816; border-top:1px solid #E5DDD0;">
                                     <span th:text="${branchName}">UTEHotel</span>
                                     <div style="font-size:12px; color:#5D5850;" th:text="${branchAddress}">Địa chỉ</div>
                                 </td>
                             </tr>
                             <tr>
-                                <td style="padding:11px 18px; font-size:14px; color:#5D5850; background-color:#FAF8F4; border-top:1px solid #E5DDD0;">Thời gian dự kiến</td>
+                                <td style="padding:11px 18px; font-size:14px; color:#5D5850; background-color:#FAF8F4; border-top:1px solid #E5DDD0;"
+                                    th:text="${isEn == true ? 'Scheduled Dates' : 'Thời gian dự kiến'}">Thời gian dự kiến</td>
                                 <td style="padding:11px 18px; font-size:14px; color:#191816; border-top:1px solid #E5DDD0;">
                                     <span th:text="${checkIn}">01/01/2026</span> &rarr; <span th:text="${checkOut}">02/01/2026</span>
                                 </td>
@@ -64,14 +75,23 @@
                                style="border:1px solid #E5DDD0; background-color:#FAF8F4;">
                             <tr>
                                 <td style="padding:18px 20px;">
-                                    <div th:if="${refundEligible}" style="font-size:15px; line-height:1.7; color:#5D5850;">
+                                    <div th:if="${refundEligible and isEn != true}" style="font-size:15px; line-height:1.7; color:#5D5850;">
                                         <div style="color:#24382C; font-weight:bold; margin-bottom:6px;">✓ Đủ điều kiện hoàn khoản phí trả trước</div>
                                         Khoản trả trước <strong th:text="${refundAmount}">0 ₫</strong> sẽ được hoàn lại trong vòng
                                         <strong>3 - 5 ngày làm việc</strong> tới tài khoản của quý khách.
                                     </div>
-                                    <div th:unless="${refundEligible}" style="font-size:15px; line-height:1.7; color:#5D5850;">
+                                    <div th:if="${refundEligible and isEn == true}" style="font-size:15px; line-height:1.7; color:#5D5850;">
+                                        <div style="color:#24382C; font-weight:bold; margin-bottom:6px;">✓ Eligible for Advance Deposit Refund</div>
+                                        Your advance payment of <strong th:text="${refundAmount}">0 VND</strong> will be refunded within
+                                        <strong>3 - 5 business days</strong> to your payment account.
+                                    </div>
+                                    <div th:if="${!refundEligible and isEn != true}" style="font-size:15px; line-height:1.7; color:#5D5850;">
                                         <div style="color:#9E5E44; font-weight:bold; margin-bottom:6px;">Thông tin chính sách hủy trong vòng 48 giờ</div>
                                         Theo chính sách lưu trú, đơn hủy trong vòng 48 giờ trước giờ nhận phòng tiêu chuẩn (14:00) không áp dụng hoàn lại khoản phí đã xác nhận trước.
+                                    </div>
+                                    <div th:if="${!refundEligible and isEn == true}" style="font-size:15px; line-height:1.7; color:#5D5850;">
+                                        <div style="color:#9E5E44; font-weight:bold; margin-bottom:6px;">Within 48-Hour Cancellation Window</div>
+                                        Under our stay policy, bookings cancelled within 48 hours of standard check-in time (14:00) are not eligible for an advance deposit refund.
                                     </div>
                                 </td>
                             </tr>
@@ -80,17 +100,23 @@
                 </tr>
                 <tr>
                     <td style="padding:16px 32px 36px 32px; font-size:13px; line-height:1.7; color:#5D5850;">
-                        <p style="margin:0;">
+                        <p th:unless="${isEn == true}" style="margin:0;">
                             Bạn muốn lên lịch trình mới? Ghé thăm
                             <a th:href="${homeUrl}" style="color:#24382C;">UTEHotel</a> để khám phá ưu đãi phòng trống.
                             Mọi thắc mắc xin liên hệ <span style="color:#24382C;" th:text="${supportEmail != null ? supportEmail : 'no-reply@utehotel.vn'}">support@utehotel.vn</span> hoặc phản hồi trực tiếp email này.
+                        </p>
+                        <p th:if="${isEn == true}" style="margin:0;">
+                            Planning another trip? Visit
+                            <a th:href="${homeUrl}" style="color:#24382C;">UTEHotel</a> to explore available rooms and offers.
+                            For assistance, contact <span style="color:#24382C;" th:text="${supportEmail != null ? supportEmail : 'no-reply@utehotel.vn'}">support@utehotel.vn</span> or reply directly to this email.
                         </p>
                     </td>
                 </tr>
                 <tr>
                     <td style="background-color:#191816; padding:20px 32px; color:#B9B3AA; font-size:12px; line-height:1.7;">
                         <div>UTEHotel Collection - Hotline <strong style="color:#FAF8F4;">1900 6868</strong> - <span style="color:#B9B3AA;" th:text="${supportEmail != null ? supportEmail : 'no-reply@utehotel.vn'}">support@utehotel.vn</span></div>
-                        <div style="margin-top:6px;">© 2026 UTEHotel Collection. Quý khách có thể phản hồi trực tiếp email này khi cần hỗ trợ.</div>
+                        <div style="margin-top:6px;"
+                             th:text="${isEn == true ? '© 2026 UTEHotel Collection. You may reply directly to this email if you need assistance.' : '© 2026 UTEHotel Collection. Quý khách có thể phản hồi trực tiếp email này khi cần hỗ trợ.'}">© 2026 UTEHotel Collection. Quý khách có thể phản hồi trực tiếp email này khi cần hỗ trợ.</div>
                     </td>
                 </tr>
             </table>

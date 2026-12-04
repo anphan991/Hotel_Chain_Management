@@ -8,9 +8,9 @@
         <div id="newsletter" class="p-4 p-lg-5 mb-5 border border-secondary border-opacity-25" style="background-color: #191D1A;">
             <div class="row align-items-center g-4">
                 <div class="col-lg-6">
-                    <div class="ute-kicker-light mb-2">UTEHotel Newsletter</div>
-                    <h4 class="font-serif text-white mb-2">Nhận đặc quyền lưu trú cùng ưu đãi theo&nbsp;mùa</h4>
-                    <p class="small mb-0 text-white-50">
+                    <div class="ute-kicker-light mb-2" th:text="#{footer.newsletter.kicker}">UTEHotel Newsletter</div>
+                    <h4 class="font-serif text-white mb-2" th:text="#{footer.newsletter.headline}">Nhận đặc quyền lưu trú cùng ưu đãi theo mùa</h4>
+                    <p class="small mb-0 text-white-50" th:text="#{footer.newsletter.desc}">
                         Cập nhật lịch trình Wellness Retreats, ưu đãi đặt phòng sớm cùng Member Rate giảm đến 15%.
                     </p>
                 </div>
@@ -19,10 +19,11 @@
                         <div class="col-sm-8">
                             <input type="email" id="newsletterEmail" name="email" required
                                    class="form-control bg-transparent text-white border-secondary py-2"
+                                   th:placeholder="#{footer.newsletter.placeholder}"
                                    placeholder="Nhập địa chỉ email của bạn">
                         </div>
                         <div class="col-sm-4">
-                            <button type="submit" class="btn btn-ute-bronze w-100 py-2">
+                            <button type="submit" class="btn btn-ute-bronze w-100 py-2" th:text="#{footer.newsletter.submit}">
                                 Đăng ký nhận tin
                             </button>
                         </div>
@@ -35,7 +36,7 @@
         <div class="row g-4 pb-4">
             <div class="col-lg-4 col-md-6">
                 <div class="font-serif text-white fs-4 mb-2" style="letter-spacing: 0.12em;">UTEHOTEL</div>
-                <p class="small text-white-50 mb-3" style="line-height: 1.75;">
+                <p class="small text-white-50 mb-3" style="line-height: 1.75;" th:text="#{footer.brand.desc}">
                     Chuỗi Sanctuary Resorts, Heritage Boutique Hotels và City Residences chú trọng trải nghiệm Wellness, kiến trúc bản địa và phát triển bền vững tại Việt Nam.
                 </p>
                 <div class="d-flex gap-3 fs-5">
@@ -45,28 +46,28 @@
                 </div>
             </div>
             <div class="col-lg-2 col-md-6">
-                <div class="ute-kicker-light mb-3">Điểm đến</div>
+                <div class="ute-kicker-light mb-3" th:text="#{footer.destinations.title}">Điểm đến</div>
                 <ul class="list-unstyled small">
-                    <li class="mb-2"><a th:href="@{/branches(city='Hà Nội')}">Hà Nội - Heritage</a></li>
-                    <li class="mb-2"><a th:href="@{/branches(city='Đà Nẵng')}">Đà Nẵng - Sanctuary</a></li>
-                    <li class="mb-2"><a th:href="@{/branches(city='TP. Hồ Chí Minh')}">Sài Gòn - Residences</a></li>
-                    <li class="mb-2"><a th:href="@{/rooms}">Tra cứu phòng trống</a></li>
+                    <li class="mb-2"><a th:href="@{/branches(city='Hà Nội')}" th:text="#{footer.destinations.hanoi}">Hà Nội - Heritage</a></li>
+                    <li class="mb-2"><a th:href="@{/branches(city='Đà Nẵng')}" th:text="#{footer.destinations.danang}">Đà Nẵng - Sanctuary</a></li>
+                    <li class="mb-2"><a th:href="@{/branches(city='TP. Hồ Chí Minh')}" th:text="#{footer.destinations.saigon}">Sài Gòn - Residences</a></li>
+                    <li class="mb-2"><a th:href="@{/rooms}" th:text="#{footer.destinations.searchRooms}">Tra cứu phòng trống</a></li>
                 </ul>
             </div>
             <div class="col-lg-3 col-md-6">
-                <div class="ute-kicker-light mb-3">Tiêu chuẩn lưu trú</div>
+                <div class="ute-kicker-light mb-3" th:text="#{footer.standards.title}">Tiêu chuẩn lưu trú</div>
                 <ul class="list-unstyled small text-white-50">
-                    <li class="mb-2">Check-in từ 14:00 - Check-out trước 12:00</li>
-                    <li class="mb-2">Hỗ trợ hủy miễn phí và hoàn khoản trả trước 48 giờ</li>
-                    <li class="mb-2">Hội viên VIP: Silver - Gold - Platinum</li>
+                    <li class="mb-2" th:text="#{footer.standards.checkinout}">Check-in từ 14:00 - Check-out trước 12:00</li>
+                    <li class="mb-2" th:text="#{footer.standards.cancelPolicy}">Hỗ trợ hủy miễn phí và hoàn khoản trả trước 48 giờ</li>
+                    <li class="mb-2" th:text="#{footer.standards.vipTiers}">Hội viên VIP: Silver - Gold - Platinum</li>
                 </ul>
             </div>
             <div class="col-lg-3 col-md-6">
-                <div class="ute-kicker-light mb-3">Tra cứu và Concierge 24/7</div>
+                <div class="ute-kicker-light mb-3" th:text="#{footer.concierge.title}">Tra cứu và Concierge 24/7</div>
                 <p class="small mb-2 text-white-50"><i class="bi bi-telephone me-2 text-warning"></i>Hotline: <strong class="text-white">1900 6868</strong></p>
                 <p class="small mb-3 text-white-50"><i class="bi bi-envelope me-2 text-warning"></i>concierge@utehotel.vn</p>
                 <a th:href="@{/lookup}" class="btn btn-ute-outline-light btn-sm mb-2">
-                    <i class="bi bi-qr-code-scan me-1"></i>Tra cứu hóa đơn
+                    <i class="bi bi-qr-code-scan me-1"></i><span th:text="#{footer.concierge.lookup}">Tra cứu hóa đơn</span>
                 </a>
             </div>
         </div>

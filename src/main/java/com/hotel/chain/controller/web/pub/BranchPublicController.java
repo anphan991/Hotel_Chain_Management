@@ -1,5 +1,7 @@
 package com.hotel.chain.controller.web.pub;
 
+import com.hotel.chain.service.I18nTextService;
+
 import com.hotel.chain.dto.response.BranchDetailDTO;
 import com.hotel.chain.dto.response.BranchSummaryDTO;
 import com.hotel.chain.exception.InvalidDateRangeException;
@@ -51,7 +53,8 @@ public class BranchPublicController {
             .distinct()
             .collect(Collectors.toList());
 
-        model.addAttribute("pageTitle", "Hệ Thống Điểm Đến UTEHotel Toàn Quốc");
+        model.addAttribute("pageTitle",
+            I18nTextService.isCurrentLocaleEn() ? "UTEHotel Collection Destinations" : "Hệ Thống Điểm Đến UTEHotel Toàn Quốc");
         model.addAttribute("branches", filteredBranches);
         model.addAttribute("availableCities", availableCities);
         model.addAttribute("selectedCity", city);
@@ -86,7 +89,8 @@ public class BranchPublicController {
             .filter(b -> !b.getId().equals(branchId))
             .collect(Collectors.toList());
 
-        model.addAttribute("pageTitle", branch.getBranchName());
+        model.addAttribute("pageTitle",
+            I18nTextService.localizeBranchName(branch.getBranchName(), I18nTextService.isCurrentLocaleEn()));
         model.addAttribute("branch", branch);
         model.addAttribute("otherBranches", otherBranches);
         model.addAttribute("checkIn", effCheckIn);

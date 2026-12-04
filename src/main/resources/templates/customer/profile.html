@@ -3,7 +3,7 @@
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layout/main}">
 <head>
-    <title>Hồ sơ hội viên và điểm thưởng - UTEHotel Collection</title>
+    <title th:text="#{profile.title}">Hồ sơ hội viên và điểm thưởng - UTEHotel Collection</title>
 </head>
 <body>
 <div layout:fragment="content">
@@ -12,13 +12,13 @@
         <div class="container py-2">
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-2 small">
-                    <li class="breadcrumb-item"><a th:href="@{/}" class="text-white-50 text-decoration-none">Trang chủ</a></li>
-                    <li class="breadcrumb-item active text-white" aria-current="page">Hồ sơ hội viên</li>
+                    <li class="breadcrumb-item"><a th:href="@{/}" class="text-white-50 text-decoration-none" th:text="#{nav.home}">Trang chủ</a></li>
+                    <li class="breadcrumb-item active text-white" aria-current="page" th:text="#{profile.breadcrumb}">Hồ sơ hội viên</li>
                 </ol>
             </nav>
             <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
                 <div>
-                    <div class="ute-kicker-light mb-1">Chương trình UTEHotel Honors</div>
+                    <div class="ute-kicker-light mb-1" th:text="#{profile.kicker}">Chương trình UTEHotel Honors</div>
                     <h1 class="h2 font-serif fw-normal mb-1" th:text="${loyalty.fullName}">Hoàng Văn Khách</h1>
                     <p class="text-white-50 small mb-0">
                         <span th:text="${loyalty.email}">khach1@gmail.com</span> -
@@ -27,7 +27,7 @@
                 </div>
                 <div class="d-flex flex-wrap gap-2">
                     <a th:href="@{/rooms}" class="btn btn-ute-bronze btn-sm">
-                        <i class="bi bi-calendar2-check me-1"></i>Đặt phòng ngay
+                        <i class="bi bi-calendar2-check me-1"></i><span th:text="#{profile.bookNow}">Đặt phòng ngay</span>
                     </a>
                 </div>
             </div>
@@ -45,7 +45,7 @@
                         <div>
                             <div class="d-flex justify-content-between align-items-start mb-3">
                                 <div>
-                                    <div class="ute-kicker-light mb-1">Hạng thành viên hiện tại</div>
+                                    <div class="ute-kicker-light mb-1" th:text="#{profile.tier.kicker}">Hạng thành viên hiện tại</div>
                                     <h2 class="font-serif fw-normal mb-0" th:text="${loyalty.currentRankName}">Gold Member</h2>
                                 </div>
                                 <span class="badge rounded-1 px-3 py-2"
@@ -55,7 +55,7 @@
 
                             <div class="mt-4">
                                 <div class="d-flex justify-content-between small text-white-50 mb-1">
-                                    <span>Chi tiêu tích lũy</span>
+                                    <span th:text="#{profile.tier.totalSpent}">Chi tiêu tích lũy</span>
                                     <strong class="text-white" th:text="${#numbers.formatDecimal(loyalty.totalSpent, 0, 'COMMA', 0, 'POINT') + ' đ'}">18,500,000 đ</strong>
                                 </div>
                                 <div class="progress rounded-0 mb-2" style="height: 8px; background-color: rgba(255,255,255,0.16);">
@@ -64,25 +64,25 @@
                                          th:aria-valuenow="${loyalty.progressPercent}" aria-valuemin="0" aria-valuemax="100"></div>
                                 </div>
                                 <div class="small text-white-50" th:if="${loyalty.nextRank != null}">
-                                    Cần thêm <strong class="text-warning" th:text="${#numbers.formatDecimal(loyalty.amountToNextTier, 0, 'COMMA', 0, 'POINT') + ' đ'}">11,500,000 đ</strong>
-                                    để lên hạng <strong class="text-white" th:text="${loyalty.nextRankName}">Platinum Member</strong>.
+                                    <span th:text="#{profile.tier.needPrefix}">Cần thêm</span> <strong class="text-warning" th:text="${#numbers.formatDecimal(loyalty.amountToNextTier, 0, 'COMMA', 0, 'POINT') + ' đ'}">11,500,000 đ</strong>
+                                    <span th:text="#{profile.tier.needSuffix}">để lên hạng</span> <strong class="text-white" th:text="${loyalty.nextRankName}">Platinum Member</strong>.
                                 </div>
                                 <div class="small text-warning" th:if="${loyalty.nextRank == null}">
-                                    <i class="bi bi-stars me-1"></i>Bạn đang ở hạng cao nhất trong hệ thống UTEHotel Honors.
+                                    <i class="bi bi-stars me-1"></i><span th:text="#{profile.tier.maxTier}">Bạn đang ở hạng cao nhất trong hệ thống UTEHotel Honors.</span>
                                 </div>
                             </div>
                         </div>
 
                         <div class="mt-4 pt-3 border-top border-white border-opacity-25 d-flex justify-content-between align-items-center">
                             <div>
-                                <div class="small text-white-50">Số dư điểm khả dụng</div>
+                                <div class="small text-white-50" th:text="#{profile.tier.availablePoints}">Số dư điểm khả dụng</div>
                                 <div class="font-serif fs-2 text-white">
-                                    <span th:text="${loyalty.loyaltyPoints}">650</span> <span class="fs-6 text-warning">điểm</span>
+                                    <span th:text="${loyalty.loyaltyPoints}">650</span> <span class="fs-6 text-warning" th:text="#{profile.tier.pointsWord}">điểm</span>
                                 </div>
                             </div>
                             <div class="text-end small text-white-50">
-                                <div>Quy đổi trực tiếp</div>
-                                <strong class="text-white">1 điểm = 1.000 đ</strong>
+                                <div th:text="#{profile.tier.directRedeem}">Quy đổi trực tiếp</div>
+                                <strong class="text-white" th:text="#{profile.tier.pointRate}">1 điểm = 1.000 đ</strong>
                             </div>
                         </div>
                     </div>
@@ -91,18 +91,18 @@
                 <!-- Bảng chính sách phân tầng theo chuỗi -->
                 <div class="col-lg-7">
                     <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
-                        <div class="ute-kicker-sage mb-1">Chính sách phân tầng mặc định</div>
-                        <h4 class="font-serif fw-normal mb-3">Quyền lợi từng hạng thành viên</h4>
+                        <div class="ute-kicker-sage mb-1" th:text="#{profile.policy.kicker}">Chính sách phân tầng mặc định</div>
+                        <h4 class="font-serif fw-normal mb-3" th:text="#{profile.policy.heading}">Quyền lợi từng hạng thành viên</h4>
                         <div class="table-responsive">
                             <table class="table table-sm align-middle small mb-2">
                                 <thead style="background-color: var(--ute-ivory);">
                                 <tr>
-                                    <th>Hạng</th>
-                                    <th class="text-end">Ngưỡng chi tiêu</th>
-                                    <th class="text-center">Giảm thường</th>
-                                    <th class="text-end">Credit dịch vụ</th>
-                                    <th class="text-center">Linh hoạt</th>
-                                    <th class="text-center">Thưởng mùa cao điểm</th>
+                                    <th th:text="#{profile.policy.colTier}">Hạng</th>
+                                    <th class="text-end" th:text="#{profile.policy.colThreshold}">Ngưỡng chi tiêu</th>
+                                    <th class="text-center" th:text="#{profile.policy.colDiscount}">Giảm thường</th>
+                                    <th class="text-end" th:text="#{profile.policy.colCredit}">Credit dịch vụ</th>
+                                    <th class="text-center" th:text="#{profile.policy.colFlexible}">Linh hoạt</th>
+                                    <th class="text-center" th:text="#{profile.policy.colSeasonal}">Thưởng mùa cao điểm</th>
                                 </tr>
                                 </thead>
                                 <tbody>
@@ -110,27 +110,26 @@
                                     th:classappend="${p.vipRank == loyalty.currentRank ? 'table-success bg-opacity-25 fw-semibold' : ''}">
                                     <td>
                                         <span th:text="${p.tierName}">Gold Member</span>
-                                        <span th:if="${p.vipRank == loyalty.currentRank}" class="badge bg-success ms-1" style="font-size: 0.62rem;">Hiện tại</span>
+                                        <span th:if="${p.vipRank == loyalty.currentRank}" class="badge bg-success ms-1" style="font-size: 0.62rem;" th:text="#{profile.policy.currentBadge}">Hiện tại</span>
                                     </td>
                                     <td class="text-end" th:text="${#numbers.formatDecimal(p.minTotalSpent, 0, 'COMMA', 0, 'POINT') + ' đ'}">15,000,000 đ</td>
                                     <td class="text-center" style="color: var(--ute-forest);">
                                         <strong th:text="${#numbers.formatDecimal(p.discountPercent, 0, 0) + '%'}">10%</strong>
                                     </td>
                                     <td class="text-end" th:text="${#numbers.formatDecimal(p.serviceCreditAmount, 0, 'COMMA', 0, 'POINT') + ' đ'}">200,000 đ</td>
-                                    <td class="text-center" th:text="${p.flexibleHours > 0 ? ('+' + p.flexibleHours + ' giờ') : 'Chuẩn'}">+2 giờ</td>
+                                    <td class="text-center" th:text="${p.flexibleHours > 0 ? ('+' + p.flexibleHours + ' ' + (p.flexibleHours == 1 ? #messages.msg('profile.policy.hourSingular') : #messages.msg('profile.policy.hourPlural'))) : #messages.msg('profile.policy.standard')}">+2 giờ</td>
                                     <td class="text-center">
-                                        <span th:text="${'+' + p.seasonalBonusPoints + ' điểm'}">+300 điểm</span>
+                                        <span th:text="${'+' + p.seasonalBonusPoints + ' ' + #messages.msg('profile.policy.ptsUnit')}">+300 điểm</span>
                                         <span th:if="${p.seasonalBonusCredit.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
                                               class="d-block text-muted" style="font-size: 0.7rem;"
-                                              th:text="${'+' + #numbers.formatDecimal(p.seasonalBonusCredit, 0, 'COMMA', 0, 'POINT') + ' đ credit'}">+150,000 đ</span>
+                                              th:text="${'+' + #numbers.formatDecimal(p.seasonalBonusCredit, 0, 'COMMA', 0, 'POINT') + ' ' + #messages.msg('profile.policy.creditUnit')}">+150,000 đ</span>
                                     </td>
                                 </tr>
                                 </tbody>
                             </table>
                         </div>
                         <p class="text-muted small mb-0">
-                            <i class="bi bi-info-circle me-1"></i>
-                            Trong mùa cao điểm (áp dụng bảng giá mùa vụ), hệ thống giữ nguyên giá niêm yết (không áp dụng giảm %) và tự động chuyển sang tặng thêm điểm thưởng cùng credit dịch vụ tùy chính sách từng chi nhánh.
+                            <i class="bi bi-info-circle me-1"></i><span th:text="#{profile.policy.seasonalNote}">Trong mùa cao điểm (áp dụng bảng giá mùa vụ), hệ thống giữ nguyên giá niêm yết (không áp dụng giảm %) và tự động chuyển sang tặng thêm điểm thưởng cùng credit dịch vụ tùy chính sách từng chi nhánh.</span>
                         </p>
                     </div>
                 </div>
@@ -140,27 +139,27 @@
             <div class="row g-4">
                 <div class="col-lg-6">
                     <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
-                        <div class="ute-kicker-sage mb-1">Biến động ví điểm</div>
-                        <h5 class="font-serif fw-normal mb-3">Lịch sử tích và đổi điểm</h5>
-                        <div th:if="${#lists.isEmpty(loyalty.transactions)}" class="text-muted small py-4 text-center">
+                        <div class="ute-kicker-sage mb-1" th:text="#{profile.wallet.kicker}">Biến động ví điểm</div>
+                        <h5 class="font-serif fw-normal mb-3" th:text="#{profile.wallet.heading}">Lịch sử tích và đổi điểm</h5>
+                        <div th:if="${#lists.isEmpty(loyalty.transactions)}" class="text-muted small py-4 text-center" th:text="#{profile.wallet.empty}">
                             Chưa có giao dịch điểm nào được ghi nhận.
                         </div>
                         <div class="table-responsive" th:if="${not #lists.isEmpty(loyalty.transactions)}">
                             <table class="table table-hover align-middle small mb-0">
                                 <thead style="background-color: var(--ute-ivory);">
                                 <tr>
-                                    <th>Thời gian</th>
-                                    <th>Nội dung</th>
-                                    <th class="text-end">Điểm</th>
-                                    <th class="text-end">Số dư</th>
+                                    <th th:text="#{profile.wallet.colTime}">Thời gian</th>
+                                    <th th:text="#{profile.wallet.colDesc}">Nội dung</th>
+                                    <th class="text-end" th:text="#{profile.wallet.colPoints}">Điểm</th>
+                                    <th class="text-end" th:text="#{profile.wallet.colBalance}">Số dư</th>
                                 </tr>
                                 </thead>
                                 <tbody>
                                 <tr th:each="tx : ${loyalty.transactions}">
                                     <td class="text-muted text-nowrap" th:text="${#temporals.format(tx.createdAt, 'dd/MM/yyyy HH:mm')}">27/11/2026</td>
                                     <td>
-                                        <div class="fw-semibold text-dark" th:text="${tx.transactionType.label}">Tích điểm</div>
-                                        <div class="text-muted" style="font-size: 0.75rem;" th:text="${tx.description}">Mô tả</div>
+                                        <div class="fw-semibold text-dark" th:text="${@i18n.loyaltyTxType(tx.transactionType)}">Tích điểm</div>
+                                        <div class="text-muted" style="font-size: 0.75rem;" th:text="${@i18n.loyaltyTxDesc(tx.description)}">Mô tả</div>
                                     </td>
                                     <td class="text-end fw-bold"
                                         th:classappend="${tx.pointsDelta >= 0 ? 'text-success' : 'text-danger'}"
@@ -177,14 +176,14 @@
                     <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
                         <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
                             <div>
-                                <div class="ute-kicker-sage mb-1">Giao dịch lưu trú</div>
-                                <h5 class="font-serif fw-normal mb-0">Đơn đặt phòng và đặc quyền áp dụng</h5>
+                                <div class="ute-kicker-sage mb-1" th:text="#{profile.bookings.kicker}">Giao dịch lưu trú</div>
+                                <h5 class="font-serif fw-normal mb-0" th:text="#{profile.bookings.heading}">Đơn đặt phòng và đặc quyền áp dụng</h5>
                             </div>
-                            <a th:href="@{/booking/my-bookings}" class="btn btn-ute-outline btn-sm text-nowrap">
+                            <a th:href="@{/booking/my-bookings}" class="btn btn-ute-outline btn-sm text-nowrap" th:text="#{profile.bookings.viewAll}">
                                 Xem tất cả
                             </a>
                         </div>
-                        <div th:if="${#lists.isEmpty(loyalty.recentBookings)}" class="text-muted small py-4 text-center">
+                        <div th:if="${#lists.isEmpty(loyalty.recentBookings)}" class="text-muted small py-4 text-center" th:text="#{profile.bookings.empty}">
                             Bạn chưa có đơn đặt phòng nào.
                         </div>
                         <div class="d-flex flex-column gap-2" th:if="${not #lists.isEmpty(loyalty.recentBookings)}">
@@ -194,18 +193,18 @@
                                        class="fw-bold text-decoration-none" style="color: var(--ute-forest);"
                                        th:text="${bk.bookingCode}">BK-0001</a>
                                     <span class="ute-member-badge"
-                                          th:text="${bk.status.name() == 'PENDING' ? 'Chờ xác nhận dịch vụ' : (bk.status.name() == 'CONFIRMED' ? 'Đã xác nhận' : (bk.status.name() == 'CHECKED_IN' ? 'Đang lưu trú' : (bk.status.name() == 'CHECKED_OUT' ? 'Hoàn tất' : 'Đã hủy')))}">Đã xác nhận</span>
+                                          th:text="${#messages.msg('profile.bookings.status.' + bk.status.name())}">Đã xác nhận</span>
                                 </div>
                                 <div class="small text-muted mb-1">
-                                    <span th:text="${bk.branch.branchName}">Chi nhánh</span> -
-                                    <span th:text="${#temporals.format(bk.checkInDate, 'dd-MM-yyyy')}">28-11-2026</span> đến
+                                    <span th:text="${@i18n.branchName(bk.branch.branchName)}">Chi nhánh</span> -
+                                    <span th:text="${#temporals.format(bk.checkInDate, 'dd-MM-yyyy')}">28-11-2026</span> <span th:text="#{profile.bookings.dateTo}">đến</span>
                                     <span th:text="${#temporals.format(bk.checkOutDate, 'dd-MM-yyyy')}">29-11-2026</span>
                                 </div>
                                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small pt-2 border-top" style="border-color: var(--ute-border) !important;">
                                     <span>
-                                        Tổng: <strong th:text="${#numbers.formatDecimal(bk.totalAmount, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</strong>
+                                        <span th:text="#{profile.bookings.totalLabel}">Tổng:</span> <strong th:text="${#numbers.formatDecimal(bk.totalAmount, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</strong>
                                         <span th:if="${bk.pointsUsed != null and bk.pointsUsed > 0}" class="text-success ms-2"
-                                              th:text="${'(Đã đổi ' + bk.pointsUsed + ' điểm)'}"></span>
+                                              th:text="${#messages.msg('profile.bookings.redeemedPrefix') + ' ' + bk.pointsUsed + ' ' + #messages.msg('profile.bookings.redeemedSuffix')}"></span>
                                     </span>
                                     <div class="d-flex align-items-center gap-2">
                                         <span th:if="${bk.serviceCreditGranted != null and bk.serviceCreditGranted.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
@@ -214,7 +213,7 @@
                                         <a th:if="${bk.status.name() != 'CANCELLED'}"
                                            th:href="@{${bk.status.name() == 'PENDING' ? '/booking/payment' : '/booking/success'}(bookingCode=${bk.bookingCode})}"
                                            class="text-decoration-none fw-semibold" style="color: var(--ute-forest);">
-                                            <span th:text="${bk.status.name() == 'PENDING' ? 'Tiếp tục xác nhận' : 'Xem chi tiết'}">Xem chi tiết</span>
+                                            <span th:text="${bk.status.name() == 'PENDING' ? #messages.msg('profile.bookings.continueConfirm') : #messages.msg('profile.bookings.viewDetail')}">Xem chi tiết</span>
                                         </a>
                                     </div>
                                 </div>
