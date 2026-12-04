@@ -99,6 +99,7 @@
                             <div class="text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.08em;" sec:authentication="authorities">ROLE</div>
                         </li>
                         <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item py-2" th:href="@{/admin/dashboard}"><i class="bi bi-speedometer2 me-2"></i>Quản trị hệ thống (Admin)</a></li>
+                        <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item py-2" th:href="@{/admin/accounts}"><i class="bi bi-people me-2"></i>Quản lý tài khoản &amp; Phân quyền</a></li>
                         <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item py-2" th:href="@{/admin/vip-policy}"><i class="bi bi-award me-2"></i>Chính sách thành viên VIP</a></li>
                         <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/manager/dashboard}"><i class="bi bi-diagram-3 me-2"></i>Quản lý chi nhánh</a></li>
                         <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/manager/rooms}"><i class="bi bi-door-open me-2"></i>Quản lý hạng phòng và phòng</a></li>

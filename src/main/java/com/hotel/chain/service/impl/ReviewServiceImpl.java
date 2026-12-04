@@ -1,6 +1,7 @@
 package com.hotel.chain.service.impl;
 
 import com.hotel.chain.dto.request.ReviewCreateRequest;
+import com.hotel.chain.dto.response.ImageUploadResultDTO;
 import com.hotel.chain.dto.response.ReviewDTO;
 import com.hotel.chain.entity.Account;
 import com.hotel.chain.entity.Booking;
@@ -11,7 +12,10 @@ import com.hotel.chain.entity.RoomType;
 import com.hotel.chain.entity.enums.BookingStatus;
 import com.hotel.chain.entity.enums.ReviewStatus;
 import com.hotel.chain.entity.enums.VipRank;
+import com.hotel.chain.exception.FileTooLargeException;
+import com.hotel.chain.exception.ImageStorageException;
 import com.hotel.chain.exception.ResourceNotFoundException;
+import com.hotel.chain.exception.UnsupportedImageFormatException;
 import com.hotel.chain.repository.BookingRepository;
 import com.hotel.chain.repository.ReviewRepository;
 import com.hotel.chain.service.ReviewService;
@@ -23,7 +27,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -88,9 +91,12 @@ public class ReviewServiceImpl implements ReviewService {
         List<String> uploadedUrls = new ArrayList<>(validFiles.size());
         for (MultipartFile file : validFiles) {
             try {
-                uploadedUrls.add(cloudinaryStorageService.uploadImage(file, "reviews"));
-            } catch (IOException ex) {
-                throw new IllegalStateException("Không thể tải ảnh lên hệ thống lưu trữ: " + ex.getMessage());
+                ImageUploadResultDTO uploaded = cloudinaryStorageService.uploadImage(file, "reviews");
+                uploadedUrls.add(uploaded.getImageUrl());
+            } catch (FileTooLargeException | UnsupportedImageFormatException ex) {
+                throw new IllegalArgumentException(ex.getMessage(), ex);
+            } catch (ImageStorageException ex) {
+                throw new IllegalStateException(ex.getMessage(), ex);
             }
         }
 

@@ -21,6 +21,7 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     List<Account> findByBranchId(Long branchId);
     List<Account> findByRole(Role role);
     Optional<Account> findByConfirmationToken(String confirmationToken);
+    Optional<Account> findByPasswordResetToken(String passwordResetToken);
 
     @Query("""
         SELECT a

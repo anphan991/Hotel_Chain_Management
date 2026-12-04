@@ -487,10 +487,10 @@
 | 5 | **Actor phụ** | - |
 | 6 | **Pre-condition** | Quản trị viên đã đăng nhập với quyền hạn cao nhất `ROLE_ADMIN`. |
 | 7 | **Trigger** | Admin chọn menu "Quản lý tài khoản & Phân quyền" (`/admin/accounts`). |
-| 8 | **Main Flow** | 1. Admin xem danh sách toàn bộ tài khoản có phân trang và bộ lọc theo vai trò (`Admin`, `Manager`, `Receptionist`, `Housekeeper`, `Customer`) và chi nhánh.<br>2. Admin chọn chỉnh sửa vai trò hoặc bổ nhiệm Quản lý chi nhánh (chọn vai trò `ROLE_MANAGER` và gán mã chi nhánh công tác tương ứng).<br>3. Hệ thống kiểm tra và cập nhật bảng `accounts`.<br>4. Hiển thị thông báo phân quyền thành công. |
-| 9 | **Alternative Flow** | 1a. Admin thực hiện tạm khóa tài khoản vi phạm chính sách (`is_active = false`) hoặc cấp lại mật khẩu cho tài khoản. |
-| 10 | **Exception Flow** | 2a. Admin vô tình thao tác tự khóa tài khoản của chính mình -> hệ thống cảnh báo và từ chối thao tác để đảm bảo an toàn vận hành. |
-| 11 | **Post-condition** | Vai trò và phạm vi dữ liệu chi nhánh của tài khoản được cập nhật tức thì trong hệ thống. |
+| 8 | **Main Flow** | 1. Admin xem danh sách toàn bộ tài khoản có phân trang và bộ lọc theo vai trò (`Admin`, `Manager`, `Receptionist`, `Housekeeper`, `Customer`) và chi nhánh.<br>2. Admin tạo tài khoản mới hoặc chỉnh sửa vai trò của tài khoản. **Chỉ với vai trò `ROLE_MANAGER`**, Admin mới được chọn và chỉnh sửa chi nhánh công tác tương ứng; các vai trò còn lại (Receptionist, Housekeeper, Customer...) được hiển thị thông tin chi nhánh ở chế độ **chỉ xem** trên dashboard và không thể thay đổi chi nhánh.<br>3. Hệ thống kiểm tra và cập nhật bảng `accounts`.<br>4. Hiển thị thông báo phân quyền thành công. |
+| 9 | **Alternative Flow** | 1a. Admin thực hiện tạm khóa/mở khóa tài khoản vi phạm chính sách (`is_active`).<br>1b. Admin cấp lại mật khẩu cho tài khoản: Admin nhập **mật khẩu tạm mới** cho tài khoản, hệ thống ghi nhận và gửi email chứa **liên kết đổi mật khẩu**.<br>1c. Người dùng mở liên kết trong email, **dùng mật khẩu tạm do Admin cấp để xác nhận**, sau đó đặt mật khẩu riêng của mình. Liên kết chỉ có hiệu lực trong 24 giờ và bị vô hiệu hóa ngay sau khi đổi mật khẩu thành công. |
+| 10 | **Exception Flow** | 2a. Admin vô tình thao tác tự khóa tài khoản của chính mình -> hệ thống cảnh báo và từ chối thao tác để đảm bảo an toàn vận hành.<br>2b. Admin gán vai trò `ROLE_MANAGER` mà không chọn chi nhánh công tác -> hệ thống từ chối và yêu cầu chọn chi nhánh.<br>1b. Liên kết đổi mật khẩu không tồn tại hoặc đã hết hạn -> hệ thống báo lỗi và đề nghị liên hệ Admin để cấp lại.<br>1c. Mật khẩu tạm nhập vào không khớp với mật khẩu Admin đã cấp -> hệ thống từ chối xác nhận. |
+| 11 | **Post-condition** | Vai trò, chi nhánh công tác (đối với Quản lý chi nhánh) và trạng thái hoạt động của tài khoản được cập nhật tức thì; mật khẩu mới do người dùng tự đặt được ghi nhận an toàn. |
 | 12 | **NFR liên quan** | REQ-036 (Security RBAC), REQ-041 (Auditing) |
 
 ---

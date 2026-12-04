@@ -37,6 +37,8 @@ CREATE TABLE IF NOT EXISTS accounts (
     is_active BOOLEAN DEFAULT TRUE,
     confirmation_token VARCHAR(64) NULL,           -- UC01: token xác nhận kích hoạt tài khoản
     confirmation_token_expires_at TIMESTAMP NULL,   -- UC01: hạn hiệu lực của token xác nhận
+    password_reset_token VARCHAR(64) NULL,          -- UC25: token đổi mật khẩu do Admin cấp
+    password_reset_token_expires_at TIMESTAMP NULL, -- UC25: hạn hiệu lực của liên kết đổi mật khẩu
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_account_branch FOREIGN KEY (branch_id) REFERENCES hotel_branches(id) ON DELETE SET NULL

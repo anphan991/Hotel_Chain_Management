@@ -59,6 +59,28 @@ public class GlobalExceptionHandler {
             .body(ApiErrorResponse.of("ROOM_UNAVAILABLE", ex.getMessage(), Collections.emptyList()));
     }
 
+    @ExceptionHandler(FileTooLargeException.class)
+    public ResponseEntity<ApiErrorResponse> handleFileTooLarge(FileTooLargeException ex) {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+            .body(ApiErrorResponse.of("FILE_TOO_LARGE", ex.getMessage(), Collections.emptyList()));
+    }
+
+    @ExceptionHandler(UnsupportedImageFormatException.class)
+    public ResponseEntity<ApiErrorResponse> handleUnsupportedImageFormat(UnsupportedImageFormatException ex) {
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+            .body(ApiErrorResponse.of("UNSUPPORTED_MEDIA_TYPE", ex.getMessage(), Collections.emptyList()));
+    }
+
+    @ExceptionHandler(ImageStorageException.class)
+    public ResponseEntity<ApiErrorResponse> handleImageStorage(ImageStorageException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+            .body(ApiErrorResponse.of(
+                "IMAGE_STORAGE_ERROR",
+                ex.getMessage(),
+                Collections.emptyList()
+            ));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiErrorResponse> handleValidationErrors(MethodArgumentNotValidException ex) {
         List<ApiErrorResponse.FieldErrorDetail> errors = ex.getBindingResult().getFieldErrors().stream()
@@ -101,17 +123,17 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public Object handleMaxUploadSize(
+    public Object handleMaxUploadSizeExceeded(
         MaxUploadSizeExceededException ex,
         HttpServletRequest request
     ) {
         String msg = "Kích thước tệp ảnh tải lên vượt quá giới hạn cho phép (tối đa 5MB mỗi ảnh).";
         if (isApiRequest(request)) {
-            return ResponseEntity.badRequest()
-                .body(ApiErrorResponse.of("UPLOAD_TOO_LARGE", msg, Collections.emptyList()));
+            return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+                .body(ApiErrorResponse.of("FILE_TOO_LARGE", msg, Collections.emptyList()));
         }
         ModelAndView mav = new ModelAndView("error/404");
-        mav.setStatus(HttpStatus.BAD_REQUEST);
+        mav.setStatus(HttpStatus.PAYLOAD_TOO_LARGE);
         mav.addObject("pageTitle", "Tệp tải lên quá lớn");
         mav.addObject("message", msg);
         return mav;
