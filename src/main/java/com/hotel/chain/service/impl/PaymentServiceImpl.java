@@ -36,9 +36,9 @@ import com.hotel.chain.service.MembershipService;
 import com.hotel.chain.service.OnlineBookingService;
 import com.hotel.chain.service.PaymentService;
 import com.hotel.chain.service.UserNotificationService;
+import com.hotel.chain.service.RoomRealtimeService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -82,7 +82,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final EmailService emailService;
     private final OnlineBookingService onlineBookingService;
     private final UserNotificationService userNotificationService;
-    private final SimpMessagingTemplate messagingTemplate;
+    private final RoomRealtimeService roomRealtime;
     private final String defaultBaseUrl;
     private final long payosHoldMinutes;
 
@@ -99,7 +99,7 @@ public class PaymentServiceImpl implements PaymentService {
         EmailService emailService,
         OnlineBookingService onlineBookingService,
         UserNotificationService userNotificationService,
-        SimpMessagingTemplate messagingTemplate,
+        RoomRealtimeService roomRealtime,
         @Value("${app.base-url:http://localhost:8080}") String defaultBaseUrl,
         @Value("${app.payos.hold-minutes:15}") long payosHoldMinutes
     ) {
@@ -115,7 +115,7 @@ public class PaymentServiceImpl implements PaymentService {
         this.emailService = emailService;
         this.onlineBookingService = onlineBookingService;
         this.userNotificationService = userNotificationService;
-        this.messagingTemplate = messagingTemplate;
+        this.roomRealtime = roomRealtime;
         this.defaultBaseUrl = defaultBaseUrl;
         this.payosHoldMinutes = payosHoldMinutes > 0 ? payosHoldMinutes : 15L;
     }
@@ -479,6 +479,7 @@ public class PaymentServiceImpl implements PaymentService {
             booking.setPayosCheckoutUrl(null);
             booking.setPayosQrCode(null);
             bookingRepository.save(booking);
+
         }
     }
 
@@ -681,7 +682,7 @@ public class PaymentServiceImpl implements PaymentService {
                     alert.put("refundAmount", refundAmount);
                     alert.put("branchId", detailed.getBranch().getId());
                     alert.put("timestamp", now.toString());
-                    messagingTemplate.convertAndSend(
+                    roomRealtime.sendAfterCommit(
                         "/topic/branch/" + detailed.getBranch().getId() + "/notifications",
                         alert
                     );
@@ -790,6 +791,17 @@ public class PaymentServiceImpl implements PaymentService {
             booking.setHoldExpiresAt(null);
             bookingRepository.save(booking);
 
+            if (!booking.getCheckInDate().isAfter(paidAt.toLocalDate())
+                && booking.getCheckOutDate().isAfter(paidAt.toLocalDate())) {
+                for (BookingDetail detail : activeDetailsOf(booking)) {
+                    Room room = detail.getRoom();
+                    if (room.getStatus() == RoomStatus.AVAILABLE
+                        && room.getCleaningStatus() == com.hotel.chain.entity.enums.CleaningStatus.CLEAN) {
+                        roomRealtime.roomChanged(room, RoomStatus.RESERVED.name(), booking.getCustomer().getFullName());
+                    }
+                }
+            }
+
             bookingRepository.findDetailedByBookingCode(booking.getBookingCode()).ifPresent(detailed -> {
                 try {
                     if (detailed.getCustomer() != null && StringUtils.hasText(detailed.getCustomer().getEmail())) {
@@ -808,7 +820,7 @@ public class PaymentServiceImpl implements PaymentService {
                         alert.put("depositAmount", detailed.getDepositAmount());
                         alert.put("branchId", detailed.getBranch().getId());
                         alert.put("timestamp", paidAt.toString());
-                        messagingTemplate.convertAndSend(
+                        roomRealtime.sendAfterCommit(
                             "/topic/branch/" + detailed.getBranch().getId() + "/notifications",
                             alert
                         );
