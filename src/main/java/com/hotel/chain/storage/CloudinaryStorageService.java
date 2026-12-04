@@ -2,6 +2,7 @@ package com.hotel.chain.storage;
 
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
+import com.hotel.chain.dto.response.ImageUploadResultDTO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -29,9 +30,9 @@ public class CloudinaryStorageService {
      * Upload ảnh lên Cloudinary
      * @param file File multipart từ form
      * @param subFolder Thư mục con (branches, rooms, avatars)
-     * @return URL an toàn (HTTPS) của ảnh
+     * @return Kết quả upload chứa secure_url và public_id
      */
-    public String uploadImage(MultipartFile file, String subFolder) throws IOException {
+    public ImageUploadResultDTO uploadImage(MultipartFile file, String subFolder) throws IOException {
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("File tải lên không được rỗng!");
         }
@@ -46,8 +47,12 @@ public class CloudinaryStorageService {
         ));
 
         String secureUrl = (String) uploadResult.get("secure_url");
-        log.info("Upload ảnh thành công lên Cloudinary: {}", secureUrl);
-        return secureUrl;
+        String publicId = (String) uploadResult.get("public_id");
+        log.info("Upload ảnh thành công lên Cloudinary: {} (publicId={})", secureUrl, publicId);
+        return ImageUploadResultDTO.builder()
+                .secureUrl(secureUrl)
+                .publicId(publicId)
+                .build();
     }
 
     /**

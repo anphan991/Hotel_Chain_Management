@@ -8,6 +8,7 @@ import com.hotel.chain.entity.enums.RoomStatus;
 import com.hotel.chain.exception.DuplicateResourceException;
 import com.hotel.chain.exception.ResourceNotFoundException;
 import com.hotel.chain.repository.*;
+import com.hotel.chain.dto.response.ImageUploadResultDTO;
 import com.hotel.chain.service.RoomTypeService;
 import com.hotel.chain.storage.CloudinaryStorageService;
 import lombok.RequiredArgsConstructor;
@@ -156,7 +157,8 @@ public class RoomTypeServiceImpl implements RoomTypeService {
         }
 
         try {
-            String secureUrl = cloudinaryStorageService.uploadImage(file, "rooms");
+            ImageUploadResultDTO uploadResult = cloudinaryStorageService.uploadImage(file, "rooms");
+            String secureUrl = uploadResult.getSecureUrl();
             List<RoomImage> existing = roomImageRepository.findByRoomTypeIdOrderByDisplayOrderAscIdAsc(roomTypeId);
 
             if (isPrimary) {
@@ -167,6 +169,7 @@ public class RoomTypeServiceImpl implements RoomTypeService {
             roomImageRepository.save(RoomImage.builder()
                 .roomType(roomType)
                 .imageUrl(secureUrl)
+                .cloudinaryPublicId(uploadResult.getPublicId())
                 .caption(caption != null && !caption.isBlank() ? caption.trim() : roomType.getTypeName())
                 .isPrimary(isPrimary || existing.isEmpty())
                 .displayOrder(existing.size() + 1)
