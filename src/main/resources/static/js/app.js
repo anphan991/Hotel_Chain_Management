@@ -54,6 +54,20 @@
         isAuthenticated: function () {
             return resolveCurrentAuthUser() !== 'guest';
         },
+        canUseServerWishlist: function () {
+            if (!this.isAuthenticated()) return false;
+            const flag = document.body ? document.body.getAttribute('data-can-customer-wishlist') : null;
+            return flag === 'true';
+        },
+        readGuestItems: function () {
+            try {
+                const raw = localStorage.getItem(WISHLIST_STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        },
         mapServerItem: function (dto) {
             return {
                 id: dto.roomTypeId,
@@ -64,20 +78,44 @@
             };
         },
         refreshFromServer: async function () {
-            if (!this.isAuthenticated()) {
+            if (!this.canUseServerWishlist()) {
                 this.serverItems = [];
                 this.serverLoaded = false;
                 this.renderUI();
                 return;
             }
             try {
-                const res = await fetch('/api/customer/wishlist', {
-                    credentials: 'same-origin',
-                    headers: { 'Accept': 'application/json' }
+                const guestIds = this.readGuestItems()
+                    .map(function (item) { return Number(item && item.id); })
+                    .filter(function (id) { return Number.isInteger(id) && id > 0; });
+
+                const uniqueGuestIds = guestIds.filter(function (id, index) {
+                    return guestIds.indexOf(id) === index;
                 });
-                if (!res.ok) return;
+
+                const res = uniqueGuestIds.length > 0
+                    ? await fetch('/api/customer/wishlist/sync', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({ roomTypeIds: uniqueGuestIds })
+                    })
+                    : await fetch('/api/customer/wishlist', {
+                        credentials: 'same-origin',
+                        headers: { 'Accept': 'application/json' }
+                    });
+
+                if (res.status === 401 || res.status === 403 || !res.ok) return;
                 const body = await res.json();
                 if (body && body.success && Array.isArray(body.data)) {
+                    if (uniqueGuestIds.length > 0) {
+                        try {
+                            localStorage.removeItem(WISHLIST_STORAGE_KEY);
+                        } catch (e) {}
+                    }
                     this.serverItems = body.data.map(this.mapServerItem);
                     this.serverLoaded = true;
                     this.renderUI();
@@ -88,12 +126,7 @@
             if (this.isAuthenticated()) {
                 return Array.isArray(this.serverItems) ? this.serverItems : [];
             }
-            try {
-                const raw = localStorage.getItem(WISHLIST_STORAGE_KEY);
-                return raw ? JSON.parse(raw) : [];
-            } catch (e) {
-                return [];
-            }
+            return this.readGuestItems();
         },
         saveItems: function (items) {
             if (this.isAuthenticated()) {
@@ -117,7 +150,12 @@
                 return this.has(idStr);
             }
 
-            if (this.isAuthenticated()) {
+            if (this.isAuthenticated() && !this.canUseServerWishlist()) {
+                window.showUteToast('Chức năng Khách hàng', 'Tài khoản nhân sự nội bộ không hỗ trợ lưu Wishlist cá nhân.', 'bi-info-circle text-warning');
+                return false;
+            }
+
+            if (this.canUseServerWishlist()) {
                 this.pendingIds[idStr] = true;
                 try {
                     const res = await fetch('/api/customer/wishlist/toggle', {
@@ -131,6 +169,10 @@
                     });
                     if (res.status === 401) {
                         window.showUteToast('Vui lòng đăng nhập', 'Phiên đăng nhập đã hết hạn, hãy đăng nhập lại để lưu Wishlist.', 'bi-person-lock text-warning');
+                        return false;
+                    }
+                    if (res.status === 403) {
+                        window.showUteToast('Không có quyền thao tác', 'Chỉ tài khoản khách hàng mới có thể lưu Wishlist.', 'bi-shield-lock text-warning');
                         return false;
                     }
                     const body = await res.json();
@@ -196,9 +238,12 @@
         },
         removeById: function (roomId) {
             const idStr = String(roomId);
-            if (this.isAuthenticated()) {
+            if (this.canUseServerWishlist()) {
                 const existing = (this.serverItems || []).find(function (item) { return String(item.id) === idStr; });
                 return this.toggle(existing || { id: Number(roomId), name: 'Hạng phòng' });
+            }
+            if (this.isAuthenticated()) {
+                return false;
             }
             const items = this.getItems().filter(function (item) { return String(item.id) !== idStr; });
             this.saveItems(items);

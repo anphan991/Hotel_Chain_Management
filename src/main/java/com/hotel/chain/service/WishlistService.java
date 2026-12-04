@@ -12,4 +12,6 @@ public interface WishlistService {
     List<Long> getWishlistRoomTypeIds(Long authenticatedAccountId);
 
     WishlistToggleResponseDTO toggleWishlist(Long roomTypeId, Long authenticatedAccountId);
+
+    List<WishlistItemDTO> syncWishlist(List<Long> roomTypeIds, Long authenticatedAccountId);
 }
