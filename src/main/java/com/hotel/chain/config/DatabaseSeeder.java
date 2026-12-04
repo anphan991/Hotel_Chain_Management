@@ -380,7 +380,7 @@ public class DatabaseSeeder implements CommandLineRunner {
             .build());
 
         // 6. Physical Rooms
-        roomRepository.save(Room.builder().branch(hanoi).roomType(hnStd).roomNumber("101").floorNum(1).status(RoomStatus.AVAILABLE).cleaningStatus(CleaningStatus.CLEAN).build());
+        Room room101Hn = roomRepository.save(Room.builder().branch(hanoi).roomType(hnStd).roomNumber("101").floorNum(1).status(RoomStatus.AVAILABLE).cleaningStatus(CleaningStatus.CLEAN).build());
         roomRepository.save(Room.builder().branch(hanoi).roomType(hnStd).roomNumber("102").floorNum(1).status(RoomStatus.AVAILABLE).cleaningStatus(CleaningStatus.CLEAN).build());
         Room room201Hn = roomRepository.save(Room.builder().branch(hanoi).roomType(hnDlx).roomNumber("201").floorNum(2).status(RoomStatus.RESERVED).cleaningStatus(CleaningStatus.CLEAN).build());
         Room room202Hn = roomRepository.save(Room.builder().branch(hanoi).roomType(hnDlx).roomNumber("202").floorNum(2).status(RoomStatus.OCCUPIED).cleaningStatus(CleaningStatus.CLEAN).build());
@@ -554,6 +554,7 @@ public class DatabaseSeeder implements CommandLineRunner {
             .build());
 
         seedMembershipPoliciesAndSamplePoints(danang, saigon, cust1);
+        seedCheckedOutBookingIfMissing(hanoi, cust1, receptionHn, room101Hn);
 
         log.info("Sample data initialization completed successfully.");
     }
@@ -630,12 +631,96 @@ public class DatabaseSeeder implements CommandLineRunner {
             }
         }
 
+        HotelBranch hanoi = branchRepository.findByBranchCode("CN-HANOI").orElse(null);
         HotelBranch danang = branchRepository.findByBranchCode("CN-DANANG").orElse(null);
         HotelBranch saigon = branchRepository.findByBranchCode("CN-SAIGON").orElse(null);
         Customer cust1 = accountRepository.findByUsername("customer1")
             .flatMap(acc -> customerRepository.findByAccountId(acc.getId()))
             .orElse(null);
+        Account receptionHn = accountRepository.findByUsername("reception_hn").orElse(null);
+        Room room101Hn = hanoi != null
+            ? roomRepository.findByBranchIdWithRoomType(hanoi.getId()).stream()
+                .filter(r -> "101".equals(r.getRoomNumber()))
+                .findFirst()
+                .orElse(null)
+            : null;
         seedMembershipPoliciesAndSamplePoints(danang, saigon, cust1);
+        seedCheckedOutBookingIfMissing(hanoi, cust1, receptionHn, room101Hn);
+    }
+
+    private void seedCheckedOutBookingIfMissing(
+        HotelBranch branch,
+        Customer customer,
+        Account receptionStaff,
+        Room room
+    ) {
+        if (branch == null || customer == null || room == null || bookingRepository.existsByBookingCode("BK-202610-DONE")) {
+            return;
+        }
+        LocalDate checkIn = LocalDate.now().minusDays(10);
+        LocalDate checkOut = LocalDate.now().minusDays(8);
+        BigDecimal nightlyPrice = room.getRoomType() != null && room.getRoomType().getBasePrice() != null
+            ? room.getRoomType().getBasePrice()
+            : new BigDecimal("1200000.00");
+        BigDecimal total = nightlyPrice.multiply(BigDecimal.valueOf(2));
+        BigDecimal deposit = nightlyPrice;
+
+        Booking doneBooking = bookingRepository.save(Booking.builder()
+            .bookingCode("BK-202610-DONE")
+            .branch(branch)
+            .customer(customer)
+            .createdByStaff(receptionStaff)
+            .bookingChannel("WEBSITE")
+            .checkInDate(checkIn)
+            .checkOutDate(checkOut)
+            .totalAmount(total)
+            .depositAmount(deposit)
+            .appliedVipRank(customer.getVipRank() != null ? customer.getVipRank() : VipRank.GOLD)
+            .loyaltyRewarded(true)
+            .status(BookingStatus.CHECKED_OUT)
+            .notes("Đơn đã hoàn tất trả phòng mẫu phục vụ kiểm thử đánh giá sau lưu trú (CUST04).")
+            .build());
+
+        bookingDetailRepository.save(BookingDetail.builder()
+            .booking(doneBooking)
+            .room(room)
+            .actualCheckIn(checkIn.atTime(14, 0))
+            .actualCheckOut(checkOut.atTime(11, 30))
+            .pricePerNight(nightlyPrice)
+            .numGuests(2)
+            .status("CHECKED_OUT")
+            .build());
+
+        Invoice doneInvoice = invoiceRepository.save(Invoice.builder()
+            .invoiceNumber("INV-BK-202610-DONE")
+            .booking(doneBooking)
+            .roomCharge(total)
+            .depositDeducted(deposit)
+            .totalAmount(total)
+            .remainingAmount(BigDecimal.ZERO)
+            .status(InvoiceStatus.PAID)
+            .issuedAt(checkOut.atTime(11, 35))
+            .build());
+
+        paymentRepository.save(Payment.builder()
+            .invoice(doneInvoice)
+            .amount(deposit)
+            .paymentMethod(PaymentMethod.BANK_TRANSFER)
+            .transactionType(TransactionType.DEPOSIT)
+            .transactionCode("SEED-DONE-DEP-01")
+            .paymentStatus(PaymentStatus.SUCCESS)
+            .receivedByStaff(receptionStaff)
+            .build());
+
+        paymentRepository.save(Payment.builder()
+            .invoice(doneInvoice)
+            .amount(total.subtract(deposit))
+            .paymentMethod(PaymentMethod.CASH)
+            .transactionType(TransactionType.FINAL_PAYMENT)
+            .transactionCode("SEED-DONE-FIN-01")
+            .paymentStatus(PaymentStatus.SUCCESS)
+            .receivedByStaff(receptionStaff)
+            .build());
     }
 
     private void seedMembershipPoliciesAndSamplePoints(HotelBranch danang, HotelBranch saigon, Customer cust1) {

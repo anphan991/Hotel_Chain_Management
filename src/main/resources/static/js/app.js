@@ -35,9 +35,59 @@
         }, 3400);
     };
 
-    // 2. Global Wishlist Manager (Client Interactive Drawer + Badge)
+    function escapeWishlistHtml(value) {
+        if (value == null) return '';
+        return String(value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    // 2. Global Wishlist Manager (DB AJAX Sync cho thành viên + Guest Preview Drawer)
     window.UteWishlist = {
+        serverItems: [],
+        serverLoaded: false,
+        pendingIds: {},
+
+        isAuthenticated: function () {
+            return resolveCurrentAuthUser() !== 'guest';
+        },
+        mapServerItem: function (dto) {
+            return {
+                id: dto.roomTypeId,
+                name: dto.typeName || 'UTEHotel Room',
+                branch: dto.branchName || 'UTEHotel Collection',
+                price: (Math.round(Number(dto.effectivePrice) || 0).toLocaleString('en-US') + ' đ/đêm'),
+                image: dto.primaryImageUrl || ''
+            };
+        },
+        refreshFromServer: async function () {
+            if (!this.isAuthenticated()) {
+                this.serverItems = [];
+                this.serverLoaded = false;
+                this.renderUI();
+                return;
+            }
+            try {
+                const res = await fetch('/api/customer/wishlist', {
+                    credentials: 'same-origin',
+                    headers: { 'Accept': 'application/json' }
+                });
+                if (!res.ok) return;
+                const body = await res.json();
+                if (body && body.success && Array.isArray(body.data)) {
+                    this.serverItems = body.data.map(this.mapServerItem);
+                    this.serverLoaded = true;
+                    this.renderUI();
+                }
+            } catch (e) {}
+        },
         getItems: function () {
+            if (this.isAuthenticated()) {
+                return Array.isArray(this.serverItems) ? this.serverItems : [];
+            }
             try {
                 const raw = localStorage.getItem(WISHLIST_STORAGE_KEY);
                 return raw ? JSON.parse(raw) : [];
@@ -46,6 +96,11 @@
             }
         },
         saveItems: function (items) {
+            if (this.isAuthenticated()) {
+                this.serverItems = items;
+                this.renderUI();
+                return;
+            }
             try {
                 localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(items));
             } catch (e) {}
@@ -55,9 +110,71 @@
             const idStr = String(roomId);
             return this.getItems().some(function (item) { return String(item.id) === idStr; });
         },
-        toggle: function (room) {
-            const items = this.getItems();
+        toggle: async function (room) {
+            if (!room || !room.id) return false;
             const idStr = String(room.id);
+            if (this.pendingIds[idStr]) {
+                return this.has(idStr);
+            }
+
+            if (this.isAuthenticated()) {
+                this.pendingIds[idStr] = true;
+                try {
+                    const res = await fetch('/api/customer/wishlist/toggle', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({ roomTypeId: Number(room.id) })
+                    });
+                    if (res.status === 401) {
+                        window.showUteToast('Vui lòng đăng nhập', 'Phiên đăng nhập đã hết hạn, hãy đăng nhập lại để lưu Wishlist.', 'bi-person-lock text-warning');
+                        return false;
+                    }
+                    const body = await res.json();
+                    if (!res.ok || !body || !body.success || !body.data) {
+                        throw new Error((body && body.message) || 'Không thể cập nhật danh sách yêu thích.');
+                    }
+                    const data = body.data;
+                    const filtered = (this.serverItems || []).filter(function (it) { return String(it.id) !== idStr; });
+                    if (data.inWishlist) {
+                        const mapped = data.item ? this.mapServerItem(data.item) : {
+                            id: Number(room.id),
+                            name: room.name || 'UTEHotel Room',
+                            branch: room.branch || 'UTEHotel Collection',
+                            price: room.price || '',
+                            image: room.image || ''
+                        };
+                        filtered.unshift(mapped);
+                        this.serverItems = filtered;
+                        this.serverLoaded = true;
+                        this.renderUI();
+                        window.showUteToast('Đã lưu vào Wishlist', mapped.name + ' đã được lưu vào tài khoản.', 'bi-heart-fill text-danger');
+                    } else {
+                        this.serverItems = filtered;
+                        this.serverLoaded = true;
+                        this.renderUI();
+                        window.showUteToast('Đã xóa khỏi Wishlist', (room.name || 'Hạng phòng') + ' đã được gỡ khỏi danh sách lưu.', 'bi-heart text-warning');
+                    }
+                    document.dispatchEvent(new CustomEvent('ute:wishlist-changed', {
+                        detail: {
+                            roomTypeId: Number(room.id),
+                            inWishlist: Boolean(data.inWishlist),
+                            totalCount: typeof data.totalCount === 'number' ? data.totalCount : this.serverItems.length
+                        }
+                    }));
+                    return Boolean(data.inWishlist);
+                } catch (err) {
+                    window.showUteToast('Không thể cập nhật Wishlist', err.message || 'Vui lòng thử lại sau.', 'bi-exclamation-triangle text-warning');
+                    return this.has(idStr);
+                } finally {
+                    delete this.pendingIds[idStr];
+                }
+            }
+
+            const items = this.getItems();
             const idx = items.findIndex(function (item) { return String(item.id) === idStr; });
             if (idx >= 0) {
                 const removed = items.splice(idx, 1)[0];
@@ -73,12 +190,16 @@
                     image: room.image || ''
                 });
                 this.saveItems(items);
-                window.showUteToast('Đã lưu vào Wishlist', room.name + ' đã được lưu vào danh sách yêu thích.', 'bi-heart-fill text-danger');
+                window.showUteToast('Đã lưu tạm vào Wishlist', room.name + ' (Đăng nhập để đồng bộ vào tài khoản).', 'bi-heart-fill text-danger');
                 return true;
             }
         },
         removeById: function (roomId) {
             const idStr = String(roomId);
+            if (this.isAuthenticated()) {
+                const existing = (this.serverItems || []).find(function (item) { return String(item.id) === idStr; });
+                return this.toggle(existing || { id: Number(roomId), name: 'Hạng phòng' });
+            }
             const items = this.getItems().filter(function (item) { return String(item.id) !== idStr; });
             this.saveItems(items);
         },
@@ -126,16 +247,21 @@
             }
 
             drawer.innerHTML = items.map(function (item) {
+                const safeId = escapeWishlistHtml(item.id);
+                const safeName = escapeWishlistHtml(item.name);
+                const safeBranch = escapeWishlistHtml(item.branch);
+                const safePrice = escapeWishlistHtml(item.price);
+                const safeImg = escapeWishlistHtml(item.image || 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=300&q=80');
                 return (
                     '<div class="ute-card p-2 mb-3 d-flex gap-3 align-items-center">' +
-                        '<img src="' + (item.image || 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=300&q=80') + '" ' +
+                        '<img src="' + safeImg + '" ' +
                              'style="width: 78px; height: 68px; object-fit: cover; border-radius: 2px;" alt="Room">' +
                         '<div class="flex-grow-1 min-w-0">' +
-                            '<div class="text-muted" style="font-size: 0.7rem;">' + item.branch + '</div>' +
-                            '<a href="/rooms/' + item.id + '" class="font-serif text-dark text-decoration-none fw-semibold d-block text-truncate">' + item.name + '</a>' +
-                            '<div class="small fw-bold" style="color: var(--ute-forest);">' + item.price + '</div>' +
+                            '<div class="text-muted" style="font-size: 0.7rem;">' + safeBranch + '</div>' +
+                            '<a href="/rooms/' + safeId + '" class="font-serif text-dark text-decoration-none fw-semibold d-block text-truncate">' + safeName + '</a>' +
+                            '<div class="small fw-bold" style="color: var(--ute-forest);">' + safePrice + '</div>' +
                         '</div>' +
-                        '<button type="button" class="btn btn-sm text-muted" onclick="window.UteWishlist.removeById(\'' + item.id + '\')" title="Remove">' +
+                        '<button type="button" class="btn btn-sm text-muted" onclick="window.UteWishlist.removeById(\'' + safeId + '\')" title="Xóa">' +
                             '<i class="bi bi-x-lg"></i>' +
                         '</button>' +
                     '</div>'
@@ -505,6 +631,7 @@
         bindWishlistButtons(document);
         initScrollReveal(document);
         window.UteWishlist.renderUI();
+        window.UteWishlist.refreshFromServer();
         window.UteBookedRooms.renderUI();
         window.UteBookedRooms.refreshFromServer();
 

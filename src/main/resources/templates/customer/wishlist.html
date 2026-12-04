@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${pageTitle}">Danh sách phòng yêu thích - UTEHotel Collection</title>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <section class="page-banner-editorial text-white py-4">
+        <div class="container py-2">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-2 small">
+                    <li class="breadcrumb-item"><a th:href="@{/}" class="text-white-50 text-decoration-none">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a th:href="@{/customer/bookings}" class="text-white-50 text-decoration-none">Cổng khách hàng</a></li>
+                    <li class="breadcrumb-item active text-white" aria-current="page">Phòng yêu thích</li>
+                </ol>
+            </nav>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+                <div>
+                    <div class="ute-kicker-light mb-1">Bộ sưu tập đã lưu (CUST03)</div>
+                    <h1 class="h2 font-serif fw-normal mb-1">Danh sách phòng yêu thích</h1>
+                    <p class="text-white-50 small mb-0">
+                        So sánh giá cập nhật theo mùa và đặt phòng nhanh chỉ với một thao tác.
+                    </p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a th:href="@{/customer/bookings}" class="btn btn-ute-outline btn-sm text-white border-white border-opacity-50">
+                        <i class="bi bi-journal-check me-1"></i>Đơn đặt phòng của tôi
+                    </a>
+                    <a th:href="@{/rooms}" class="btn btn-ute-bronze btn-sm px-3 py-2">
+                        <i class="bi bi-search me-1"></i>Khám phá thêm phòng
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-5">
+        <div class="container">
+
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <div class="ute-kicker-sage mb-1">Wishlist đồng bộ tài khoản</div>
+                    <h4 class="font-serif fw-normal mb-0">
+                        Đã lưu <span id="wishlistPageCount" th:text="${#lists.size(wishlistItems)}">0</span> hạng phòng
+                    </h4>
+                </div>
+            </div>
+
+            <div id="wishlistEmptyState"
+                 class="bg-white border p-5 text-center shadow-sm"
+                 th:classappend="${not #lists.isEmpty(wishlistItems) ? 'd-none' : ''}"
+                 style="border-color: var(--ute-border) !important;">
+                <i class="bi bi-heart display-4 d-block mb-3" style="color: var(--ute-bronze);"></i>
+                <h5 class="font-serif fw-normal mb-2">Danh sách yêu thích của quý khách đang trống</h5>
+                <p class="text-muted small mb-4">
+                    Hãy nhấn biểu tượng trái tim trên bất kỳ hạng phòng nào tại Trang chủ hoặc Trang tìm kiếm để lưu lại so sánh.
+                </p>
+                <a th:href="@{/rooms}" class="btn btn-ute-forest px-4 py-2">
+                    Khám phá phòng và villa
+                </a>
+            </div>
+
+            <div id="wishlistCardGrid"
+                 th:if="${not #lists.isEmpty(wishlistItems)}"
+                 class="row g-4">
+                <div class="col-lg-4 col-md-6 js-wishlist-card-col"
+                     th:each="item : ${wishlistItems}"
+                     th:attr="data-wishlist-card-id=${item.roomTypeId}">
+                    <div class="ute-card h-100 d-flex flex-column overflow-hidden">
+                        <div class="ute-img-zoom-wrap position-relative">
+                            <img th:src="${item.primaryImageUrl}"
+                                 class="w-100"
+                                 style="height: 225px; object-fit: cover;"
+                                 th:alt="${item.typeName}">
+                            <span class="ute-collection-pill position-absolute top-0 start-0 m-3"
+                                  th:text="${item.branchCity}">Hà Nội</span>
+                            <span th:if="${item.hasSeasonalPrice}"
+                                  class="ute-collection-pill position-absolute bottom-0 start-0 m-3"
+                                  style="background-color: rgba(123, 96, 59, 0.92);"
+                                  th:text="${item.seasonalPriceName}">Giá mùa vụ</span>
+
+                            <div class="room-card-actions">
+                                <button type="button"
+                                        class="btn-card-icon is-wishlisted"
+                                        title="Bỏ lưu khỏi Wishlist"
+                                        th:attr="data-wishlist-id=${item.roomTypeId},
+                                                 data-room-name=${item.typeName},
+                                                 data-room-branch=${item.branchName},
+                                                 data-room-price=${#numbers.formatDecimal(item.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ/đêm'},
+                                                 data-room-image=${item.primaryImageUrl}">
+                                    <i class="bi bi-heart-fill text-danger"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="p-4 d-flex flex-column flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="text-muted small" th:text="${item.branchName}">UTEHotel Heritage Hà Nội</span>
+                                <span class="small fw-semibold">
+                                    <i class="bi bi-star-fill text-warning me-1"></i>
+                                    <span th:text="${item.averageRating}">5.0</span>
+                                    (<span th:text="${item.reviewCount}">1</span>)
+                                </span>
+                            </div>
+
+                            <h5 class="font-serif fw-normal mb-2">
+                                <a th:href="@{/rooms/{id}(id=${item.roomTypeId}, checkIn=${defaultCheckIn}, checkOut=${defaultCheckOut})}"
+                                   class="text-dark text-decoration-none"
+                                   th:text="${item.typeName}">
+                                    Deluxe Room
+                                </a>
+                            </h5>
+
+                            <div class="d-flex flex-wrap gap-3 text-secondary small mb-3">
+                                <span><i class="bi bi-arrows-fullscreen me-1"></i><span th:text="${item.areaM2}">35</span> m²</span>
+                                <span><i class="bi bi-people me-1"></i>Tối đa <span th:text="${item.maxCapacity}">2</span> khách</span>
+                                <span><i class="bi bi-lamp me-1"></i><span th:text="${item.numBeds}">1</span> giường</span>
+                            </div>
+
+                            <div class="d-flex flex-wrap gap-1 mb-3">
+                                <span th:each="am, iter : ${item.amenities}" th:if="${iter.index < 3}"
+                                      class="badge amenity-badge px-2 py-1 fw-normal">
+                                    <i th:class="${'bi ' + am.iconClass + ' me-1'}" style="color: var(--ute-forest);"></i>
+                                    <span th:text="${am.amenityName}">Wifi</span>
+                                </span>
+                            </div>
+
+                            <div class="mt-auto pt-3 border-top" style="border-color: var(--ute-border) !important;">
+                                <div class="d-flex justify-content-between align-items-end gap-2">
+                                    <div>
+                                        <span class="fs-5 fw-bold" style="color: var(--ute-forest);"
+                                              th:text="${#numbers.formatDecimal(item.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                                            1,400,000 đ
+                                        </span>
+                                        <span class="small text-muted">/ đêm</span>
+                                    </div>
+                                    <a th:href="@{/booking/checkout(branchId=${item.branchId}, roomTypeId=${item.roomTypeId}, checkIn=${defaultCheckIn}, checkOut=${defaultCheckOut}, quantity=1, numGuests=2)}"
+                                       class="btn btn-ute-forest btn-sm text-nowrap">
+                                        Đặt ngay
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+</div>
+
+<th:block layout:fragment="custom-js">
+<script>
+    document.addEventListener('ute:wishlist-changed', function (evt) {
+        const detail = evt.detail || {};
+        const countEl = document.getElementById('wishlistPageCount');
+        if (countEl && typeof detail.totalCount === 'number') {
+            countEl.textContent = detail.totalCount;
+        }
+        if (detail.inWishlist === false && detail.roomTypeId != null) {
+            const cardCol = document.querySelector('[data-wishlist-card-id="' + detail.roomTypeId + '"]');
+            if (cardCol) {
+                cardCol.remove();
+            }
+            const remaining = document.querySelectorAll('.js-wishlist-card-col').length;
+            if (countEl) countEl.textContent = remaining;
+            if (remaining === 0) {
+                const emptyEl = document.getElementById('wishlistEmptyState');
+                if (emptyEl) emptyEl.classList.remove('d-none');
+            }
+        }
+    });
+</script>
+</th:block>
+</body>
+</html>

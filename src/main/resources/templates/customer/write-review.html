@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${pageTitle}">Viết đánh giá sau lưu trú - UTEHotel Collection</title>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <section class="page-banner-editorial text-white py-4">
+        <div class="container py-2">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-2 small">
+                    <li class="breadcrumb-item"><a th:href="@{/}" class="text-white-50 text-decoration-none">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a th:href="@{/customer/bookings}" class="text-white-50 text-decoration-none">Đơn đặt phòng của tôi</a></li>
+                    <li class="breadcrumb-item active text-white" aria-current="page">Viết đánh giá</li>
+                </ol>
+            </nav>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+                <div>
+                    <div class="ute-kicker-light mb-1">Trải nghiệm sau lưu trú (CUST04)</div>
+                    <h1 class="h2 font-serif fw-normal mb-1">
+                        Chia sẻ cảm nhận kỳ nghỉ <span th:text="${booking.bookingCode}">BK-000000</span>
+                    </h1>
+                    <p class="text-white-50 small mb-0">
+                        Nhận xét chân thực kèm hình ảnh của quý khách giúp UTEHotel hoàn thiện dịch vụ mỗi ngày.
+                    </p>
+                </div>
+                <a th:href="@{/customer/bookings}" class="btn btn-ute-outline btn-sm text-white border-white border-opacity-50">
+                    <i class="bi bi-arrow-left me-1"></i>Quay lại đơn đã đặt
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-5">
+        <div class="container">
+            <div class="row g-4">
+
+                <!-- TÓM TẮT KỲ LƯU TRÚ -->
+                <div class="col-lg-4">
+                    <div class="bg-white border p-4 shadow-sm" style="border-color: var(--ute-border) !important;">
+                        <div class="ute-kicker-sage mb-1">Thông tin kỳ lưu trú</div>
+                        <h5 class="font-serif fw-normal mb-3" th:text="${booking.roomTypeName}">Deluxe Old Quarter View</h5>
+
+                        <div class="small text-secondary d-flex flex-column gap-2">
+                            <div class="d-flex justify-content-between border-bottom pb-2" style="border-color: var(--ute-border) !important;">
+                                <span class="text-muted">Mã đơn</span>
+                                <strong style="color: var(--ute-forest);" th:text="${booking.bookingCode}">BK-000000</strong>
+                            </div>
+                            <div class="d-flex justify-content-between border-bottom pb-2" style="border-color: var(--ute-border) !important;">
+                                <span class="text-muted">Chi nhánh</span>
+                                <strong class="text-end" th:text="${booking.branchName}">UTEHotel Hà Nội</strong>
+                            </div>
+                            <div class="d-flex justify-content-between border-bottom pb-2" style="border-color: var(--ute-border) !important;">
+                                <span class="text-muted">Nhận phòng</span>
+                                <strong th:text="${#temporals.format(booking.checkInDate, 'dd-MM-yyyy')}">01-12-2026</strong>
+                            </div>
+                            <div class="d-flex justify-content-between border-bottom pb-2" style="border-color: var(--ute-border) !important;">
+                                <span class="text-muted">Trả phòng</span>
+                                <strong th:text="${#temporals.format(booking.checkOutDate, 'dd-MM-yyyy')}">03-12-2026</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">Trạng thái</span>
+                                <span class="badge rounded-1 px-2 py-1" style="background-color: #374151; color: #FFFFFF;"
+                                      th:text="${booking.statusLabel}">Đã hoàn tất trả phòng</span>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-top small text-muted" style="border-color: var(--ute-border) !important;">
+                            <i class="bi bi-cloud-check me-1" style="color: var(--ute-forest);"></i>
+                            <span th:if="${cloudinaryConfigured}">Ảnh đánh giá được tối ưu và lưu trữ an toàn trên Cloudinary CDN.</span>
+                            <span th:if="${!cloudinaryConfigured}">Hệ thống đang lưu ảnh thử nghiệm cục bộ (tối đa 3 ảnh JPG, PNG, WebP).</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KHỐI FORM HOẶC KẾT QUẢ ĐÁNH GIÁ -->
+                <div class="col-lg-8">
+
+                    <!-- Đã đánh giá trước đó -->
+                    <div th:if="${existingReview != null}" class="bg-white border p-4 shadow-sm"
+                         style="border-color: var(--ute-border) !important;">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <div>
+                                <div class="ute-kicker-sage mb-1">Đánh giá đã gửi</div>
+                                <h4 class="font-serif fw-normal mb-0">Cảm ơn quý khách đã chia sẻ trải nghiệm</h4>
+                            </div>
+                            <span class="badge rounded-1 px-3 py-2"
+                                  style="background-color: #EDF4EE; color: #1E2E24; border: 1px solid #C6DEC9;"
+                                  th:text="${existingReview.statusLabel}">Đang chờ Admin duyệt</span>
+                        </div>
+
+                        <div class="fs-5 text-warning mb-3">
+                            <i class="bi bi-star-fill me-1" th:each="i : ${#numbers.sequence(1, existingReview.ratingStars)}"></i>
+                            <span class="small text-muted ms-2" th:text="${existingReview.ratingStars + ' / 5 sao'}">5 / 5 sao</span>
+                        </div>
+
+                        <div class="p-3 mb-3 border small text-dark" style="background-color: var(--ute-ivory); border-color: var(--ute-border) !important; line-height: 1.7;"
+                             th:text="${existingReview.commentText}">
+                            Nhận xét
+                        </div>
+
+                        <div th:if="${not #lists.isEmpty(existingReview.imageUrls)}" class="mb-4">
+                            <div class="small text-muted mb-2">Hình ảnh trải nghiệm đã đính kèm:</div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <img th:each="imgUrl : ${existingReview.imageUrls}"
+                                     th:src="${imgUrl}"
+                                     class="border"
+                                     style="width: 140px; height: 100px; object-fit: cover;"
+                                     alt="Ảnh đánh giá">
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <a th:href="@{/customer/bookings}" class="btn btn-ute-forest btn-sm">
+                                Quay lại danh sách đơn
+                            </a>
+                            <a th:if="${existingReview.roomTypeId != null}"
+                               th:href="@{/rooms/{id}(id=${existingReview.roomTypeId})}"
+                               class="btn btn-ute-outline btn-sm">
+                                Xem hạng phòng này
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Chưa CHECKED_OUT -->
+                    <div th:if="${existingReview == null and booking.status.name() != 'CHECKED_OUT'}"
+                         class="bg-white border p-5 text-center shadow-sm"
+                         style="border-color: var(--ute-border) !important;">
+                        <i class="bi bi-clock-history display-5 d-block mb-3" style="color: var(--ute-bronze);"></i>
+                        <h5 class="font-serif fw-normal mb-2">Chưa thể viết đánh giá cho đơn này</h5>
+                        <p class="text-muted small mb-4">
+                            Tính năng đánh giá chỉ mở khi đơn đặt phòng đã hoàn tất trả phòng (CHECKED_OUT).
+                        </p>
+                        <a th:href="@{/customer/bookings}" class="btn btn-ute-forest btn-sm">
+                            Quay lại đơn đã đặt
+                        </a>
+                    </div>
+
+                    <!-- Form viết đánh giá (CHECKED_OUT và chưa đánh giá) -->
+                    <div th:if="${existingReview == null and booking.status.name() == 'CHECKED_OUT'}"
+                         class="bg-white border p-4 p-lg-5 shadow-sm"
+                         style="border-color: var(--ute-border) !important;">
+
+                        <div th:if="${reviewError != null}" class="alert alert-danger rounded-1 small mb-4">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            <span th:text="${reviewError}">Lỗi gửi đánh giá</span>
+                        </div>
+
+                        <form th:action="@{/customer/bookings/{id}/review(id=${booking.bookingId})}"
+                              method="post"
+                              enctype="multipart/form-data"
+                              id="writeReviewForm">
+
+                            <!-- Chấm điểm 1 đến 5 sao tương tác hover -->
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold small text-uppercase text-muted" style="letter-spacing: 0.08em;">
+                                    1. Đánh giá tổng thể trải nghiệm <span class="text-danger">*</span>
+                                </label>
+                                <div class="p-3 border d-flex flex-wrap align-items-center justify-content-between gap-3"
+                                     style="background-color: var(--ute-ivory); border-color: var(--ute-border) !important;">
+                                    <div class="d-flex align-items-center gap-2" id="starPickerGroup" role="radiogroup" aria-label="Chọn số sao">
+                                        <input type="hidden" name="ratingStars" id="ratingStarsInput" th:value="${ratingValue != null ? ratingValue : 5}">
+                                        <button type="button"
+                                                class="btn btn-link p-1 border-0 text-decoration-none js-review-star"
+                                                th:each="starNum : ${#numbers.sequence(1, 5)}"
+                                                th:attr="data-star=${starNum}, aria-label=${starNum + ' sao'}"
+                                                style="font-size: 2rem; line-height: 1; transition: transform 0.15s ease;">
+                                            <i class="bi bi-star-fill text-warning"></i>
+                                        </button>
+                                    </div>
+                                    <div class="text-end">
+                                        <span id="ratingMoodLabel" class="badge rounded-1 px-3 py-2"
+                                              style="background-color: #24382C; color: #FAF8F4; font-size: 0.8rem;">
+                                            5 sao - Tuyệt vời
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Nhận xét chi tiết -->
+                            <div class="mb-4">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <label class="form-label fw-semibold small text-uppercase text-muted mb-0" for="commentTextInput"
+                                           style="letter-spacing: 0.08em;">
+                                        2. Nhận xét chi tiết <span class="text-danger">*</span>
+                                    </label>
+                                    <span class="small text-muted"><span id="commentCharCount">0</span> / 2000</span>
+                                </div>
+                                <textarea id="commentTextInput"
+                                          name="commentText"
+                                          rows="5"
+                                          maxlength="2000"
+                                          class="form-control"
+                                          required
+                                          th:text="${commentValue}"
+                                          placeholder="Hãy chia sẻ cảm nhận của quý khách về không gian phòng, độ sạch sẽ, sự đón tiếp của lễ tân hoặc tiện ích tại chi nhánh..."></textarea>
+                            </div>
+
+                            <!-- Tải tối đa 3 ảnh trải nghiệm -->
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold small text-uppercase text-muted" for="reviewImagesInput"
+                                       style="letter-spacing: 0.08em;">
+                                    3. Hình ảnh thực tế (tối đa 3 ảnh, mỗi ảnh không quá 5MB)
+                                </label>
+                                <div class="p-4 border text-center"
+                                     id="reviewDropzone"
+                                     style="border-style: dashed !important; border-color: var(--ute-bronze) !important; background-color: var(--ute-ivory); cursor: pointer;">
+                                    <i class="bi bi-images fs-2 d-block mb-2" style="color: var(--ute-forest);"></i>
+                                    <div class="fw-semibold small text-dark">Nhấn để chọn ảnh từ máy tính hoặc điện thoại</div>
+                                    <div class="text-muted mt-1" style="font-size: 0.78rem;">Hỗ trợ JPG, PNG, WebP (tối đa 3 ảnh)</div>
+                                    <input type="file"
+                                           id="reviewImagesInput"
+                                           name="images"
+                                           class="d-none"
+                                           accept="image/jpeg,image/png,image/webp"
+                                           multiple>
+                                </div>
+                                <div id="reviewImageError" class="text-danger small mt-2 d-none"></div>
+                                <div id="reviewImagePreviewGrid" class="d-flex flex-wrap gap-3 mt-3"></div>
+                            </div>
+
+                            <div class="pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-3"
+                                 style="border-color: var(--ute-border) !important;">
+                                <span class="small text-muted">
+                                    Đánh giá sẽ được ghi nhận ở trạng thái Chờ duyệt trước khi hiển thị công khai.
+                                </span>
+                                <div class="d-flex gap-2">
+                                    <a th:href="@{/customer/bookings}" class="btn btn-ute-outline px-3">Hủy</a>
+                                    <button type="submit" class="btn btn-ute-forest px-4">
+                                        <i class="bi bi-send me-1"></i>Gửi đánh giá
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+<th:block layout:fragment="custom-js">
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const starButtons = Array.from(document.querySelectorAll('.js-review-star'));
+        const ratingInput = document.getElementById('ratingStarsInput');
+        const moodLabelEl = document.getElementById('ratingMoodLabel');
+        const commentInput = document.getElementById('commentTextInput');
+        const charCountEl = document.getElementById('commentCharCount');
+        const dropzone = document.getElementById('reviewDropzone');
+        const fileInput = document.getElementById('reviewImagesInput');
+        const previewGrid = document.getElementById('reviewImagePreviewGrid');
+        const imageErrorEl = document.getElementById('reviewImageError');
+
+        const MOODS = {
+            1: '1 sao - Cần cải thiện nhiều',
+            2: '2 sao - Chưa như kỳ vọng',
+            3: '3 sao - Hài lòng',
+            4: '4 sao - Rất tốt',
+            5: '5 sao - Tuyệt vời'
+        };
+
+        let selectedRating = Number(ratingInput ? ratingInput.value : 5) || 5;
+
+        function renderStars(activeCount) {
+            starButtons.forEach(function (btn) {
+                const starVal = Number(btn.getAttribute('data-star'));
+                const icon = btn.querySelector('i');
+                if (!icon) return;
+                if (starVal <= activeCount) {
+                    icon.className = 'bi bi-star-fill text-warning';
+                } else {
+                    icon.className = 'bi bi-star text-muted';
+                }
+            });
+            if (moodLabelEl) {
+                moodLabelEl.textContent = MOODS[activeCount] || (activeCount + ' sao');
+            }
+        }
+
+        if (starButtons.length > 0 && ratingInput) {
+            renderStars(selectedRating);
+            starButtons.forEach(function (btn) {
+                const val = Number(btn.getAttribute('data-star'));
+                btn.addEventListener('mouseenter', function () {
+                    btn.style.transform = 'scale(1.15)';
+                    renderStars(val);
+                });
+                btn.addEventListener('mouseleave', function () {
+                    btn.style.transform = 'scale(1)';
+                    renderStars(selectedRating);
+                });
+                btn.addEventListener('click', function () {
+                    selectedRating = val;
+                    ratingInput.value = String(val);
+                    renderStars(selectedRating);
+                });
+            });
+        }
+
+        if (commentInput && charCountEl) {
+            const updateCount = function () {
+                charCountEl.textContent = commentInput.value.length;
+            };
+            updateCount();
+            commentInput.addEventListener('input', updateCount);
+        }
+
+        if (dropzone && fileInput && previewGrid) {
+            let selectedFiles = [];
+
+            function showImageError(msg) {
+                if (!imageErrorEl) return;
+                if (!msg) {
+                    imageErrorEl.classList.add('d-none');
+                    imageErrorEl.textContent = '';
+                } else {
+                    imageErrorEl.textContent = msg;
+                    imageErrorEl.classList.remove('d-none');
+                }
+            }
+
+            function syncInputFiles() {
+                try {
+                    const dt = new DataTransfer();
+                    selectedFiles.forEach(function (f) { dt.items.add(f); });
+                    fileInput.files = dt.files;
+                } catch (e) {}
+            }
+
+            function renderPreviews() {
+                previewGrid.innerHTML = '';
+                selectedFiles.forEach(function (file, index) {
+                    const reader = new FileReader();
+                    reader.onload = function (ev) {
+                        const wrap = document.createElement('div');
+                        wrap.className = 'position-relative border bg-white p-1';
+                        wrap.style.borderColor = 'var(--ute-border)';
+
+                        const img = document.createElement('img');
+                        img.src = ev.target.result;
+                        img.alt = file.name;
+                        img.style.width = '112px';
+                        img.style.height = '84px';
+                        img.style.objectFit = 'cover';
+
+                        const removeBtn = document.createElement('button');
+                        removeBtn.type = 'button';
+                        removeBtn.className = 'btn btn-danger btn-sm position-absolute top-0 end-0 m-1 py-0 px-1';
+                        removeBtn.title = 'Xóa ảnh này';
+                        removeBtn.innerHTML = '<i class="bi bi-x"></i>';
+                        removeBtn.addEventListener('click', function () {
+                            selectedFiles.splice(index, 1);
+                            syncInputFiles();
+                            renderPreviews();
+                            showImageError('');
+                        });
+
+                        wrap.appendChild(img);
+                        wrap.appendChild(removeBtn);
+                        previewGrid.appendChild(wrap);
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            dropzone.addEventListener('click', function () {
+                fileInput.click();
+            });
+
+            fileInput.addEventListener('change', function () {
+                const incoming = Array.from(fileInput.files || []);
+                if (incoming.length === 0) return;
+
+                let errorMsg = '';
+                for (const file of incoming) {
+                    if (selectedFiles.length >= 3) {
+                        errorMsg = 'Chỉ được tải lên tối đa 3 ảnh trải nghiệm thực tế.';
+                        break;
+                    }
+                    if (file.size > 5 * 1024 * 1024) {
+                        errorMsg = 'Ảnh "' + file.name + '" vượt quá dung lượng tối đa 5MB.';
+                        continue;
+                    }
+                    selectedFiles.push(file);
+                }
+                showImageError(errorMsg);
+                syncInputFiles();
+                renderPreviews();
+            });
+        }
+    });
+</script>
+</th:block>
+</body>
+</html>

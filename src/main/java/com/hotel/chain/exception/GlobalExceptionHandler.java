@@ -4,12 +4,14 @@ import com.hotel.chain.dto.common.ApiErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.servlet.ModelAndView;
 
 import java.util.Collections;
 import java.util.List;
@@ -63,16 +65,6 @@ public class GlobalExceptionHandler {
             .body(ApiErrorResponse.of("FILE_TOO_LARGE", ex.getMessage(), Collections.emptyList()));
     }
 
-    @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public ResponseEntity<ApiErrorResponse> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException ex) {
-        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
-            .body(ApiErrorResponse.of(
-                "FILE_TOO_LARGE",
-                "Tệp ảnh vượt quá dung lượng cho phép (tối đa 5MB).",
-                Collections.emptyList()
-            ));
-    }
-
     @ExceptionHandler(UnsupportedImageFormatException.class)
     public ResponseEntity<ApiErrorResponse> handleUnsupportedImageFormat(UnsupportedImageFormatException ex) {
         return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
@@ -112,6 +104,39 @@ public class GlobalExceptionHandler {
                 .body(ApiErrorResponse.of("BAD_REQUEST", ex.getMessage(), Collections.emptyList()));
         }
         throw ex;
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public Object handleAccessDenied(
+        AccessDeniedException ex,
+        HttpServletRequest request
+    ) {
+        if (isApiRequest(request)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(ApiErrorResponse.of("FORBIDDEN", ex.getMessage(), Collections.emptyList()));
+        }
+        ModelAndView mav = new ModelAndView("error/403");
+        mav.setStatus(HttpStatus.FORBIDDEN);
+        mav.addObject("pageTitle", "403 Không có quyền truy cập");
+        mav.addObject("message", ex.getMessage());
+        return mav;
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public Object handleMaxUploadSizeExceeded(
+        MaxUploadSizeExceededException ex,
+        HttpServletRequest request
+    ) {
+        String msg = "Kích thước tệp ảnh tải lên vượt quá giới hạn cho phép (tối đa 5MB mỗi ảnh).";
+        if (isApiRequest(request)) {
+            return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+                .body(ApiErrorResponse.of("FILE_TOO_LARGE", msg, Collections.emptyList()));
+        }
+        ModelAndView mav = new ModelAndView("error/404");
+        mav.setStatus(HttpStatus.PAYLOAD_TOO_LARGE);
+        mav.addObject("pageTitle", "Tệp tải lên quá lớn");
+        mav.addObject("message", msg);
+        return mav;
     }
 
     private boolean isApiRequest(HttpServletRequest request) {
