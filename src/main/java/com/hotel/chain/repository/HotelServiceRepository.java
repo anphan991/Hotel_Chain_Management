@@ -44,6 +44,18 @@ public interface HotelServiceRepository extends JpaRepository<HotelService, Long
         """)
     List<HotelService> findActiveByBranchIdWithCategory(@Param("branchId") Long branchId);
 
+    /**
+     * Alias tương thích với nơi gọi cũ dùng tên findActiveWithCategoryByBranchId.
+     */
+    default List<HotelService> findActiveWithCategoryByBranchId(Long branchId) {
+        return findActiveByBranchIdWithCategory(branchId);
+    }
+
+    /**
+     * Tìm dịch vụ theo chi nhánh và mã dịch vụ (không phân biệt hoa/thường).
+     */
+    Optional<HotelService> findByBranchIdAndServiceCodeIgnoreCase(Long branchId, String serviceCode);
+
     @Query("""
         SELECT hs
         FROM HotelService hs

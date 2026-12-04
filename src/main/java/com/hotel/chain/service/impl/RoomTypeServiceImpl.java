@@ -16,7 +16,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -156,27 +155,22 @@ public class RoomTypeServiceImpl implements RoomTypeService {
             throw new IllegalArgumentException("Chỉ chấp nhận định dạng ảnh JPG, PNG hoặc WEBP!");
         }
 
-        try {
-            ImageUploadResultDTO uploadResult = cloudinaryStorageService.uploadImage(file, "rooms");
-            String secureUrl = uploadResult.getSecureUrl();
-            List<RoomImage> existing = roomImageRepository.findByRoomTypeIdOrderByDisplayOrderAscIdAsc(roomTypeId);
+        ImageUploadResultDTO uploadResult = cloudinaryStorageService.uploadImage(file, "rooms");
+        List<RoomImage> existing = roomImageRepository.findByRoomTypeIdOrderByDisplayOrderAscIdAsc(roomTypeId);
 
-            if (isPrimary) {
-                existing.forEach(img -> img.setIsPrimary(false));
-                roomImageRepository.saveAll(existing);
-            }
-
-            roomImageRepository.save(RoomImage.builder()
-                .roomType(roomType)
-                .imageUrl(secureUrl)
-                .cloudinaryPublicId(uploadResult.getPublicId())
-                .caption(caption != null && !caption.isBlank() ? caption.trim() : roomType.getTypeName())
-                .isPrimary(isPrimary || existing.isEmpty())
-                .displayOrder(existing.size() + 1)
-                .build());
-        } catch (IOException e) {
-            throw new IllegalStateException("Lỗi tải ảnh lên Cloudinary: " + e.getMessage(), e);
+        if (isPrimary) {
+            existing.forEach(img -> img.setIsPrimary(false));
+            roomImageRepository.saveAll(existing);
         }
+
+        roomImageRepository.save(RoomImage.builder()
+            .roomType(roomType)
+            .imageUrl(uploadResult.getImageUrl())
+            .cloudinaryPublicId(uploadResult.getCloudinaryPublicId())
+            .caption(caption != null && !caption.isBlank() ? caption.trim() : roomType.getTypeName())
+            .isPrimary(isPrimary || existing.isEmpty())
+            .displayOrder(existing.size() + 1)
+            .build());
     }
 
     @Override
