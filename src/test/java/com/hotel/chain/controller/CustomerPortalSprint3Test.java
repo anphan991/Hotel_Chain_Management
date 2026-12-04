@@ -384,6 +384,29 @@ class CustomerPortalSprint3Test {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.data.inWishlist").value(false))
             .andExpect(jsonPath("$.data.totalCount").value(0));
+
+        // Đồng bộ Wishlist từ localStorage Guest sau khi đăng nhập (bỏ qua ID trùng/không hợp lệ)
+        mockMvc.perform(post("/api/customer/wishlist/sync")
+                .cookie(cust1Cookie)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"roomTypeIds\":[" + targetRoomType.getId() + "," + targetRoomType.getId() + ",999999]}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true))
+            .andExpect(jsonPath("$.data[0].roomTypeId").value(targetRoomType.getId()));
+
+        // Dọn dẹp lại Wishlist về 0
+        mockMvc.perform(post("/api/customer/wishlist/toggle")
+                .cookie(cust1Cookie)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"roomTypeId\":" + targetRoomType.getId() + "}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.totalCount").value(0));
+
+        // Tài khoản nhân sự (Lễ tân) vào trang công khai được gắn data-can-customer-wishlist="false" để không gọi API gây 403
+        Cookie staffCookie = loginAs("reception_hn", "123456");
+        mockMvc.perform(get("/").cookie(staffCookie))
+            .andExpect(status().isOk())
+            .andExpect(content().string(Matchers.containsString("data-can-customer-wishlist=\"false\"")));
     }
 
     @Test

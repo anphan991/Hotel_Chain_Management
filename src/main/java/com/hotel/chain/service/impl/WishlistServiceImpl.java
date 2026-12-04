@@ -129,6 +129,37 @@ public class WishlistServiceImpl implements WishlistService {
             .build();
     }
 
+    @Override
+    @Transactional
+    public List<WishlistItemDTO> syncWishlist(List<Long> roomTypeIds, Long authenticatedAccountId) {
+        if (authenticatedAccountId == null || roomTypeIds == null || roomTypeIds.isEmpty()) {
+            return getWishlistItems(authenticatedAccountId);
+        }
+
+        Optional<Customer> customerOpt = customerRepository.findByAccountId(authenticatedAccountId);
+        if (customerOpt.isEmpty()) {
+            return Collections.emptyList();
+        }
+        Customer customer = customerOpt.get();
+
+        List<Long> existingIds = wishlistRepository.findRoomTypeIdsByCustomerId(customer.getId());
+        java.util.Set<Long> knownIds = new java.util.HashSet<>(existingIds);
+
+        for (Long rawId : roomTypeIds) {
+            if (rawId == null || rawId <= 0 || !knownIds.add(rawId)) {
+                continue;
+            }
+            roomTypeRepository.findByIdAndIsActiveTrue(rawId).ifPresent(roomType ->
+                wishlistRepository.save(Wishlist.builder()
+                    .customer(customer)
+                    .roomType(roomType)
+                    .build())
+            );
+        }
+        wishlistRepository.flush();
+        return getWishlistItems(authenticatedAccountId);
+    }
+
     private WishlistItemDTO buildWishlistItemDto(
         Long roomTypeId,
         LocalDate checkIn,

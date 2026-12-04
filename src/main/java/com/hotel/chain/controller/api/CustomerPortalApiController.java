@@ -3,6 +3,7 @@ package com.hotel.chain.controller.api;
 import com.hotel.chain.dto.common.ApiResponse;
 import com.hotel.chain.dto.request.CancelBookingRequest;
 import com.hotel.chain.dto.request.ReviewCreateRequest;
+import com.hotel.chain.dto.request.WishlistSyncRequest;
 import com.hotel.chain.dto.request.WishlistToggleRequest;
 import com.hotel.chain.dto.response.CancelBookingResponseDTO;
 import com.hotel.chain.dto.response.OnlineBookingResponseDTO;
@@ -116,6 +117,18 @@ public class CustomerPortalApiController {
             request.getRoomTypeId(), userDetails.getAccountId()
         );
         return ResponseEntity.ok(ApiResponse.ok(dto.getMessage(), dto));
+    }
+
+    @PostMapping("/wishlist/sync")
+    @Operation(summary = "Đồng bộ danh sách phòng yêu thích từ trình duyệt sau khi đăng nhập (CUST03 / UC16)")
+    public ResponseEntity<ApiResponse<List<WishlistItemDTO>>> syncWishlist(
+        @Valid @RequestBody WishlistSyncRequest request,
+        @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        List<WishlistItemDTO> synced = wishlistService.syncWishlist(
+            request.getRoomTypeIds(), userDetails.getAccountId()
+        );
+        return ResponseEntity.ok(ApiResponse.ok("Đồng bộ danh sách phòng yêu thích thành công", synced));
     }
 
     @PostMapping(value = "/bookings/{id}/review", consumes = MediaType.APPLICATION_JSON_VALUE)
