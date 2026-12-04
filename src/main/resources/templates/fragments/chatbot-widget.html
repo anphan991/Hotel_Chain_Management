@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="chatbotWidget" class="ute-chat-root" id="uteChatbotRoot">
+
+    <section class="ute-chat-panel" id="uteChatPanel" aria-label="Trợ lý ảo UTEHotel AI" aria-hidden="true">
+        <header class="ute-chat-header">
+            <div class="d-flex align-items-center gap-2">
+                <div class="ute-chat-avatar"><i class="bi bi-stars"></i></div>
+                <div>
+                    <h6 class="ute-chat-title">UTEHotel Concierge AI</h6>
+                    <div class="ute-chat-subtitle">
+                        <span class="ute-chat-online-dot"></span>
+                        <span>Trợ lý tư vấn đặt phòng 24/7</span>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-1">
+                <button type="button" class="btn btn-sm text-white-50 p-1" id="uteChatResetBtn" title="Cuộc trò chuyện mới">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </button>
+                <button type="button" class="btn btn-sm text-white p-1" id="uteChatCloseBtn" title="Thu gọn">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="ute-chat-messages" id="uteChatMessages"></div>
+        <div class="ute-chat-quick-replies" id="uteChatQuickReplies"></div>
+
+        <form class="ute-chat-form" id="uteChatForm" autocomplete="off">
+            <input type="text" class="ute-chat-input" id="uteChatInput"
+                   placeholder="Hỏi về phòng, giá hoặc chính sách..." maxlength="500" required>
+            <button type="submit" class="ute-chat-send-btn" id="uteChatSendBtn" aria-label="Gửi tin nhắn">
+                <i class="bi bi-send-fill"></i>
+            </button>
+        </form>
+    </section>
+
+    <button type="button" class="ute-chat-fab" id="uteChatFab"
+            aria-label="Mở trợ lý ảo UTEHotel AI" title="Hỏi trợ lý ảo UTEHotel AI">
+        <i class="bi bi-chat-dots-fill" id="uteChatFabIcon"></i>
+        <span class="ute-chat-fab-pulse"></span>
+    </button>
+
+</div>
+</body>
+</html>

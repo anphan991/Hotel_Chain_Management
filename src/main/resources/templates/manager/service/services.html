@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<!--/*@thymesVar id="categories" type="java.util.List<com.hotel.chain.entity.ServiceCategory>"*/-->
+<!--/*@thymesVar id="services" type="java.util.List<com.hotel.chain.entity.HotelService>"*/-->
+<!--/*@thymesVar id="serviceForm" type="com.hotel.chain.dto.request.HotelServiceFormRequest"*/-->
+<!--/*@thymesVar id="categoryForm" type="com.hotel.chain.dto.request.ServiceCategoryFormRequest"*/-->
+<head>
+  <title>Quản Lý Dịch Vụ Chi Nhánh - UTEHotel</title>
+</head>
+<body>
+<div layout:fragment="content" class="container py-4">
+
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <span class="badge bg-success mb-1" th:text="${branchName}">Chi nhánh</span>
+      <h2 class="font-serif fw-bold mb-0">Quản Lý Danh Mục Dịch Vụ Chi Nhánh</h2>
+      <p class="text-muted small mb-0">Cấu hình giá Minibar, Ẩm thực, Giặt ủi, Spa phục vụ cho Quầy Lễ Tân</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <form th:if="${canSwitchBranch}" th:action="@{/manager/services}" method="get" class="d-flex align-items-center">
+        <select name="branchId" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option th:each="b : ${allBranches}" th:value="${b.id}" th:text="${b.branchName}" th:selected="${b.id == branchId}"></option>
+        </select>
+      </form>
+      <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#categoryModal">
+        <i class="bi bi-folder-plus me-1"></i> Nhóm Dịch Vụ
+      </button>
+      <button type="button" class="btn btn-ute-forest" onclick="openCreateServiceModal()">
+        <i class="bi bi-plus-circle me-1"></i> Thêm Dịch Vụ Mới
+      </button>
+    </div>
+  </div>
+
+  <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show">
+    <i class="bi bi-check-circle-fill me-2"></i><span th:text="${successMessage}"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+  <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${errorMessage}"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body py-3">
+      <form th:action="@{/manager/services}" method="get" class="row g-2 align-items-center">
+        <input type="hidden" name="branchId" th:value="${branchId}">
+        <div class="col-md-4">
+          <select name="categoryId" class="form-select">
+            <option value="">-- Tất cả nhóm dịch vụ --</option>
+            <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.categoryName}"
+                    th:selected="${selectedCategoryId != null && selectedCategoryId == c.id}"></option>
+          </select>
+        </div>
+        <div class="col-md-5">
+          <input type="text" name="keyword" th:value="${keyword}" class="form-control"
+                 placeholder="Tìm theo mã hoặc tên dịch vụ (vd: Coca, Giặt ủi)...">
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+          <button type="submit" class="btn btn-dark flex-grow-1"><i class="bi bi-search me-1"></i> Lọc</button>
+          <a th:href="@{/manager/services(branchId=${branchId})}" class="btn btn-outline-secondary">Đặt lại</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+          <tr>
+            <th>Mã DV</th>
+            <th>Tên Dịch Vụ</th>
+            <th>Nhóm Danh Mục</th>
+            <th>Đơn Vị</th>
+            <th class="text-end">Đơn Giá (VNĐ)</th>
+            <th class="text-center">Trạng Thái</th>
+            <th class="text-end">Thao Tác</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:each="s : ${services}">
+            <td class="fw-bold text-primary" th:text="${s.serviceCode}">COCA-HN</td>
+            <td class="fw-semibold" th:text="${s.serviceName}">Coca-Cola Minibar</td>
+            <td><span class="badge bg-light text-dark border" th:text="${s.category.categoryName}">Ăn uống</span></td>
+            <td th:text="${s.unit}">lon</td>
+            <td class="text-end fw-bold text-danger"
+                th:text="${#numbers.formatDecimal(s.unitPrice, 0, 'COMMA', 0, 'POINT')} + ' đ'">35,000 đ</td>
+            <td class="text-center">
+              <span th:if="${s.isActive}" class="badge bg-success">Đang phục vụ</span>
+              <span th:unless="${s.isActive}" class="badge bg-secondary">Tạm ngừng</span>
+            </td>
+            <td class="text-end text-nowrap">
+              <button type="button" class="btn btn-sm btn-outline-primary me-1"
+                      th:attr="data-id=${s.id},
+                               data-category-id=${s.category.id},
+                               data-code=${s.serviceCode},
+                               data-name=${s.serviceName},
+                               data-unit=${s.unit},
+                               data-price=${s.unitPrice},
+                               data-active=${s.isActive}"
+                      onclick="openEditServiceModal(this)">
+                <i class="bi bi-pencil-square"></i> Sửa
+              </button>
+              <form th:action="@{/manager/services/{id}/toggle(id=${s.id})}" method="post" class="d-inline">
+                <input type="hidden" name="branchId" th:value="${branchId}">
+                <button type="submit" class="btn btn-sm"
+                        th:classappend="${s.isActive ? 'btn-outline-warning' : 'btn-outline-success'}"
+                        th:title="${s.isActive ? 'Tạm ngừng phục vụ' : 'Mở bán lại'}">
+                  <i th:class="${s.isActive ? 'bi bi-pause-circle' : 'bi bi-play-circle'}"></i>
+                </button>
+              </form>
+            </td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(services)}">
+            <td colspan="7" class="text-center py-5 text-muted">
+              <i class="bi bi-cup-straw fs-2 d-block mb-2"></i>
+              Chưa có dịch vụ nào phù hợp. Nhấn <strong>"Thêm Dịch Vụ Mới"</strong> để thiết lập.
+            </td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 1: THÊM / SỬA DỊCH VỤ -->
+  <div class="modal fade" id="serviceModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form th:action="@{/manager/services/save}" th:object="${serviceForm}" method="post">
+          <input type="hidden" name="branchId" th:value="${branchId}">
+          <input type="hidden" th:field="*{id}" id="svcId">
+          <div class="modal-header">
+            <h5 class="modal-title font-serif" id="serviceModalTitle">Thêm Mới Dịch Vụ Chi Nhánh</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="mb-3">
+              <label class="form-label">Nhóm Danh Mục (*)</label>
+              <select th:field="*{categoryId}" id="svcCategoryId" class="form-select" required>
+                <option value="">-- Chọn nhóm dịch vụ --</option>
+                <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.categoryName}"></option>
+              </select>
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-md-5">
+                <label class="form-label">Mã Dịch Vụ (*)</label>
+                <input type="text" th:field="*{serviceCode}" id="svcCode" class="form-control text-uppercase" placeholder="VD: COCA-HN" required>
+              </div>
+              <div class="col-md-7">
+                <label class="form-label">Tên Dịch Vụ (*)</label>
+                <input type="text" th:field="*{serviceName}" id="svcName" class="form-control" placeholder="VD: Coca-Cola 330ml" required>
+              </div>
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-md-5">
+                <label class="form-label">Đơn Vị Tính (*)</label>
+                <input type="text" th:field="*{unit}" id="svcUnit" class="form-control" placeholder="lon, chai, bộ, lượt" required>
+              </div>
+              <div class="col-md-7">
+                <label class="form-label">Đơn Giá (VNĐ) (*)</label>
+                <input type="number" th:field="*{unitPrice}" id="svcPrice" class="form-control" min="0" step="1000" placeholder="35000" required>
+              </div>
+            </div>
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" th:field="*{isActive}" id="svcActive" checked>
+              <label class="form-check-label" for="svcActive">Đang mở phục vụ tại chi nhánh</label>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+            <button type="submit" class="btn btn-ute-forest">Lưu Dịch Vụ</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: THÊM NHÓM DỊCH VỤ -->
+  <div class="modal fade" id="categoryModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form th:action="@{/manager/services/categories/save}" th:object="${categoryForm}" method="post">
+          <input type="hidden" name="branchId" th:value="${branchId}">
+          <div class="modal-header">
+            <h5 class="modal-title font-serif">Thêm Nhóm Danh Mục Dịch Vụ</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="mb-3">
+              <label class="form-label">Tên Nhóm Dịch Vụ (*)</label>
+              <input type="text" th:field="*{categoryName}" class="form-control" placeholder="VD: Thư giãn Spa, Minibar..." required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Mô Tả Ngắn</label>
+              <textarea th:field="*{description}" class="form-control" rows="2" placeholder="Mô tả phạm vi nhóm dịch vụ..."></textarea>
+            </div>
+            <hr>
+            <p class="small fw-semibold mb-2">Các nhóm hiện có:</p>
+            <div class="d-flex flex-wrap gap-1">
+              <span th:each="c : ${categories}" class="badge bg-light text-dark border" th:text="${c.categoryName}"></span>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+            <button type="submit" class="btn btn-dark">Lưu Nhóm</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<th:block layout:fragment="custom-js">
+<script>
+  function openCreateServiceModal() {
+    document.getElementById('serviceModalTitle').textContent = 'Thêm Mới Dịch Vụ Chi Nhánh';
+    document.getElementById('svcId').value = '';
+    document.getElementById('svcCategoryId').value = '';
+    document.getElementById('svcCode').value = '';
+    document.getElementById('svcName').value = '';
+    document.getElementById('svcUnit').value = '';
+    document.getElementById('svcPrice').value = '';
+    document.getElementById('svcActive').checked = true;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('serviceModal')).show();
+  }
+
+  function openEditServiceModal(btn) {
+    document.getElementById('serviceModalTitle').textContent = 'Chỉnh Sửa Dịch Vụ Chi Nhánh';
+    document.getElementById('svcId').value = btn.dataset.id;
+    document.getElementById('svcCategoryId').value = btn.dataset.categoryId;
+    document.getElementById('svcCode').value = btn.dataset.code;
+    document.getElementById('svcName').value = btn.dataset.name;
+    document.getElementById('svcUnit').value = btn.dataset.unit;
+    document.getElementById('svcPrice').value = btn.dataset.price;
+    document.getElementById('svcActive').checked = (btn.dataset.active === 'true');
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('serviceModal')).show();
+  }
+</script>
+</th:block>
+</body>
+</html>

@@ -8,7 +8,6 @@ import com.hotel.chain.exception.ImageStorageException;
 import com.hotel.chain.exception.UnsupportedImageFormatException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -26,49 +25,41 @@ import java.util.regex.Pattern;
 
 /**
  * Dịch vụ dùng chung để tải / xóa ảnh trên Cloudinary (UC30).
- * Được các Use Case nghiệp vụ gọi qua quan hệ «include».
+ * Khi môi trường dev chưa cấu hình Cloudinary, ảnh được lưu cục bộ (app.upload.local-dir)
+ * và phục vụ qua /uploads/** để luồng nghiệp vụ vẫn chạy được.
  */
 @Service
 public class CloudinaryStorageService {
 
     private static final Logger log = LoggerFactory.getLogger(CloudinaryStorageService.class);
+
     private static final long MAX_FILE_SIZE_BYTES = 5L * 1024 * 1024;
     private static final Set<String> ALLOWED_CONTENT_TYPES = Set.of(
-        "image/jpeg",
-        "image/jpg",
-        "image/png",
-        "image/webp"
+        "image/jpeg", "image/jpg", "image/png", "image/webp"
     );
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of("jpg", "jpeg", "png", "webp");
     private static final Pattern SAFE_FOLDER = Pattern.compile("^[A-Za-z0-9_-]{1,40}$");
 
     private final Cloudinary cloudinary;
-    private final String defaultFolder;
-
-    @Value("${app.cloudinary.cloud-name:}")
-    private String cloudName = "";
-
-    @Value("${app.cloudinary.api-key:}")
-    private String apiKey = "";
-
-    @Value("${app.cloudinary.api-secret:}")
-    private String apiSecret = "";
-
-    @Value("${app.upload.local-dir:uploads}")
-    private String localUploadDir = "uploads";
-
-    @Autowired
-    public CloudinaryStorageService(
-        Cloudinary cloudinary,
-        @Value("${app.cloudinary.folder:hotel-chain}") String defaultFolder
-    ) {
-        this.cloudinary = cloudinary;
-        this.defaultFolder = StringUtils.hasText(defaultFolder) ? defaultFolder.trim() : "hotel-chain";
-    }
 
     public CloudinaryStorageService(Cloudinary cloudinary) {
-        this(cloudinary, "hotel-chain");
+        this.cloudinary = cloudinary;
     }
+
+    @Value("${app.cloudinary.cloud-name:}")
+    private String cloudName;
+
+    @Value("${app.cloudinary.api-key:}")
+    private String apiKey;
+
+    @Value("${app.cloudinary.api-secret:}")
+    private String apiSecret;
+
+    @Value("${app.cloudinary.folder:hotel-chain}")
+    private String defaultFolder;
+
+    @Value("${app.upload.local-dir:uploads}")
+    private String localUploadDir;
 
     /**
      * Kiểm tra đã cấu hình đầy đủ thông tin kết nối Cloudinary hay chưa.
@@ -80,89 +71,94 @@ public class CloudinaryStorageService {
     }
 
     /**
-     * Kiểm tra và tải ảnh lên Cloudinary (hoặc lưu cục bộ dự phòng khi môi trường dev/test chưa điền key).
+     * Kiểm tra và tải ảnh lên Cloudinary (hoặc lưu cục bộ dự phòng khi chưa cấu hình).
      *
-     * @param file      tệp multipart từ request (JPG, PNG, WebP, tối đa 5MB)
+     * @param file      tệp multipart từ request
      * @param subFolder thư mục con trên Cloudinary (rooms, avatars, reviews, branches)
-     * @return thông tin ảnh đã tải lên (URL CDN hoặc URL cục bộ, public_id, định dạng, dung lượng)
+     * @return thông tin ảnh đã tải lên (URL CDN, public_id, định dạng, dung lượng)
      */
     public ImageUploadResultDTO uploadImage(MultipartFile file, String subFolder) {
         validateImage(file);
 
-        String normalizedSubFolder = normalizeSubFolder(subFolder);
-        String folder = StringUtils.hasText(normalizedSubFolder)
-            ? defaultFolder + "/" + normalizedSubFolder
+        String safeExt = resolveAllowedImageExtension(file);
+        String cleanSubFolder = resolveFolder(subFolder);
+
+        if (!isConfigured()) {
+            return storeLocally(file, safeExt, cleanSubFolder);
+        }
+
+        String folder = StringUtils.hasText(cleanSubFolder)
+            ? defaultFolder + "/" + cleanSubFolder
             : defaultFolder;
 
-        if (isConfigured()) {
-            Map<?, ?> uploadResult;
-            try {
-                uploadResult = cloudinary.uploader().upload(file.getBytes(), ObjectUtils.asMap(
-                    "folder", folder,
-                    "resource_type", "image",
-                    "quality", "auto",
-                    "fetch_format", "auto",
-                    "overwrite", false
-                ));
-            } catch (IOException ex) {
-                log.error("Lỗi đọc tệp ảnh tải lên: {}", ex.getMessage(), ex);
-                throw new ImageStorageException("Không thể đọc tệp ảnh tải lên. Vui lòng thử lại.", ex);
-            } catch (RuntimeException ex) {
-                log.error("Lỗi kết nối Cloudinary khi tải ảnh: {}", ex.getMessage(), ex);
-                throw new ImageStorageException("Tải ảnh thất bại do dịch vụ lưu trữ đám mây gặp sự cố.", ex);
-            }
-
-            String secureUrl = stringValue(uploadResult.get("secure_url"));
-            if (!StringUtils.hasText(secureUrl)) {
-                log.error("Cloudinary không trả về secure_url cho tệp {}", file.getOriginalFilename());
-                throw new ImageStorageException("Tải ảnh thất bại: dịch vụ lưu trữ không trả về đường dẫn ảnh.");
-            }
-
-            ImageUploadResultDTO result = ImageUploadResultDTO.builder()
-                .imageUrl(secureUrl)
-                .cloudinaryPublicId(stringValue(uploadResult.get("public_id")))
-                .format(stringValue(uploadResult.get("format")))
-                .bytes(longValue(uploadResult.get("bytes"), file.getSize()))
-                .build();
-            log.info("Upload ảnh thành công lên Cloudinary: {}", result.getImageUrl());
-            return result;
+        Map<?, ?> uploadResult;
+        try {
+            uploadResult = cloudinary.uploader().upload(file.getBytes(), ObjectUtils.asMap(
+                "folder", folder,
+                "resource_type", "image",
+                "quality", "auto",
+                "fetch_format", "auto",
+                "overwrite", false
+            ));
+        } catch (IOException ex) {
+            log.error("Lỗi đọc tệp ảnh tải lên: {}", ex.getMessage(), ex);
+            throw new ImageStorageException("Không thể đọc tệp ảnh tải lên. Vui lòng thử lại.", ex);
+        } catch (RuntimeException ex) {
+            log.error("Lỗi kết nối Cloudinary khi tải ảnh: {}", ex.getMessage(), ex);
+            throw new ImageStorageException("Tải ảnh thất bại do dịch vụ lưu trữ đám mây gặp sự cố.", ex);
         }
 
-        return saveLocalFallback(file, normalizedSubFolder);
+        String secureUrl = stringValue(uploadResult.get("secure_url"));
+        if (!StringUtils.hasText(secureUrl)) {
+            log.error("Cloudinary không trả về secure_url cho tệp {}", file.getOriginalFilename());
+            throw new ImageStorageException("Tải ảnh thất bại: dịch vụ lưu trữ không trả về đường dẫn ảnh.");
+        }
+
+        ImageUploadResultDTO result = ImageUploadResultDTO.builder()
+            .imageUrl(secureUrl)
+            .cloudinaryPublicId(stringValue(uploadResult.get("public_id")))
+            .format(stringValue(uploadResult.get("format")))
+            .bytes(longValue(uploadResult.get("bytes"), file.getSize()))
+            .build();
+        log.info("Upload ảnh thành công lên Cloudinary: {}", result.getImageUrl());
+        return result;
     }
 
-    private ImageUploadResultDTO saveLocalFallback(MultipartFile file, String normalizedSubFolder) {
-        String safeExt = resolveSafeExtension(file);
-        Path targetDir = StringUtils.hasText(normalizedSubFolder)
-            ? Paths.get(localUploadDir, normalizedSubFolder)
-            : Paths.get(localUploadDir);
-        String storedFilename = UUID.randomUUID() + "." + safeExt;
-        Path targetFile = targetDir.resolve(storedFilename);
+    /**
+     * Lưu ảnh cục bộ dự phòng khi Cloudinary chưa được cấu hình (dev/test).
+     */
+    private ImageUploadResultDTO storeLocally(MultipartFile file, String safeExt, String cleanSubFolder) {
         try {
+            Path targetDir = StringUtils.hasText(cleanSubFolder)
+                ? Paths.get(localUploadDir, cleanSubFolder)
+                : Paths.get(localUploadDir);
             Files.createDirectories(targetDir);
-            Files.write(targetFile, file.getBytes());
-        } catch (IOException ex) {
-            log.error("Lỗi lưu ảnh cục bộ dự phòng tại {}: {}", targetFile, ex.getMessage(), ex);
-            throw new ImageStorageException("Không thể lưu tệp ảnh tải lên. Vui lòng thử lại.", ex);
-        }
 
-        String publicUrl = StringUtils.hasText(normalizedSubFolder)
-            ? "/uploads/" + normalizedSubFolder + "/" + storedFilename
-            : "/uploads/" + storedFilename;
-        log.warn("Cloudinary chưa được cấu hình, đã lưu ảnh cục bộ dự phòng tại {}", publicUrl);
-        return ImageUploadResultDTO.builder()
-            .imageUrl(publicUrl)
-            .cloudinaryPublicId(null)
-            .format(safeExt)
-            .bytes(file.getSize())
-            .build();
+            String storedFilename = UUID.randomUUID() + "." + safeExt;
+            Path targetFile = targetDir.resolve(storedFilename);
+            Files.write(targetFile, file.getBytes());
+
+            String publicUrl = StringUtils.hasText(cleanSubFolder)
+                ? "/uploads/" + cleanSubFolder + "/" + storedFilename
+                : "/uploads/" + storedFilename;
+            log.warn("Cloudinary chưa được cấu hình, đã lưu ảnh cục bộ dự phòng tại {}", publicUrl);
+
+            return ImageUploadResultDTO.builder()
+                .imageUrl(publicUrl)
+                .format(safeExt)
+                .bytes(file.getSize())
+                .build();
+        } catch (IOException ex) {
+            log.error("Lỗi lưu ảnh cục bộ dự phòng: {}", ex.getMessage(), ex);
+            throw new ImageStorageException("Không thể lưu ảnh. Vui lòng thử lại.", ex);
+        }
     }
 
     /**
      * Xóa ảnh trên Cloudinary theo public_id.
      */
     public boolean deleteImage(String publicId) {
-        if (!StringUtils.hasText(publicId) || !isConfigured()) {
+        if (!StringUtils.hasText(publicId)) {
             return false;
         }
         try {
@@ -183,7 +179,7 @@ public class CloudinaryStorageService {
         }
 
         String contentType = file.getContentType() != null
-            ? file.getContentType().trim().toLowerCase(Locale.ROOT)
+            ? file.getContentType().toLowerCase(Locale.ROOT)
             : "";
         String extension = extractExtension(file.getOriginalFilename());
 
@@ -196,22 +192,7 @@ public class CloudinaryStorageService {
         }
     }
 
-    private String resolveSafeExtension(MultipartFile file) {
-        String extension = extractExtension(file.getOriginalFilename());
-        if (ALLOWED_EXTENSIONS.contains(extension)) {
-            return extension;
-        }
-        String contentType = file.getContentType();
-        if ("image/png".equalsIgnoreCase(contentType)) {
-            return "png";
-        }
-        if ("image/webp".equalsIgnoreCase(contentType)) {
-            return "webp";
-        }
-        return "jpg";
-    }
-
-    private String normalizeSubFolder(String subFolder) {
+    private String resolveFolder(String subFolder) {
         if (!StringUtils.hasText(subFolder)) {
             return "";
         }
@@ -222,6 +203,23 @@ public class CloudinaryStorageService {
         return normalized;
     }
 
+    private String resolveAllowedImageExtension(MultipartFile file) {
+        String ext = extractExtension(file.getOriginalFilename());
+        if (ALLOWED_EXTENSIONS.contains(ext)) {
+            return ext;
+        }
+        String contentType = file.getContentType() != null
+            ? file.getContentType().toLowerCase(Locale.ROOT)
+            : "";
+        if ("image/png".equals(contentType)) {
+            return "png";
+        }
+        if ("image/webp".equals(contentType)) {
+            return "webp";
+        }
+        return "jpg";
+    }
+
     private String extractExtension(String filename) {
         if (!StringUtils.hasText(filename)) {
             return "";
@@ -230,7 +228,7 @@ public class CloudinaryStorageService {
         if (dot < 0 || dot == filename.length() - 1) {
             return "";
         }
-        return filename.substring(dot + 1).trim().toLowerCase(Locale.ROOT);
+        return filename.substring(dot + 1).toLowerCase(Locale.ROOT);
     }
 
     private String stringValue(Object value) {

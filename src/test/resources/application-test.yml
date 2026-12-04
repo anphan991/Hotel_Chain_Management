@@ -30,3 +30,6 @@ app:
     local-dir: target/test-uploads
   reviews:
     auto-approve: false
+gemini:
+  api-key: ""
+  api-url: ""
