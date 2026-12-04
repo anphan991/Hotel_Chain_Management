@@ -67,6 +67,17 @@ public class EmailServiceImpl implements EmailService {
     }
 
     @Override
+    public void sendPasswordChangeEmail(String toEmail, String fullName, String resetToken, long expiryHours) {
+        Map<String, Object> context = new HashMap<>();
+        context.put("fullName", fullName);
+        context.put("expiryHours", expiryHours);
+        context.put("changePasswordUrl", baseUrl + "/change-password?token=" + resetToken);
+        asyncEmailSender.send(toEmail,
+            "Yêu cầu đổi mật khẩu tài khoản UTEHotel",
+            "email/password-change", context);
+    }
+
+    @Override
     public void sendBookingConfirmationEmail(Booking booking) {
         Map<String, Object> context = bookingContext(booking);
         String lookupUrl = (String) context.get("lookupUrl");

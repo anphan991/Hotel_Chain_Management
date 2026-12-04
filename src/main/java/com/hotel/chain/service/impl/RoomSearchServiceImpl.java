@@ -9,6 +9,7 @@ import com.hotel.chain.entity.enums.VipRank;
 import com.hotel.chain.exception.InvalidDateRangeException;
 import com.hotel.chain.exception.ResourceNotFoundException;
 import com.hotel.chain.repository.*;
+import com.hotel.chain.service.PriceListService;
 import com.hotel.chain.service.RoomSearchService;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
@@ -32,14 +33,14 @@ public class RoomSearchServiceImpl implements RoomSearchService {
     private static final Set<BookingStatus> ACTIVE_BOOKING_STATUSES =
         EnumSet.of(BookingStatus.PENDING, BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN);
 
-    private static final BigDecimal DEPOSIT_RATE = new BigDecimal("0.30");
+    private static final BigDecimal DEPOSIT_RATE = new BigDecimal("0.50");
 
     private final HotelBranchRepository branchRepository;
     private final RoomTypeRepository roomTypeRepository;
     private final RoomRepository roomRepository;
     private final AmenityRepository amenityRepository;
     private final RoomImageRepository roomImageRepository;
-    private final PriceListRepository priceListRepository;
+    private final PriceListService priceListService;
     private final ReviewRepository reviewRepository;
 
     public RoomSearchServiceImpl(
@@ -48,7 +49,7 @@ public class RoomSearchServiceImpl implements RoomSearchService {
         RoomRepository roomRepository,
         AmenityRepository amenityRepository,
         RoomImageRepository roomImageRepository,
-        PriceListRepository priceListRepository,
+        PriceListService priceListService,
         ReviewRepository reviewRepository
     ) {
         this.branchRepository = branchRepository;
@@ -56,7 +57,7 @@ public class RoomSearchServiceImpl implements RoomSearchService {
         this.roomRepository = roomRepository;
         this.amenityRepository = amenityRepository;
         this.roomImageRepository = roomImageRepository;
-        this.priceListRepository = priceListRepository;
+        this.priceListService = priceListService;
         this.reviewRepository = reviewRepository;
     }
 
@@ -249,7 +250,7 @@ public class RoomSearchServiceImpl implements RoomSearchService {
 
         List<AmenityDTO> amenities = mapAmenities(roomType.getAmenities());
 
-        List<PriceList> seasonalList = priceListRepository.findByRoomTypeIdAndIsActiveTrueOrderByStartDateAsc(roomTypeId);
+        List<PriceList> seasonalList = priceListService.getPriceListsByRoomType(roomTypeId);
         List<PriceAdjustmentDTO> seasonalDtos = seasonalList.stream()
             .map(pl -> PriceAdjustmentDTO.builder()
                 .id(pl.getId())
@@ -535,11 +536,13 @@ public class RoomSearchServiceImpl implements RoomSearchService {
 
     private PriceCalculationResult calculatePriceForStay(RoomType roomType, LocalDate checkIn, LocalDate checkOut) {
         long nights = Math.max(1, ChronoUnit.DAYS.between(checkIn, checkOut));
-        LocalDate endNight = checkIn.plusDays(nights - 1);
+        List<PriceList> activeSeasonalPrices = priceListService.getPriceListsByRoomType(roomType.getId());
 
-        List<PriceList> overlapping = priceListRepository.findOverlappingPriceLists(
-            roomType.getId(), checkIn, endNight
-        );
+        if (activeSeasonalPrices.isEmpty()) {
+            BigDecimal nightly = roomType.getBasePrice();
+            BigDecimal total = nightly.multiply(BigDecimal.valueOf(nights));
+            return new PriceCalculationResult(nightly, total, nights, false, null);
+        }
 
         BigDecimal total = BigDecimal.ZERO;
         boolean hasSeasonal = false;
@@ -547,19 +550,19 @@ public class RoomSearchServiceImpl implements RoomSearchService {
 
         for (int i = 0; i < nights; i++) {
             LocalDate currentNight = checkIn.plusDays(i);
-            PriceList matchedSeasonal = overlapping.stream()
+            PriceList matchedSeasonal = activeSeasonalPrices.stream()
                 .filter(pl -> pl.isEffective(currentNight))
                 .max(Comparator.comparing(PriceList::getPrice))
                 .orElse(null);
 
+            BigDecimal nightlyPrice = priceListService.calculateEffectivePrice(roomType.getId(), currentNight);
+            total = total.add(nightlyPrice);
+
             if (matchedSeasonal != null) {
-                total = total.add(matchedSeasonal.getPrice());
                 hasSeasonal = true;
                 if (seasonalName == null) {
                     seasonalName = matchedSeasonal.getPriceName();
                 }
-            } else {
-                total = total.add(roomType.getBasePrice());
             }
         }
 

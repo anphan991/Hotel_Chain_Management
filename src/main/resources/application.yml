@@ -74,6 +74,12 @@ app:
     api-secret: ${CLOUDINARY_API_SECRET:}
     folder: ${CLOUDINARY_FOLDER:hotel-chain}
 
+  upload:
+    local-dir: ${APP_UPLOAD_LOCAL_DIR:uploads}
+
+  reviews:
+    auto-approve: ${REVIEWS_AUTO_APPROVE:false}
+
   websocket:
     endpoint: /ws
     app-prefix: /app

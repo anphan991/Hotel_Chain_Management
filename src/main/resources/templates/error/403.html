@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>403 Không có quyền truy cập</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container py-5 my-5 text-center">
+        <div class="mx-auto" style="max-width: 560px;">
+            <div class="font-serif display-1 fw-normal mb-2" style="color: var(--ute-bronze);">403</div>
+            <h2 class="font-serif fw-normal mb-3">Không có quyền truy cập nội dung này</h2>
+            <p class="text-muted small mb-4"
+               th:text="${message != null ? message : 'Tài khoản hiện tại không có quyền thực hiện thao tác hoặc truy cập dữ liệu yêu cầu.'}">
+                Tài khoản hiện tại không có quyền thực hiện thao tác hoặc truy cập dữ liệu yêu cầu.
+            </p>
+            <div class="d-flex justify-content-center gap-3">
+                <a th:href="@{/}" class="btn btn-ute-outline btn-sm">
+                    Về trang chủ
+                </a>
+                <a th:href="@{/customer/bookings}" class="btn btn-ute-primary btn-sm">
+                    Đơn đặt phòng của tôi
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${pageTitle}">Đơn đặt phòng của tôi - UTEHotel Collection</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div th:replace="~{fragments/customer-bookings :: bookingHistorySection('/customer/bookings')}"></div>
+</div>
+
+<th:block layout:fragment="custom-js">
+    <div th:replace="~{fragments/customer-bookings :: bookingHistoryScripts}"></div>
+</th:block>
+</body>
+</html>

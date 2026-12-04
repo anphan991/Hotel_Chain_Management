@@ -22,7 +22,14 @@ app:
     client-id: ""
     api-key: ""
     checksum-key: ""
-
+  cloudinary:
+    cloud-name: ""
+    api-key: ""
+    api-secret: ""
+  upload:
+    local-dir: target/test-uploads
+  reviews:
+    auto-approve: false
 gemini:
   api-key: ""
   api-url: ""

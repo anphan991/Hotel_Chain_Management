@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head></head>
 <body>
 <div th:fragment="bookingCard(bk)" class="bg-white border p-4 shadow-sm" style="border-color: var(--ute-border) !important;">
@@ -15,6 +16,14 @@
                                : (bk.status.name() == 'PENDING' ? 'background-color: #FEF3C7; color: #92400E;'
                                : 'background-color: #F3F4F6; color: #6B7280;')))}"
                       th:text="${bk.statusLabel}">Đã xác nhận đặt phòng</span>
+                <span sec:authorize="isAuthenticated()"
+                      th:if="${bk.status.name() == 'CHECKED_OUT' and bk.hasReview}"
+                      class="badge rounded-1 px-2 py-1"
+                      style="background-color: #EDF4EE; color: #1E2E24; border: 1px solid #C6DEC9;">
+                    <i class="bi bi-star-fill text-warning me-1"></i>
+                    Đã đánh giá <span th:text="${bk.reviewStars}">5</span> sao
+                    <span th:text="${bk.reviewStatus == 'APPROVED' ? '(Đã hiển thị)' : '(Chờ duyệt)'}">(Chờ duyệt)</span>
+                </span>
             </div>
             <div class="small text-muted">
                 <i class="bi bi-building me-1" style="color: var(--ute-bronze-dark);"></i>
@@ -31,6 +40,11 @@
                class="btn btn-ute-forest btn-sm text-nowrap">
                 <i class="bi bi-qr-code me-1"></i>Tiếp tục xác nhận
             </a>
+            <a sec:authorize="isAuthenticated()"
+               th:href="@{/customer/bookings/{id}(id=${bk.bookingId})}"
+               class="btn btn-ute-outline btn-sm text-nowrap">
+                <i class="bi bi-eye me-1"></i>Chi tiết
+            </a>
             <a th:if="${bk.status.name() == 'CONFIRMED' or bk.status.name() == 'CHECKED_IN' or bk.status.name() == 'CHECKED_OUT'}"
                th:href="@{/booking/success(bookingCode=${bk.bookingCode})}"
                class="btn btn-ute-outline btn-sm text-nowrap">
@@ -40,6 +54,18 @@
                th:href="@{/lookup(bookingCode=${bk.bookingCode}, phone=${bk.customerPhone})}"
                class="btn btn-ute-outline btn-sm text-nowrap">
                 <i class="bi bi-receipt me-1"></i>Tra cứu hóa đơn
+            </a>
+            <a sec:authorize="isAuthenticated()"
+               th:if="${bk.status.name() == 'CHECKED_OUT' and bk.canWriteReview}"
+               th:href="@{/customer/bookings/{id}/review(id=${bk.bookingId})}"
+               class="btn btn-ute-bronze btn-sm text-nowrap">
+                <i class="bi bi-star-half me-1"></i>Viết đánh giá
+            </a>
+            <a sec:authorize="isAuthenticated()"
+               th:if="${bk.status.name() == 'CHECKED_OUT' and bk.hasReview}"
+               th:href="@{/customer/bookings/{id}/review(id=${bk.bookingId})}"
+               class="btn btn-ute-outline btn-sm text-nowrap">
+                <i class="bi bi-chat-square-quote me-1"></i>Xem đánh giá
             </a>
             <button type="button"
                     th:if="${bk.canCancelOnline}"
@@ -51,7 +77,7 @@
                              data-refund-amount=${bk.depositAmount != null ? bk.depositAmount.longValue() : 0},
                              data-free-deadline=${bk.freeCancellationDeadline != null ? #temporals.format(bk.freeCancellationDeadline, 'dd-MM-yyyy HH:mm') : ''},
                              data-phone=${bk.customerPhone}">
-                <i class="bi bi-x-circle me-1"></i>Hủy đơn
+                <i class="bi bi-x-circle me-1"></i>Hủy đặt phòng
             </button>
         </div>
     </div>

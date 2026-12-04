@@ -14,6 +14,7 @@ import com.hotel.chain.repository.*;
 import com.hotel.chain.service.MembershipService;
 import com.hotel.chain.service.OnlineBookingService;
 import com.hotel.chain.service.RoomSearchService;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -52,6 +53,7 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
     private final BookingRepository bookingRepository;
     private final BookingDetailRepository bookingDetailRepository;
     private final InvoiceRepository invoiceRepository;
+    private final ReviewRepository reviewRepository;
     private final MembershipService membershipService;
 
     public OnlineBookingServiceImpl(
@@ -64,6 +66,7 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         BookingRepository bookingRepository,
         BookingDetailRepository bookingDetailRepository,
         InvoiceRepository invoiceRepository,
+        ReviewRepository reviewRepository,
         MembershipService membershipService
     ) {
         this.roomSearchService = roomSearchService;
@@ -75,6 +78,7 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         this.bookingRepository = bookingRepository;
         this.bookingDetailRepository = bookingDetailRepository;
         this.invoiceRepository = invoiceRepository;
+        this.reviewRepository = reviewRepository;
         this.membershipService = membershipService;
     }
 
@@ -468,14 +472,46 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             return Collections.emptyList();
         }
         List<Booking> bookings = bookingRepository.findDetailedByCustomerIdOrderByCreatedAtDesc(customerOpt.get().getId());
+        if (bookings.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<Long> bookingIds = bookings.stream().map(Booking::getId).toList();
+        Map<Long, Review> reviewByBookingId = new HashMap<>();
+        for (Review review : reviewRepository.findByBookingIdIn(bookingIds)) {
+            if (review.getBooking() != null) {
+                reviewByBookingId.put(review.getBooking().getId(), review);
+            }
+        }
         List<OnlineBookingResponseDTO> results = new ArrayList<>(bookings.size());
         for (Booking booking : bookings) {
             List<BookingDetail> details = booking.getBookingDetails() != null
                 ? booking.getBookingDetails()
                 : Collections.emptyList();
-            results.add(mapBookingToResponseDto(booking, details));
+            OnlineBookingResponseDTO dto = mapBookingToResponseDto(booking, details);
+            applyReviewMetadata(dto, booking.getStatus(), reviewByBookingId.get(booking.getId()));
+            results.add(dto);
         }
         return results;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public OnlineBookingResponseDTO getCustomerBookingDetail(Long bookingId, Long authenticatedAccountId) {
+        if (authenticatedAccountId == null) {
+            throw new AccessDeniedException("Vui lòng đăng nhập để xem chi tiết đơn đặt phòng.");
+        }
+        Booking booking = bookingRepository.findDetailedById(bookingId)
+            .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn đặt phòng #" + bookingId));
+        Account ownerAccount = booking.getCustomer() != null ? booking.getCustomer().getAccount() : null;
+        if (ownerAccount == null || !authenticatedAccountId.equals(ownerAccount.getId())) {
+            throw new AccessDeniedException("Bạn không có quyền xem đơn đặt phòng này.");
+        }
+        List<BookingDetail> details = booking.getBookingDetails() != null
+            ? booking.getBookingDetails()
+            : Collections.emptyList();
+        OnlineBookingResponseDTO dto = mapBookingToResponseDto(booking, details);
+        applyReviewMetadata(dto, booking.getStatus(), reviewRepository.findByBookingId(booking.getId()).orElse(null));
+        return dto;
     }
 
     @Override
@@ -493,7 +529,21 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         List<BookingDetail> details = booking.getBookingDetails() != null
             ? booking.getBookingDetails()
             : bookingDetailRepository.findByBookingId(booking.getId());
-        return mapBookingToResponseDto(booking, details);
+        OnlineBookingResponseDTO dto = mapBookingToResponseDto(booking, details);
+        applyReviewMetadata(dto, booking.getStatus(), reviewRepository.findByBookingId(booking.getId()).orElse(null));
+        return dto;
+    }
+
+    private void applyReviewMetadata(OnlineBookingResponseDTO dto, BookingStatus status, Review review) {
+        if (review != null) {
+            dto.setHasReview(true);
+            dto.setCanWriteReview(false);
+            dto.setReviewStars(review.getRatingStars());
+            dto.setReviewStatus(review.getStatus());
+        } else {
+            dto.setHasReview(false);
+            dto.setCanWriteReview(status == BookingStatus.CHECKED_OUT);
+        }
     }
 
     private OnlineBookingResponseDTO mapBookingToResponseDto(Booking booking, List<BookingDetail> rawDetails) {

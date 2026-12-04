@@ -20,6 +20,12 @@ public interface EmailService {
     /** UC04 - Email chứa mã OTP đặt lại mật khẩu. */
     void sendPasswordResetEmail(String toEmail, String fullName, String otp, long expiryMinutes);
 
+    /**
+     * UC25 - Email chứa liên kết đổi mật khẩu do Admin cấp cho tài khoản.
+     * Người dùng mở liên kết và xác nhận bằng mật khẩu tạm đã được Admin thông báo.
+     */
+    void sendPasswordChangeEmail(String toEmail, String fullName, String resetToken, long expiryHours);
+
     /** UC09 - Email xác nhận đặt phòng thành công. */
     void sendBookingConfirmationEmail(Booking booking);
 
