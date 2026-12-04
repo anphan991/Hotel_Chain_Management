@@ -498,7 +498,13 @@ class PublicPortalControllerTest {
             .andExpect(content().string(Matchers.containsString("UTEHotel Riverside Saigon")))
             .andExpect(content().string(Matchers.not(Matchers.containsString("UTEHotel Heritage Hà Nội"))));
 
-        mockMvc.perform(get("/rooms").cookie(enCookie))
+        // Dùng khoảng ngày nằm ngoài dữ liệu seed báo cáo doanh thu để không phụ thuộc
+        // vào việc các phòng Deluxe còn trống hay không tại thời điểm chạy test.
+        LocalDate farFuture = LocalDate.now().plusMonths(6);
+        mockMvc.perform(get("/rooms")
+                .param("checkIn", farFuture.toString())
+                .param("checkOut", farFuture.plusDays(1).toString())
+                .cookie(enCookie))
             .andExpect(status().isOk())
             .andExpect(content().string(Matchers.containsString("Search Available Rooms")))
             .andExpect(content().string(Matchers.containsString("Deluxe Old Quarter View")))
