@@ -4,6 +4,7 @@ import lombok.*;
 
 /**
  * Kết quả tải ảnh lên dịch vụ lưu trữ đám mây (UC30).
+ * Chứa URL ảnh, public_id trên Cloudinary (dùng để xóa/quản lý) cùng metadata.
  */
 @Getter
 @Setter
