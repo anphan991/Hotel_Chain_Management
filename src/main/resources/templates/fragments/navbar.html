@@ -150,15 +150,20 @@
                 <!-- Đã đăng nhập -->
                 <li class="nav-item dropdown" sec:authorize="isAuthenticated()">
                     <a class="nav-link dropdown-toggle d-flex align-items-center gap-2 py-1" href="#" id="userMenu" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                        <span class="ute-member-badge">
-                            <i class="bi bi-person-check-fill me-1"></i>
+                        <span class="ute-member-badge d-inline-flex align-items-center">
+                            <img th:if="${#authentication.principal instanceof T(com.hotel.chain.security.CustomUserDetails) and #authentication.principal.avatarUrl != null}"
+                                 th:src="${#authentication.principal.avatarUrl}"
+                                 alt="Avatar"
+                                 class="rounded-circle me-1"
+                                 style="width: 18px; height: 18px; object-fit: cover;">
+                            <i th:unless="${#authentication.principal instanceof T(com.hotel.chain.security.CustomUserDetails) and #authentication.principal.avatarUrl != null}"
+                               class="bi bi-person-check-fill me-1"></i>
                             <span sec:authentication="name">Member</span>
                         </span>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end border shadow-sm rounded-1 mt-2" aria-labelledby="userMenu">
                         <li class="px-3 py-2 border-bottom small text-muted">
                             <div class="fw-semibold text-dark" th:text="${#authentication.principal instanceof T(com.hotel.chain.security.CustomUserDetails) ? #authentication.principal.fullName : #authentication.name}">UTEHotel Member</div>
-                            <div class="text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.08em;" sec:authentication="authorities">ROLE</div>
                         </li>
                         <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item py-2" th:href="@{/admin/dashboard}"><i class="bi bi-speedometer2 me-2"></i><span th:text="#{nav.menu.adminDashboard}">Quản trị hệ thống (Admin)</span></a></li>
                         <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item py-2" th:href="@{/admin/accounts}"><i class="bi bi-people me-2"></i><span th:text="#{nav.menu.adminAccounts}">Quản lý tài khoản &amp; Phân quyền</span></a></li>
@@ -173,8 +178,8 @@
                         <li sec:authorize="hasAnyRole('CUSTOMER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/customer/bookings}"><i class="bi bi-journal-check me-2"></i><span th:text="#{nav.menu.bookingHistory}">Lịch sử đặt phòng của tôi</span></a></li>
                         <li sec:authorize="hasAnyRole('CUSTOMER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/customer/wishlist}"><i class="bi bi-heart me-2"></i><span th:text="#{nav.menu.wishlist}">Phòng yêu thích (Wishlist)</span></a></li>
                         <li sec:authorize="hasAnyRole('CUSTOMER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/customer/profile}"><i class="bi bi-gem me-2"></i><span th:text="#{nav.menu.profile}">Hồ sơ hội viên và điểm thưởng</span></a></li>
+                        <li sec:authorize="!hasRole('CUSTOMER')"><a class="dropdown-item py-2" th:href="@{/profile}"><i class="bi bi-person-gear me-2"></i><span th:text="#{nav.menu.staffProfile}">Hồ sơ cá nhân và Mật khẩu</span></a></li>
                         <li><a class="dropdown-item py-2" th:href="@{/rooms}"><i class="bi bi-calendar2-check me-2"></i><span th:text="#{nav.menu.findRooms}">Tìm và đặt phòng</span></a></li>
-                        <li><a class="dropdown-item py-2" th:href="@{/swagger-ui.html}" target="_blank"><i class="bi bi-code-square me-2"></i><span th:text="#{nav.menu.swagger}">Tài liệu OpenAPI Swagger</span></a></li>
                         <li><hr class="dropdown-divider my-1"></li>
                         <li>
                             <form th:action="@{/logout}" method="post" class="m-0 p-0">

@@ -62,6 +62,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
@@ -570,5 +571,237 @@ class CustomerPortalSprint3Test {
 
         JsonNode dataNode = objectMapper.readTree(apiRes.getResponse().getContentAsString()).path("data");
         assertThat(dataNode.path("imageUrls").get(0).asText()).isEqualTo("https://res.cloudinary.com/demo/r1.jpg");
+    }
+
+    @Test
+    @Order(5)
+    @DisplayName("UC11 & UC12: Cập nhật hồ sơ cá nhân, upload avatar và đổi mật khẩu BCrypt trên Web & REST API")
+    void customerAndStaffProfileAvatarAndChangePasswordShouldWorkAcrossWebAndApi() throws Exception {
+        // 1. Chưa đăng nhập: /profile redirect tới /login; /api/auth/me|profile|change-password trả 401 JSON
+        mockMvc.perform(get("/profile"))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrlPattern("**/login"));
+        mockMvc.perform(get("/api/auth/me"))
+            .andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("$.errorCode").value("UNAUTHORIZED"));
+        mockMvc.perform(put("/api/auth/profile")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"fullName\":\"Guest\",\"phone\":\"0912345678\"}"))
+            .andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("$.errorCode").value("UNAUTHORIZED"));
+        mockMvc.perform(put("/api/auth/change-password")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"currentPassword\":\"123456\",\"newPassword\":\"NewPass1\",\"confirmNewPassword\":\"NewPass1\"}"))
+            .andExpect(status().isUnauthorized());
+
+        // 2. Tạo tài khoản khách hàng riêng cho kịch bản UC11 & UC12
+        String username = "uc11tester_" + UUID.randomUUID().toString().substring(0, 6);
+        Account acc = accountRepository.save(Account.builder()
+            .username(username)
+            .passwordHash(passwordEncoder.encode("OldPass123"))
+            .fullName("Lê Minh Quân")
+            .email(username + "@utehotel.vn")
+            .phone("0901112233")
+            .role(Role.ROLE_CUSTOMER)
+            .isActive(true)
+            .build());
+        customerRepository.save(Customer.builder()
+            .account(acc)
+            .fullName(acc.getFullName())
+            .phone(acc.getPhone())
+            .email(acc.getEmail())
+            .vipRank(VipRank.STANDARD)
+            .build());
+
+        Cookie testerCookie = loginAs(username, "OldPass123");
+
+        // /profile tự chuyển khách hàng sang /customer/profile; kiểm tra VI & EN
+        mockMvc.perform(get("/profile").cookie(testerCookie))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/customer/profile"));
+
+        mockMvc.perform(get("/customer/profile").cookie(testerCookie))
+            .andExpect(status().isOk())
+            .andExpect(content().string(Matchers.containsString("Hồ sơ và Ảnh đại diện")))
+            .andExpect(content().string(Matchers.containsString("Đổi mật khẩu")));
+
+        Cookie enCookie = new Cookie("UTEHOTEL_LANG", "en");
+        mockMvc.perform(get("/customer/profile").cookie(testerCookie, enCookie))
+            .andExpect(status().isOk())
+            .andExpect(content().string(Matchers.containsString("Profile and Avatar")))
+            .andExpect(content().string(Matchers.containsString("Save Changes")))
+            .andExpect(content().string(Matchers.containsString("Update Password")));
+
+        // 3. Cập nhật CCCD không hợp lệ (< 8 ký tự) hoặc trùng với customer1 -> bị chặn
+        mockMvc.perform(post("/customer/profile")
+                .cookie(testerCookie)
+                .with(csrf())
+                .param("fullName", "Lê Minh Quân Updated")
+                .param("phone", "0901112233")
+                .param("identityCard", "123")
+                .param("address", "Thủ Đức, TP.HCM"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(Matchers.containsString("Số CCCD hoặc Hộ chiếu phải gồm 8 đến 20 ký tự")));
+
+        mockMvc.perform(post("/customer/profile")
+                .cookie(testerCookie)
+                .with(csrf())
+                .param("fullName", "Lê Minh Quân Updated")
+                .param("phone", "0901112233")
+                .param("identityCard", "001200000123")
+                .param("address", "Thủ Đức, TP.HCM"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(Matchers.containsString("Số CCCD hoặc Hộ chiếu này đã gắn với một hồ sơ khách hàng khác")));
+
+        // Cập nhật hồ sơ hợp lệ qua Web -> lưu cả Account & Customer
+        mockMvc.perform(post("/customer/profile")
+                .cookie(testerCookie)
+                .with(csrf())
+                .param("fullName", "Lê Minh Quân VIP")
+                .param("phone", "0919887766")
+                .param("identityCard", "079099007788")
+                .param("address", "123 Võ Văn Ngân, Thủ Đức, TP.HCM"))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/customer/profile"))
+            .andExpect(flash().attributeExists("profileSuccess"));
+
+        Account afterProfileAcc = accountRepository.findById(acc.getId()).orElseThrow();
+        Customer afterProfileCust = customerRepository.findByAccountId(acc.getId()).orElseThrow();
+        assertThat(afterProfileAcc.getFullName()).isEqualTo("Lê Minh Quân VIP");
+        assertThat(afterProfileAcc.getPhone()).isEqualTo("0919887766");
+        assertThat(afterProfileCust.getIdentityCard()).isEqualTo("079099007788");
+        assertThat(afterProfileCust.getAddress()).isEqualTo("123 Võ Văn Ngân, Thủ Đức, TP.HCM");
+
+        // 4. Upload avatar sai định dạng -> báo lỗi; Upload PNG hợp lệ -> lưu URL & tải lại được qua /uploads/**
+        MockMultipartFile badAvatar = new MockMultipartFile(
+            "avatarFile", "note.txt", "text/plain", "not-an-image".getBytes(StandardCharsets.UTF_8)
+        );
+        mockMvc.perform(multipart("/customer/profile/avatar")
+                .file(badAvatar)
+                .cookie(testerCookie)
+                .with(csrf()))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/customer/profile"))
+            .andExpect(flash().attributeExists("profileError"));
+
+        MockMultipartFile validPng = new MockMultipartFile(
+            "avatarFile", "avatar.png", "image/png", new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47}
+        );
+        mockMvc.perform(multipart("/customer/profile/avatar")
+                .file(validPng)
+                .cookie(testerCookie)
+                .with(csrf()))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/customer/profile"))
+            .andExpect(flash().attributeExists("profileSuccess"));
+
+        String avatarUrl = accountRepository.findById(acc.getId()).orElseThrow().getAvatarUrl();
+        assertThat(avatarUrl).isNotBlank().startsWith("/uploads/avatars/");
+        mockMvc.perform(get(avatarUrl)).andExpect(status().isOk());
+
+        // 5. Đổi mật khẩu trên Web: sai mật khẩu cũ, mật khẩu yếu không có chữ, xác nhận sai -> chặn; hợp lệ -> BCrypt & login bằng mật khẩu mới
+        mockMvc.perform(post("/customer/change-password")
+                .cookie(testerCookie)
+                .with(csrf())
+                .param("currentPassword", "WrongPass1")
+                .param("newPassword", "NewPass456")
+                .param("confirmNewPassword", "NewPass456"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(Matchers.containsString("Mật khẩu hiện tại không đúng")));
+
+        mockMvc.perform(post("/customer/change-password")
+                .cookie(testerCookie)
+                .with(csrf())
+                .param("currentPassword", "OldPass123")
+                .param("newPassword", "123456")
+                .param("confirmNewPassword", "123456"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(Matchers.containsString("Mật khẩu mới phải bao gồm cả chữ và số")));
+
+        mockMvc.perform(post("/customer/change-password")
+                .cookie(testerCookie)
+                .with(csrf())
+                .param("currentPassword", "OldPass123")
+                .param("newPassword", "NewPass456")
+                .param("confirmNewPassword", "Mismatch456"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(Matchers.containsString("Mật khẩu xác nhận không khớp")));
+
+        mockMvc.perform(post("/customer/change-password")
+                .cookie(testerCookie)
+                .with(csrf())
+                .param("currentPassword", "OldPass123")
+                .param("newPassword", "NewPass456")
+                .param("confirmNewPassword", "NewPass456"))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/customer/profile"))
+            .andExpect(flash().attributeExists("passwordSuccess"));
+
+        Account afterPwdAcc = accountRepository.findById(acc.getId()).orElseThrow();
+        assertThat(passwordEncoder.matches("NewPass456", afterPwdAcc.getPasswordHash())).isTrue();
+
+        // Mật khẩu cũ bị từ chối; mật khẩu mới đăng nhập thành công
+        mockMvc.perform(post("/login").with(csrf()).param("username", username).param("password", "OldPass123"))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/login?error=true"));
+        Cookie newCookie = loginAs(username, "NewPass456");
+
+        // 6. Kiểm tra REST API /api/auth/me, PUT /api/auth/profile, POST /api/auth/avatar, PUT /api/auth/change-password
+        mockMvc.perform(put("/api/auth/profile")
+                .cookie(newCookie)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"fullName\":\"API User\",\"phone\":\"0911002200\",\"identityCard\":\"001200000123\"}"))
+            .andExpect(status().isConflict());
+
+        mockMvc.perform(put("/api/auth/profile")
+                .cookie(newCookie)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"fullName\":\"Lê Minh Quân API\",\"phone\":\"0987654321\",\"identityCard\":\"079099007788\",\"address\":\"Quận 1, TP.HCM\",\"avatarUrl\":\"https://res.cloudinary.com/utehotel/avatar-ok.jpg\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true))
+            .andExpect(jsonPath("$.data.fullName").value("Lê Minh Quân API"))
+            .andExpect(jsonPath("$.data.avatarUrl").value("https://res.cloudinary.com/utehotel/avatar-ok.jpg"));
+
+        mockMvc.perform(get("/api/auth/me").cookie(newCookie))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.fullName").value("Lê Minh Quân API"))
+            .andExpect(jsonPath("$.data.identityCard").value("079099007788"))
+            .andExpect(jsonPath("$.data.address").value("Quận 1, TP.HCM"));
+
+        MockMultipartFile apiJpg = new MockMultipartFile(
+            "file", "avatar2.jpg", "image/jpeg", new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0}
+        );
+        MvcResult apiAvatarRes = mockMvc.perform(multipart("/api/auth/avatar")
+                .file(apiJpg)
+                .cookie(newCookie))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.avatarUrl").value(Matchers.startsWith("/uploads/avatars/")))
+            .andReturn();
+        String apiAvatarUrl = objectMapper.readTree(apiAvatarRes.getResponse().getContentAsString())
+            .path("data").path("avatarUrl").asText();
+        mockMvc.perform(get(apiAvatarUrl)).andExpect(status().isOk());
+
+        mockMvc.perform(put("/api/auth/change-password")
+                .cookie(newCookie)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"currentPassword\":\"WrongPwd1\",\"newPassword\":\"ApiPass789\",\"confirmNewPassword\":\"ApiPass789\"}"))
+            .andExpect(status().isBadRequest());
+
+        mockMvc.perform(put("/api/auth/change-password")
+                .cookie(newCookie)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"currentPassword\":\"NewPass456\",\"newPassword\":\"ApiPass789\",\"confirmNewPassword\":\"ApiPass789\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.success").value(true));
+
+        // 7. Staff (ROLE_MANAGER) truy cập trang /profile
+        Cookie managerCookie = loginAs("manager_hn", "123456");
+        mockMvc.perform(get("/profile").cookie(managerCookie, enCookie))
+            .andExpect(status().isOk())
+            .andExpect(view().name("auth/profile"))
+            .andExpect(content().string(Matchers.containsString("Personal Profile and Password")))
+            .andExpect(content().string(Matchers.containsString("Profile and Avatar")))
+            .andExpect(content().string(Matchers.containsString("Change Password")))
+            .andExpect(content().string(Matchers.containsString("manager_hn")));
     }
 }

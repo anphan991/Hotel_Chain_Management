@@ -96,7 +96,13 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         if (branchId == null) {
             return Collections.emptyList();
         }
-        return hotelServiceRepository.findActiveWithCategoryByBranchId(branchId).stream()
+        List<HotelService> activeServices = hotelServiceRepository.findActiveWithCategoryByBranchId(branchId);
+        boolean hasDetailedLaundry = activeServices.stream()
+            .anyMatch(s -> s.getServiceCode() != null && s.getServiceCode().toUpperCase(Locale.ROOT).startsWith("LAUNDRY-"));
+        return activeServices.stream()
+            .filter(s -> isOnlineAddOnEligible(s, hasDetailedLaundry))
+            .sorted(Comparator.comparingInt(this::onlineServiceDisplayOrder)
+                .thenComparing(s -> s.getServiceName() == null ? "" : s.getServiceName()))
             .map(s -> OnlineServiceOptionDTO.builder()
                 .id(s.getId())
                 .serviceCode(s.getServiceCode())
@@ -106,6 +112,41 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
                 .unitPrice(s.getUnitPrice())
                 .build())
             .toList();
+    }
+
+    private boolean isOnlineAddOnEligible(HotelService service, boolean hasDetailedLaundry) {
+        if (service == null) {
+            return false;
+        }
+        String code = service.getServiceCode() != null ? service.getServiceCode().trim().toUpperCase(Locale.ROOT) : "";
+        if (code.equals("COCA") || code.equals("WATER")
+            || code.startsWith("WATER-") || code.startsWith("COCA-")
+            || code.startsWith("BF-") || code.startsWith("AIRPORT-")) {
+            return false;
+        }
+        if (hasDetailedLaundry && code.equals("LAUNDRY")) {
+            return false;
+        }
+        String cat = service.getCategory() != null && service.getCategory().getCategoryName() != null
+            ? service.getCategory().getCategoryName().toLowerCase(Locale.ROOT)
+            : "";
+        return !cat.contains("minibar") && !cat.contains("đồ uống");
+    }
+
+    private int onlineServiceDisplayOrder(HotelService service) {
+        String code = service.getServiceCode() != null ? service.getServiceCode().trim().toUpperCase(Locale.ROOT) : "";
+        return switch (code) {
+            case "BUFFET_BK" -> 1;
+            case "AIRPORT_PICKUP" -> 2;
+            default -> {
+                if (code.startsWith("LAUNDRY-")) yield 3;
+                if (code.startsWith("SPA60-")) yield 4;
+                if (code.startsWith("EXTRABED-")) yield 5;
+                if (code.startsWith("DECOR-")) yield 6;
+                if (code.startsWith("LATECO-")) yield 7;
+                yield 10;
+            }
+        };
     }
 
     @Override

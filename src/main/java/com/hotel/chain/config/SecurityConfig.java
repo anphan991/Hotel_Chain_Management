@@ -72,8 +72,9 @@ public class SecurityConfig {
                     "/branches/**", "/rooms/**", "/booking/**", "/lookup", "/lookup/**",
                     "/api/public/**", "/api/bookings/**", "/api/payments/**", "/api/chatbot/**",
                     "/api/auth/login", "/api/auth/register", "/api/auth/confirm", "/api/auth/logout",
+                    "/api/auth/forgot-password", "/api/auth/reset-password",
                     "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**",
-                    "/login", "/register", "/forgot-password", "/confirm-account", "/change-password",
+                    "/login", "/register", "/forgot-password", "/reset-password", "/confirm-account", "/change-password",
                     "/css/**", "/js/**", "/images/**", "/uploads/**", "/vendor/**", "/favicon.ico",
                     "/ws/**"
                 ).permitAll()
@@ -95,7 +96,7 @@ public class SecurityConfig {
                         response.setContentType("application/json;charset=UTF-8");
                         response.getWriter().write("{\"success\":false,\"errorCode\":\"UNAUTHORIZED\",\"message\":\"Vui lòng đăng nhập để sử dụng tính năng này\"}");
                     },
-                    new AntPathRequestMatcher("/api/customer/**")
+                    new AntPathRequestMatcher("/api/**")
                 )
                 .defaultAuthenticationEntryPointFor(
                     new LoginUrlAuthenticationEntryPoint("/login"),
@@ -107,7 +108,7 @@ public class SecurityConfig {
                         response.setContentType("application/json;charset=UTF-8");
                         response.getWriter().write("{\"success\":false,\"errorCode\":\"FORBIDDEN\",\"message\":\"Tài khoản không có quyền thực hiện thao tác này\"}");
                     },
-                    new AntPathRequestMatcher("/api/customer/**")
+                    new AntPathRequestMatcher("/api/**")
                 )
             )
             .formLogin(login -> login

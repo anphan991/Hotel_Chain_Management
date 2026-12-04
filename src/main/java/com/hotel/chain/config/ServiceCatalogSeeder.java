@@ -34,23 +34,20 @@ public class ServiceCatalogSeeder {
     @EventListener(ApplicationReadyEvent.class)
     @Transactional
     public void seed() {
-        ServiceCategory foodMinibar = ensureCategory("Ăn uống & Minibar",
-            "Nước giải khát, đồ ăn nhẹ trong phòng và ẩm thực tại bàn");
         ServiceCategory laundry = ensureCategory("Giặt ủi", "Giặt hấp, ủi lấy nhanh trong ngày");
-        ServiceCategory spa = ensureCategory("Spa & Thư giãn", "Liệu trình massage thảo dược và xông hơi chuẩn 5 sao");
-        ServiceCategory transport = ensureCategory("Đưa đón & Di chuyển", "Xe đưa đón sân bay và thuê xe riêng tham quan");
+        ServiceCategory spa = ensureCategory("Spa và Thư giãn", "Liệu trình massage thảo dược và xông hơi chuẩn 5 sao");
+        ServiceCategory stayAmenities = ensureCategory("Tiện ích lưu trú", "Giường phụ, trang trí phòng kỷ niệm và đặc quyền lưu trú");
 
         List<HotelBranch> branches = branchRepository.findAll();
         for (HotelBranch branch : branches) {
             String suffix = branch.getBranchCode().replace("CN-", "");
-            seedServiceIfAbsent(branch, foodMinibar, "WATER-" + suffix, "Nước suối khoáng Lavie 500ml", "chai", new BigDecimal("20000"));
-            seedServiceIfAbsent(branch, foodMinibar, "COCA-" + suffix, "Coca-Cola Minibar", "lon", new BigDecimal("35000"));
-            seedServiceIfAbsent(branch, foodMinibar, "BF-" + suffix, "Buffet sáng quốc tế (thêm khách)", "suất", new BigDecimal("250000"));
             seedServiceIfAbsent(branch, laundry, "LAUNDRY-" + suffix, "Giặt ủi trang phục lấy trong ngày", "bộ", new BigDecimal("80000"));
-            seedServiceIfAbsent(branch, spa, "SPA60-" + suffix, "Massage thảo dược toàn thân 60 phút", "lượt", new BigDecimal("550000"));
-            seedServiceIfAbsent(branch, transport, "AIRPORT-" + suffix, "Xe riêng đưa đón sân bay", "lượt", new BigDecimal("400000"));
+            seedServiceIfAbsent(branch, spa, "SPA60-" + suffix, "Massage thảo dược toàn thân 60 phút", "buổi", new BigDecimal("550000"));
+            seedServiceIfAbsent(branch, stayAmenities, "EXTRABED-" + suffix, "Bố trí giường phụ (Extra Bed)", "đêm", new BigDecimal("350000"));
+            seedServiceIfAbsent(branch, stayAmenities, "DECOR-" + suffix, "Trang trí phòng kỷ niệm và Hoa tươi", "gói", new BigDecimal("400000"));
+            seedServiceIfAbsent(branch, stayAmenities, "LATECO-" + suffix, "Gia hạn trả phòng muộn đến 16:00", "gói", new BigDecimal("300000"));
         }
-        log.info("Danh mục dịch vụ mẫu đã sẵn sàng cho {} chi nhánh.", branches.size());
+        log.info("Danh mục dịch vụ khách sạn chuẩn đã sẵn sàng cho {} chi nhánh.", branches.size());
     }
 
     private ServiceCategory ensureCategory(String name, String description) {

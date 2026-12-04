@@ -688,7 +688,45 @@ public class DatabaseSeeder implements CommandLineRunner {
                     .isActive(true)
                     .build());
             }
+            retireLegacyAddOnDuplicates(branch);
         }
+    }
+
+    private void retireLegacyAddOnDuplicates(HotelBranch branch) {
+        if (branch == null || branch.getBranchCode() == null) {
+            return;
+        }
+        serviceCategoryRepository.findByCategoryNameIgnoreCase("Spa & Thư giãn")
+            .ifPresent(cat -> {
+                if (!serviceCategoryRepository.existsByCategoryNameIgnoreCase("Spa và Thư giãn")) {
+                    cat.setCategoryName("Spa và Thư giãn");
+                    serviceCategoryRepository.save(cat);
+                }
+            });
+        String suffix = branch.getBranchCode().replace("CN-", "");
+        for (String legacyCode : List.of("WATER-" + suffix, "COCA-" + suffix, "BF-" + suffix, "AIRPORT-" + suffix)) {
+            hotelServiceRepository.findByBranchIdAndServiceCodeIgnoreCase(branch.getId(), legacyCode)
+                .ifPresent(svc -> {
+                    if (Boolean.TRUE.equals(svc.getIsActive())) {
+                        svc.setIsActive(false);
+                        hotelServiceRepository.save(svc);
+                    }
+                });
+        }
+        hotelServiceRepository.findByBranchIdAndServiceCodeIgnoreCase(branch.getId(), "SPA60-" + suffix)
+            .ifPresent(svc -> {
+                if ("lượt".equalsIgnoreCase(svc.getUnit())) {
+                    svc.setUnit("buổi");
+                    hotelServiceRepository.save(svc);
+                }
+            });
+        hotelServiceRepository.findByBranchIdAndServiceCodeIgnoreCase(branch.getId(), "DECOR-" + suffix)
+            .ifPresent(svc -> {
+                if (svc.getServiceName() != null && svc.getServiceName().contains("&")) {
+                    svc.setServiceName("Trang trí phòng kỷ niệm và Hoa tươi");
+                    hotelServiceRepository.save(svc);
+                }
+            });
     }
 
     private void seedCheckedOutBookingIfMissing(

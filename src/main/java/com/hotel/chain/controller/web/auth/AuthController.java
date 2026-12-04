@@ -2,6 +2,7 @@ package com.hotel.chain.controller.web.auth;
 
 import com.hotel.chain.dto.request.ChangePasswordByTokenRequest;
 import com.hotel.chain.dto.request.RegisterRequest;
+import com.hotel.chain.dto.request.ResetPasswordOtpRequest;
 import com.hotel.chain.exception.DuplicateResourceException;
 import com.hotel.chain.service.AuthService;
 import com.hotel.chain.service.I18nTextService;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class AuthController {
@@ -31,6 +33,7 @@ public class AuthController {
         @RequestParam(value = "registered", required = false) String registered,
         @RequestParam(value = "confirmed", required = false) String confirmed,
         @RequestParam(value = "passwordChanged", required = false) String passwordChanged,
+        @RequestParam(value = "passwordReset", required = false) String passwordReset,
         @RequestParam(value = "confirmError", required = false) String confirmError,
         Model model
     ) {
@@ -62,6 +65,11 @@ public class AuthController {
             model.addAttribute("infoMessage", en
                 ? "Password changed successfully. Please sign in with your new password."
                 : "Đổi mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới của bạn.");
+        }
+        if (passwordReset != null) {
+            model.addAttribute("infoMessage", en
+                ? "Password reset successfully. Please sign in with your new password."
+                : "Đặt lại mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới của bạn.");
         }
         if (registered != null) {
             model.addAttribute("infoMessage", en
@@ -175,13 +183,87 @@ public class AuthController {
     @PostMapping("/forgot-password")
     public String handleForgotPassword(
         @RequestParam("email") String email,
+        RedirectAttributes redirectAttributes,
         Model model
     ) {
         boolean en = I18nTextService.isCurrentLocaleEn();
-        model.addAttribute("pageTitle", en ? "Password Recovery" : "Khôi phục mật khẩu");
-        model.addAttribute("infoMessage", en
-            ? "If " + email + " is registered, password reset instructions have been queued for processing."
-            : "Nếu email " + email + " đã được đăng ký, hướng dẫn đặt lại mật khẩu đã được ghi nhận xử lý.");
-        return "auth/forgot-password";
+        String trimmedEmail = email != null ? email.trim() : "";
+        if (trimmedEmail.isEmpty()) {
+            model.addAttribute("pageTitle", en ? "Password Recovery" : "Khôi phục mật khẩu");
+            model.addAttribute("errorMessage", en
+                ? "Please enter your registered email address."
+                : "Vui lòng nhập địa chỉ email đã đăng ký.");
+            return "auth/forgot-password";
+        }
+
+        authService.requestPasswordReset(trimmedEmail);
+        redirectAttributes.addAttribute("email", trimmedEmail);
+        redirectAttributes.addAttribute("sent", "true");
+        if (en) {
+            redirectAttributes.addAttribute("lang", "en");
+        }
+        return "redirect:/reset-password";
+    }
+
+    @GetMapping("/reset-password")
+    public String resetPasswordPage(
+        @RequestParam(value = "email", required = false) String email,
+        @RequestParam(value = "otp", required = false) String otp,
+        @RequestParam(value = "sent", required = false) String sent,
+        Model model
+    ) {
+        boolean en = I18nTextService.isCurrentLocaleEn();
+        if (!model.containsAttribute("resetRequest")) {
+            model.addAttribute("resetRequest", ResetPasswordOtpRequest.builder()
+                .email(email)
+                .otp(otp)
+                .build());
+        }
+        if (sent != null) {
+            String displayEmail = email != null ? email.trim() : "";
+            model.addAttribute("infoMessage", en
+                ? "If " + displayEmail + " is registered, a 6-digit verification code valid for 15 minutes has been sent to your inbox."
+                : "Nếu email " + displayEmail + " đã được đăng ký, mã xác thực OTP 6 chữ số (hiệu lực 15 phút) đã được gửi tới hộp thư của bạn.");
+        }
+        model.addAttribute("pageTitle", en ? "Reset Password" : "Đặt lại mật khẩu");
+        return "auth/reset-password";
+    }
+
+    @PostMapping("/reset-password")
+    public String handleResetPassword(
+        @Valid @ModelAttribute("resetRequest") ResetPasswordOtpRequest resetRequest,
+        BindingResult bindingResult,
+        RedirectAttributes redirectAttributes,
+        Model model
+    ) {
+        boolean en = I18nTextService.isCurrentLocaleEn();
+        model.addAttribute("pageTitle", en ? "Reset Password" : "Đặt lại mật khẩu");
+
+        if (resetRequest.getNewPassword() != null
+            && !resetRequest.getNewPassword().equals(resetRequest.getConfirmNewPassword())) {
+            bindingResult.rejectValue("confirmNewPassword", "password.mismatch", en
+                ? "Confirmation password does not match."
+                : "Mật khẩu xác nhận không khớp.");
+        }
+        if (bindingResult.hasErrors()) {
+            return "auth/reset-password";
+        }
+
+        try {
+            authService.resetPasswordWithOtp(
+                resetRequest.getEmail(),
+                resetRequest.getOtp(),
+                resetRequest.getNewPassword(),
+                resetRequest.getConfirmNewPassword()
+            );
+            redirectAttributes.addAttribute("passwordReset", "true");
+            if (en) {
+                redirectAttributes.addAttribute("lang", "en");
+            }
+            return "redirect:/login";
+        } catch (IllegalArgumentException ex) {
+            model.addAttribute("errorMessage", ex.getMessage());
+            return "auth/reset-password";
+        }
     }
 }

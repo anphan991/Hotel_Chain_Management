@@ -232,7 +232,7 @@
                                                             <span class="fw-semibold" style="color: var(--ute-forest);"
                                                                   th:text="${#numbers.formatDecimal(svc.unitPrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">250,000 đ</span>
                                                             <span>/</span>
-                                                            <span th:text="${@i18n.serviceUnit(svc.unit)}">suất</span>
+                                                            <span th:text="${@i18n.serviceUnit(svc.unit, svc.serviceName)}">suất</span>
                                                         </div>
                                                     </label>
                                                 </div>

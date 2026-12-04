@@ -269,7 +269,7 @@ class PublicPortalControllerTest {
                 .build()
         ).getContent().get(0);
 
-        mockMvc.perform(get("/booking/checkout")
+        MvcResult checkoutEnRes = mockMvc.perform(get("/booking/checkout")
                 .cookie(langCookie)
                 .param("branchId", String.valueOf(firstBranch.getId()))
                 .param("roomTypeId", String.valueOf(firstRoom.getId()))
@@ -280,7 +280,40 @@ class PublicPortalControllerTest {
             .andExpect(status().isOk())
             .andExpect(content().string(Matchers.containsString("Buffet Breakfast")))
             .andExpect(content().string(Matchers.containsString("Airport Shuttle")))
-            .andExpect(content().string(Matchers.not(Matchers.containsString("(Ẩm thực"))));
+            .andExpect(content().string(Matchers.containsString("Same-Day Laundry Service")))
+            .andExpect(content().string(Matchers.containsString("60-Min Herbal Full-Body Massage")))
+            .andExpect(content().string(Matchers.containsString("In-Room Extra Bed Setup")))
+            .andExpect(content().string(Matchers.containsString("Romantic Floral Celebration Setup")))
+            .andExpect(content().string(Matchers.containsString("Late Check-Out Until 16:00")))
+            .andExpect(content().string(Matchers.containsString(">set<")))
+            .andExpect(content().string(Matchers.containsString(">session<")))
+            .andExpect(content().string(Matchers.containsString(">night<")))
+            .andExpect(content().string(Matchers.containsString(">package<")))
+            .andExpect(content().string(Matchers.not(Matchers.containsString("Coca"))))
+            .andExpect(content().string(Matchers.not(Matchers.containsString("Lavie"))))
+            .andExpect(content().string(Matchers.not(Matchers.containsString("Mineral Water"))))
+            .andExpect(content().string(Matchers.not(Matchers.containsString("Buffet sáng"))))
+            .andExpect(content().string(Matchers.not(Matchers.containsString("Xe riêng"))))
+            .andExpect(content().string(Matchers.not(Matchers.containsString("Giặt ủi"))))
+            .andExpect(content().string(Matchers.not(Matchers.containsString("Massage thảo dược"))))
+            .andExpect(content().string(Matchers.not(Matchers.containsString(">bộ<"))))
+            .andExpect(content().string(Matchers.not(Matchers.containsString("(Ẩm thực"))))
+            .andReturn();
+
+        @SuppressWarnings("unchecked")
+        List<com.hotel.chain.dto.response.OnlineServiceOptionDTO> onlineServices =
+            (List<com.hotel.chain.dto.response.OnlineServiceOptionDTO>) checkoutEnRes.getModelAndView().getModel().get("availableServices");
+        assertThat(onlineServices)
+            .extracting(com.hotel.chain.dto.response.OnlineServiceOptionDTO::getServiceName)
+            .filteredOn(name -> name != null && name.toLowerCase(Locale.ROOT).contains("buffet"))
+            .hasSize(1);
+        assertThat(onlineServices)
+            .extracting(com.hotel.chain.dto.response.OnlineServiceOptionDTO::getServiceName)
+            .noneMatch(name -> name != null && name.contains("&"));
+        assertThat(onlineServices)
+            .extracting(com.hotel.chain.dto.response.OnlineServiceOptionDTO::getServiceCode)
+            .noneMatch(code -> code.startsWith("WATER") || code.startsWith("COCA")
+                || code.startsWith("BF-") || code.startsWith("AIRPORT-"));
 
         // Kiểm tra hóa đơn tra cứu công khai ở chế độ EN
         mockMvc.perform(get("/lookup")
@@ -533,6 +566,23 @@ class PublicPortalControllerTest {
             .andExpect(content().string(Matchers.containsString("UTEHotel Heritage Ha Noi")))
             .andExpect(content().string(Matchers.not(Matchers.containsString("Quyền lợi từng hạng thành viên"))))
             .andExpect(content().string(Matchers.not(Matchers.containsString("UTEHotel Heritage Hà Nội"))));
+    }
+
+    @Test
+    @DisplayName("Navbar tài khoản đã đăng nhập không hiển thị cụm ROLE và liên kết OpenAPI Swagger")
+    @org.springframework.security.test.context.support.WithUserDetails("customer1")
+    void authenticatedNavbarShouldHideRoleBadgeAndSwaggerLink() throws Exception {
+        mockMvc.perform(get("/"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(Matchers.not(Matchers.containsString("ROLE_CUSTOMER"))))
+            .andExpect(content().string(Matchers.not(Matchers.containsString("/swagger-ui.html"))))
+            .andExpect(content().string(Matchers.not(Matchers.containsString("Tài liệu OpenAPI Swagger"))));
+
+        mockMvc.perform(get("/").cookie(new Cookie("UTEHOTEL_LANG", "en")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(Matchers.not(Matchers.containsString("ROLE_CUSTOMER"))))
+            .andExpect(content().string(Matchers.not(Matchers.containsString("/swagger-ui.html"))))
+            .andExpect(content().string(Matchers.not(Matchers.containsString("OpenAPI Swagger Docs"))));
     }
 
     @Test
