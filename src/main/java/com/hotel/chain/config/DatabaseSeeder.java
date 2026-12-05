@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -556,6 +557,7 @@ public class DatabaseSeeder implements CommandLineRunner {
         seedMembershipPoliciesAndSamplePoints(danang, saigon, cust1);
         seedCheckedOutBookingIfMissing(hanoi, cust1, receptionHn, room101Hn);
         seedOnlineAddOnServicesIfMissing(hanoi, danang, saigon);
+        seedRevenueReportScenariosIfMissing();
 
         log.info("Sample data initialization completed successfully.");
     }
@@ -648,6 +650,7 @@ public class DatabaseSeeder implements CommandLineRunner {
         seedMembershipPoliciesAndSamplePoints(danang, saigon, cust1);
         seedCheckedOutBookingIfMissing(hanoi, cust1, receptionHn, room101Hn);
         seedOnlineAddOnServicesIfMissing(hanoi, danang, saigon);
+        seedRevenueReportScenariosIfMissing();
     }
 
     private void seedOnlineAddOnServicesIfMissing(HotelBranch... branches) {
@@ -727,6 +730,368 @@ public class DatabaseSeeder implements CommandLineRunner {
                     hotelServiceRepository.save(svc);
                 }
             });
+    }
+
+    /**
+     * Dữ liệu mẫu cho báo cáo doanh thu theo chi nhánh (UC-22).
+     * Bao phủ các tình huống: doanh thu phòng + dịch vụ, hóa đơn chỉ có issuedAt,
+     * hóa đơn chưa tất toán / mới đặt cọc / đã hủy, doanh thu kỳ trước,
+     * lưu trú giao tháng và đơn nhiều phòng / có phòng bị hủy.
+     * Toàn bộ dữ liệu dùng khách hàng riêng để không ảnh hưởng luồng portal của customer1.
+     */
+    private void seedRevenueReportScenariosIfMissing() {
+        if (bookingRepository.existsByBookingCode("RPT-HN-ROOM-SERVICE")) {
+            return;
+        }
+        HotelBranch hanoi = branchRepository.findByBranchCode("CN-HANOI").orElse(null);
+        if (hanoi == null) {
+            return;
+        }
+        HotelBranch danang = branchRepository.findByBranchCode("CN-DANANG").orElse(null);
+        HotelBranch saigon = branchRepository.findByBranchCode("CN-SAIGON").orElse(null);
+        Account receptionHn = accountRepository.findByUsername("reception_hn").orElse(null);
+        Account receptionDn = accountRepository.findByUsername("reception_dn").orElse(null);
+
+        Customer reportCustomer = customerRepository.findByEmailIgnoreCase("bao.cao.doanh.thu@utehotel.vn")
+            .orElseGet(() -> customerRepository.save(Customer.builder()
+                .fullName("Khách Hàng Báo Cáo Doanh Thu")
+                .identityCard("099999000111")
+                .phone("0909999111")
+                .email("bao.cao.doanh.thu@utehotel.vn")
+                .address("Hoàn Kiếm, Hà Nội")
+                .vipRank(VipRank.STANDARD)
+                .totalSpent(BigDecimal.ZERO)
+                .loyaltyPoints(0)
+                .build()));
+
+        List<Room> hnRooms = roomRepository.findByBranchIdWithRoomType(hanoi.getId());
+        Room hnDeluxe = roomByNumber(hnRooms, "202");
+        Room hnSuite = roomByNumber(hnRooms, "301");
+
+        YearMonth current = YearMonth.now();
+        YearMonth previous = current.minusMonths(1);
+        YearMonth next = current.plusMonths(1);
+        LocalDate monthStart = current.atDay(1);
+        LocalDate previousMonthStart = previous.atDay(1);
+        LocalDate nextMonthStart = next.atDay(1);
+
+        // 1. Hóa đơn PAID có cả tiền phòng và dịch vụ, ghi nhận theo closedAt.
+        if (hnDeluxe != null) {
+            Booking booking = saveReportBooking("RPT-HN-ROOM-SERVICE", hanoi, reportCustomer, receptionHn,
+                current.atDay(2), current.atDay(4), new BigDecimal("3250000.00"),
+                BookingStatus.CHECKED_OUT,
+                "Doanh thu phòng và dịch vụ minibar đã tất toán trong tháng.");
+            saveReportStay(booking, hnDeluxe, new BigDecimal("1400000.00"), 2, "CHECKED_OUT",
+                current.atDay(2).atTime(14, 0), current.atDay(4).atTime(11, 30));
+            Invoice invoice = saveReportInvoice(booking, "INV-RPT-HN-ROOM-SERVICE",
+                new BigDecimal("2800000.00"), new BigDecimal("450000.00"), BigDecimal.ZERO,
+                InvoiceStatus.PAID, receptionHn, current.atDay(4).atTime(11, 35),
+                current.atDay(4).atTime(11, 40));
+            saveReportPayment(invoice, new BigDecimal("3250000.00"), PaymentMethod.BANK_TRANSFER,
+                TransactionType.FINAL_PAYMENT, "SEED-RPT-HN-01", receptionHn);
+        }
+
+        // 2. Hóa đơn PAID không có closedAt -> doanh thu phải ghi nhận theo issuedAt.
+        if (hnSuite != null) {
+            Booking booking = saveReportBooking("RPT-HN-ROOM-ONLY", hanoi, reportCustomer, receptionHn,
+                current.atDay(8), current.atDay(10), new BigDecimal("5600000.00"),
+                BookingStatus.CHECKED_OUT,
+                "Hóa đơn chỉ có ngày phát hành, dùng để kiểm thử fallback issuedAt.");
+            saveReportStay(booking, hnSuite, new BigDecimal("2800000.00"), 2, "CHECKED_OUT",
+                current.atDay(8).atTime(14, 0), current.atDay(10).atTime(11, 30));
+            Invoice invoice = saveReportInvoice(booking, "INV-RPT-HN-ROOM-ONLY",
+                new BigDecimal("5600000.00"), BigDecimal.ZERO, BigDecimal.ZERO,
+                InvoiceStatus.PAID, receptionHn, current.atDay(10).atTime(12, 0), null);
+            saveReportPayment(invoice, new BigDecimal("5600000.00"), PaymentMethod.CASH,
+                TransactionType.FINAL_PAYMENT, "SEED-RPT-HN-02", receptionHn);
+        }
+
+        // 3. Chi nhánh khác: doanh thu phòng + dịch vụ của Đà Nẵng.
+        if (danang != null) {
+            Room dnVilla = roomByNumber(
+                roomRepository.findByBranchIdWithRoomType(danang.getId()), "V01");
+            if (dnVilla != null) {
+                Booking booking = saveReportBooking("RPT-DN-ROOM-SERVICE", danang, reportCustomer, receptionDn,
+                    current.atDay(12), current.atDay(15), new BigDecimal("17700000.00"),
+                    BookingStatus.CHECKED_OUT,
+                    "Pool Villa kèm dịch vụ spa đã tất toán, kiểm thử tách doanh thu theo chi nhánh.");
+                saveReportStay(booking, dnVilla, new BigDecimal("5500000.00"), 4, "CHECKED_OUT",
+                    current.atDay(12).atTime(14, 0), current.atDay(15).atTime(11, 30));
+                Invoice invoice = saveReportInvoice(booking, "INV-RPT-DN-ROOM-SERVICE",
+                    new BigDecimal("16500000.00"), new BigDecimal("1200000.00"), BigDecimal.ZERO,
+                    InvoiceStatus.PAID, receptionDn, current.atDay(15).atTime(11, 35),
+                    current.atDay(15).atTime(11, 40));
+                saveReportPayment(invoice, new BigDecimal("17700000.00"), PaymentMethod.CREDIT_CARD,
+                    TransactionType.FINAL_PAYMENT, "SEED-RPT-DN-01", receptionDn);
+            }
+        }
+
+        // 4. Đã trả phòng nhưng hóa đơn còn nợ -> không được tính doanh thu.
+        if (hnDeluxe != null) {
+            Booking booking = saveReportBooking("RPT-HN-UNPAID", hanoi, reportCustomer, receptionHn,
+                current.atDay(16), current.atDay(19), new BigDecimal("4200000.00"),
+                BookingStatus.CHECKED_OUT,
+                "Đơn đã trả phòng nhưng hóa đơn còn nợ - không được tính doanh thu.");
+            saveReportStay(booking, hnDeluxe, new BigDecimal("1400000.00"), 2, "CHECKED_OUT",
+                current.atDay(16).atTime(14, 0), current.atDay(19).atTime(11, 30));
+            saveReportInvoice(booking, "INV-RPT-HN-UNPAID",
+                new BigDecimal("4200000.00"), BigDecimal.ZERO, BigDecimal.ZERO,
+                InvoiceStatus.UNPAID, receptionHn, current.atDay(19).atTime(11, 40), null);
+        }
+
+        // 5. Đang lưu trú, mới đặt cọc -> tiền cọc chưa phải doanh thu nhưng vẫn tính công suất.
+        if (hnDeluxe != null) {
+            Booking booking = saveReportBooking("RPT-HN-DEPOSIT", hanoi, reportCustomer, receptionHn,
+                current.atDay(20), current.atDay(22), new BigDecimal("2800000.00"),
+                BookingStatus.CHECKED_IN,
+                "Đang lưu trú, mới đặt cọc - tiền cọc chưa phải doanh thu.");
+            saveReportStay(booking, hnDeluxe, new BigDecimal("1400000.00"), 2, "CHECKED_IN",
+                current.atDay(20).atTime(14, 0), null);
+            Invoice invoice = saveReportInvoice(booking, "INV-RPT-HN-DEPOSIT",
+                new BigDecimal("2800000.00"), BigDecimal.ZERO, new BigDecimal("1400000.00"),
+                InvoiceStatus.PARTIALLY_PAID, receptionHn, current.atDay(20).atTime(14, 5), null);
+            saveReportPayment(invoice, new BigDecimal("1400000.00"), PaymentMethod.CASH,
+                TransactionType.DEPOSIT, "SEED-RPT-HN-05", receptionHn);
+        }
+
+        // 6. Doanh thu tháng trước -> phải bị loại khỏi báo cáo tháng hiện tại.
+        if (hnDeluxe != null) {
+            Booking booking = saveReportBooking("RPT-HN-PREV-PAID", hanoi, reportCustomer, receptionHn,
+                previousMonthStart.withDayOfMonth(10), previousMonthStart.withDayOfMonth(12),
+                new BigDecimal("3100000.00"), BookingStatus.CHECKED_OUT,
+                "Doanh thu tháng trước - phải bị loại khỏi báo cáo tháng hiện tại.");
+            saveReportStay(booking, hnDeluxe, new BigDecimal("1400000.00"), 2, "CHECKED_OUT",
+                previousMonthStart.withDayOfMonth(10).atTime(14, 0),
+                previousMonthStart.withDayOfMonth(12).atTime(11, 30));
+            Invoice invoice = saveReportInvoice(booking, "INV-RPT-HN-PREV-PAID",
+                new BigDecimal("2800000.00"), new BigDecimal("300000.00"), BigDecimal.ZERO,
+                InvoiceStatus.PAID, receptionHn, previousMonthStart.withDayOfMonth(12).atTime(11, 35),
+                previousMonthStart.withDayOfMonth(12).atTime(11, 40));
+            saveReportPayment(invoice, new BigDecimal("3100000.00"), PaymentMethod.CASH,
+                TransactionType.FINAL_PAYMENT, "SEED-RPT-HN-06", receptionHn);
+        }
+
+        // 7. Đơn đã hủy -> không tính doanh thu và không tính công suất.
+        if (hnDeluxe != null) {
+            Booking booking = saveReportBooking("RPT-HN-CANCELLED", hanoi, reportCustomer, receptionHn,
+                current.atDay(22), current.atDay(24), new BigDecimal("2800000.00"),
+                BookingStatus.CANCELLED,
+                "Đơn đã hủy - không tính doanh thu và không tính công suất.");
+            saveReportStay(booking, hnDeluxe, new BigDecimal("1400000.00"), 2, "CANCELLED",
+                null, null);
+            saveReportInvoice(booking, "INV-RPT-HN-CANCELLED",
+                new BigDecimal("2800000.00"), BigDecimal.ZERO, BigDecimal.ZERO,
+                InvoiceStatus.CANCELLED, receptionHn, monthStart.atTime(9, 0), null);
+        }
+
+        // 8. Lưu trú giao tháng trước -> chỉ phần đêm thuộc tháng hiện tại được tính.
+        if (hnDeluxe != null) {
+            Booking booking = saveReportBooking("RPT-HN-CROSS-MONTH", hanoi, reportCustomer, receptionHn,
+                previous.atEndOfMonth().minusDays(1), monthStart.withDayOfMonth(3),
+                new BigDecimal("5600000.00"), BookingStatus.CONFIRMED,
+                "Lưu trú giao tháng - chỉ 2 đêm thuộc tháng hiện tại được tính công suất.");
+            saveReportStay(booking, hnDeluxe, new BigDecimal("1400000.00"), 2, "BOOKED", null, null);
+        }
+
+        // 9. Lưu trú vắt qua cuối tháng -> chỉ 1 đêm thuộc tháng hiện tại được tính.
+        if (hnSuite != null) {
+            Booking booking = saveReportBooking("RPT-HN-MONTH-EDGE", hanoi, reportCustomer, receptionHn,
+                current.atEndOfMonth(), nextMonthStart.plusDays(1),
+                new BigDecimal("5600000.00"), BookingStatus.CONFIRMED,
+                "Lưu trú vắt qua cuối tháng - chỉ 1 đêm thuộc tháng hiện tại.");
+            saveReportStay(booking, hnSuite, new BigDecimal("2800000.00"), 2, "BOOKED", null, null);
+        }
+
+        // 10. Đơn nhiều phòng đang lưu trú -> cộng dồn đêm phòng theo từng hạng phòng.
+        if (hnDeluxe != null && hnSuite != null) {
+            Booking booking = saveReportBooking("RPT-HN-TWO-ROOMS", hanoi, reportCustomer, receptionHn,
+                current.atDay(5), current.atDay(7), new BigDecimal("8400000.00"),
+                BookingStatus.CHECKED_IN,
+                "Đơn nhiều phòng đang lưu trú - cộng dồn đêm phòng theo từng hạng phòng.");
+            saveReportStay(booking, hnDeluxe, new BigDecimal("1400000.00"), 2, "CHECKED_IN",
+                current.atDay(5).atTime(14, 0), null);
+            saveReportStay(booking, hnSuite, new BigDecimal("2800000.00"), 2, "CHECKED_IN",
+                current.atDay(5).atTime(14, 0), null);
+        }
+
+        // 11. Một phòng trong đơn bị hủy -> chỉ phòng còn hiệu lực được tính công suất.
+        if (hnDeluxe != null && hnSuite != null) {
+            Booking booking = saveReportBooking("RPT-HN-DETAIL-CANCELLED", hanoi, reportCustomer, receptionHn,
+                current.atDay(9), current.atDay(11), new BigDecimal("8400000.00"),
+                BookingStatus.CONFIRMED,
+                "Một phòng trong đơn bị hủy - chỉ phòng còn hiệu lực được tính công suất.");
+            saveReportStay(booking, hnDeluxe, new BigDecimal("1400000.00"), 2, "BOOKED", null, null);
+            saveReportStay(booking, hnSuite, new BigDecimal("2800000.00"), 2, "CANCELLED", null, null);
+        }
+
+        // 12. Hóa đơn PAID có closedAt đúng mốc 00:00 ngày đầu tháng -> phải được tính.
+        if (hnDeluxe != null) {
+            Booking booking = saveReportBooking("RPT-HN-MONTH-START", hanoi, reportCustomer, receptionHn,
+                previous.atEndOfMonth(), monthStart.plusDays(1), new BigDecimal("2800000.00"),
+                BookingStatus.CHECKED_OUT,
+                "Hóa đơn tất toán đúng mốc đầu tháng - kiểm thử biên dưới của kỳ báo cáo.");
+            saveReportStay(booking, hnDeluxe, new BigDecimal("1400000.00"), 2, "CHECKED_OUT",
+                previous.atEndOfMonth().atTime(14, 0), monthStart.plusDays(1).atTime(11, 30));
+            Invoice invoice = saveReportInvoice(booking, "INV-RPT-HN-MONTH-START",
+                new BigDecimal("2800000.00"), BigDecimal.ZERO, BigDecimal.ZERO,
+                InvoiceStatus.PAID, receptionHn, monthStart.atStartOfDay(), monthStart.atStartOfDay());
+            saveReportPayment(invoice, new BigDecimal("2800000.00"), PaymentMethod.CASH,
+                TransactionType.FINAL_PAYMENT, "SEED-RPT-HN-12", receptionHn);
+        }
+
+        // 13. Hóa đơn PAID đúng 00:00 ngày đầu tháng sau -> không thuộc kỳ hiện tại.
+        if (hnDeluxe != null) {
+            Booking booking = saveReportBooking("RPT-HN-NEXT-MONTH", hanoi, reportCustomer, receptionHn,
+                nextMonthStart, nextMonthStart.plusDays(2), new BigDecimal("2800000.00"),
+                BookingStatus.CHECKED_OUT,
+                "Hóa đơn tất toán đúng mốc đầu tháng sau - không thuộc kỳ báo cáo hiện tại.");
+            saveReportStay(booking, hnDeluxe, new BigDecimal("1400000.00"), 2, "CHECKED_OUT",
+                nextMonthStart.atTime(14, 0), nextMonthStart.plusDays(2).atTime(11, 30));
+            Invoice invoice = saveReportInvoice(booking, "INV-RPT-HN-NEXT-MONTH",
+                new BigDecimal("2800000.00"), BigDecimal.ZERO, BigDecimal.ZERO,
+                InvoiceStatus.PAID, receptionHn, nextMonthStart.atStartOfDay(), nextMonthStart.atStartOfDay());
+            saveReportPayment(invoice, new BigDecimal("2800000.00"), PaymentMethod.CASH,
+                TransactionType.FINAL_PAYMENT, "SEED-RPT-HN-13", receptionHn);
+        }
+
+        // 14. Hóa đơn chỉ có doanh thu dịch vụ (không có tiền phòng).
+        Booking serviceOnly = saveReportBooking("RPT-HN-SERVICE-ONLY", hanoi, reportCustomer, receptionHn,
+            current.atDay(13), current.atDay(14), new BigDecimal("250000.00"),
+            BookingStatus.CHECKED_OUT,
+            "Hóa đơn chỉ có doanh thu dịch vụ, không phát sinh tiền phòng.");
+        Invoice serviceOnlyInvoice = saveReportInvoice(serviceOnly, "INV-RPT-HN-SERVICE-ONLY",
+            BigDecimal.ZERO, new BigDecimal("250000.00"), BigDecimal.ZERO,
+            InvoiceStatus.PAID, receptionHn, current.atDay(14).atTime(10, 0),
+            current.atDay(14).atTime(10, 5));
+        saveReportPayment(serviceOnlyInvoice, new BigDecimal("250000.00"), PaymentMethod.CASH,
+            TransactionType.FINAL_PAYMENT, "SEED-RPT-HN-14", receptionHn);
+
+        // 15. Chi nhánh Sài Gòn chỉ có doanh thu tháng trước -> tháng hiện tại bằng 0.
+        if (saigon != null) {
+            Room sgRoom = roomByNumber(
+                roomRepository.findByBranchIdWithRoomType(saigon.getId()), "501");
+            if (sgRoom != null) {
+                Booking booking = saveReportBooking("RPT-SG-PREV-PAID", saigon, reportCustomer, null,
+                    previousMonthStart.withDayOfMonth(5), previousMonthStart.withDayOfMonth(7),
+                    new BigDecimal("3800000.00"), BookingStatus.CHECKED_OUT,
+                    "Chi nhánh Sài Gòn chỉ có doanh thu tháng trước - tháng hiện tại phải bằng 0.");
+                saveReportStay(booking, sgRoom, new BigDecimal("1650000.00"), 2, "CHECKED_OUT",
+                    previousMonthStart.withDayOfMonth(5).atTime(14, 0),
+                    previousMonthStart.withDayOfMonth(7).atTime(11, 30));
+                Invoice invoice = saveReportInvoice(booking, "INV-RPT-SG-PREV-PAID",
+                    new BigDecimal("3300000.00"), new BigDecimal("500000.00"), BigDecimal.ZERO,
+                    InvoiceStatus.PAID, null, previousMonthStart.withDayOfMonth(7).atTime(11, 35),
+                    previousMonthStart.withDayOfMonth(7).atTime(11, 40));
+                saveReportPayment(invoice, new BigDecimal("3800000.00"), PaymentMethod.PAYOS,
+                    TransactionType.FINAL_PAYMENT, "SEED-RPT-SG-01", null);
+            }
+        }
+    }
+
+    private Booking saveReportBooking(
+        String bookingCode,
+        HotelBranch branch,
+        Customer customer,
+        Account staff,
+        LocalDate checkIn,
+        LocalDate checkOut,
+        BigDecimal totalAmount,
+        BookingStatus status,
+        String notes
+    ) {
+        return bookingRepository.save(Booking.builder()
+            .bookingCode(bookingCode)
+            .branch(branch)
+            .customer(customer)
+            .createdByStaff(staff)
+            .bookingChannel("WEBSITE")
+            .checkInDate(checkIn)
+            .checkOutDate(checkOut)
+            .totalAmount(totalAmount)
+            .depositAmount(BigDecimal.ZERO)
+            .status(status)
+            .notes(notes)
+            .build());
+    }
+
+    private BookingDetail saveReportStay(
+        Booking booking,
+        Room room,
+        BigDecimal pricePerNight,
+        int numGuests,
+        String status,
+        LocalDateTime actualCheckIn,
+        LocalDateTime actualCheckOut
+    ) {
+        return bookingDetailRepository.save(BookingDetail.builder()
+            .booking(booking)
+            .room(room)
+            .pricePerNight(pricePerNight)
+            .numGuests(numGuests)
+            .status(status)
+            .actualCheckIn(actualCheckIn)
+            .actualCheckOut(actualCheckOut)
+            .build());
+    }
+
+    private Invoice saveReportInvoice(
+        Booking booking,
+        String invoiceNumber,
+        BigDecimal roomCharge,
+        BigDecimal serviceCharge,
+        BigDecimal depositDeducted,
+        InvoiceStatus status,
+        Account staff,
+        LocalDateTime issuedAt,
+        LocalDateTime closedAt
+    ) {
+        BigDecimal totalAmount = roomCharge.add(serviceCharge);
+        BigDecimal remainingAmount = status == InvoiceStatus.PAID
+            ? BigDecimal.ZERO
+            : totalAmount.subtract(depositDeducted);
+        return invoiceRepository.save(Invoice.builder()
+            .invoiceNumber(invoiceNumber)
+            .booking(booking)
+            .roomCharge(roomCharge)
+            .serviceCharge(serviceCharge)
+            .depositDeducted(depositDeducted)
+            .totalAmount(totalAmount)
+            .remainingAmount(remainingAmount)
+            .status(status)
+            .createdByStaff(staff)
+            .issuedAt(issuedAt)
+            .closedAt(closedAt)
+            .build());
+    }
+
+    private void saveReportPayment(
+        Invoice invoice,
+        BigDecimal amount,
+        PaymentMethod paymentMethod,
+        TransactionType transactionType,
+        String transactionCode,
+        Account staff
+    ) {
+        paymentRepository.save(Payment.builder()
+            .invoice(invoice)
+            .amount(amount)
+            .paymentMethod(paymentMethod)
+            .transactionType(transactionType)
+            .transactionCode(transactionCode)
+            .paymentStatus(PaymentStatus.SUCCESS)
+            .paymentTime(invoice.getClosedAt() != null ? invoice.getClosedAt() : invoice.getIssuedAt())
+            .receivedByStaff(staff)
+            .build());
+    }
+
+    private Room roomByNumber(List<Room> rooms, String roomNumber) {
+        if (rooms == null) {
+            return null;
+        }
+        return rooms.stream()
+            .filter(room -> roomNumber.equals(room.getRoomNumber()))
+            .findFirst()
+            .orElse(null);
     }
 
     private void seedCheckedOutBookingIfMissing(
