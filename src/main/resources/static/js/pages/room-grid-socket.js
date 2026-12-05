@@ -11,6 +11,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const description = modalElement.querySelector('[data-room-modal-description]');
     const actions = modalElement.querySelector('[data-room-modal-actions]');
     let retryTimer;
+    let requestedRefresh = 0;
+    let renderedRefresh = 0;
 
     function state(room) {
         if (room.status === 'MAINTENANCE') return 'maintenance';
@@ -62,12 +64,19 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function refresh() {
+        const refreshId = ++requestedRefresh;
         try {
             const response = await fetch('/reception/room-grid/data', { credentials: 'same-origin', cache: 'no-store' });
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            renderRooms(await response.json());
+            const floors = await response.json();
+            if (refreshId > renderedRefresh) {
+                renderRooms(floors);
+                renderedRefresh = refreshId;
+            }
         } catch (error) {
-            connection.textContent = 'Chưa tải được trạng thái mới. Dữ liệu hiện tại vẫn được giữ lại.';
+            if (refreshId === requestedRefresh) {
+                connection.textContent = 'Chưa tải được trạng thái mới. Dữ liệu hiện tại vẫn được giữ lại.';
+            }
         }
     }
 
@@ -83,7 +92,7 @@ document.addEventListener('DOMContentLoaded', () => {
         description.textContent = `${data.roomType} · ${card.querySelector('.room-grid-state').textContent}`
             + (data.guest ? ` · ${data.guest}` : '');
         actions.replaceChildren();
-        if (data.cleaningStatus === 'CLEANING') {
+        if (data.status === 'AVAILABLE' && ['DIRTY', 'CLEANING'].includes(data.cleaningStatus)) {
             const form = document.createElement('form');
             form.method = 'post';
             form.action = `/reception/room-grid/${encodeURIComponent(data.roomId)}/clean`;

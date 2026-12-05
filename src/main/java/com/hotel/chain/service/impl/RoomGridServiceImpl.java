@@ -78,16 +78,31 @@ public class RoomGridServiceImpl implements RoomGridService {
         return "Sẵn sàng";
     }
 
+    @Transactional(readOnly = true)
+    @Override
+    public List<CleaningRoom> roomsAwaitingCleaning(Long branchId) {
+        return rooms.findByBranchIdWithRoomType(branchId).stream()
+            .filter(RoomGridServiceImpl::isAwaitingCleaning)
+            .map(room -> new CleaningRoom(room.getId(), room.getRoomNumber(),
+                room.getFloorNum(), room.getRoomType().getTypeName()))
+            .toList();
+    }
+
     @Transactional
     @Override
     public void markClean(Long branchId, Long roomId) {
         Room room = rooms.findByIdAndBranchIdForUpdate(roomId, branchId)
             .orElseThrow(() -> new FrontOfficeOperationException("Không tìm thấy phòng tại chi nhánh hiện tại."));
-        if (room.getStatus() != RoomStatus.AVAILABLE || room.getCleaningStatus() != CleaningStatus.CLEANING) {
+        if (!isAwaitingCleaning(room)) {
             throw new FrontOfficeOperationException("Chỉ có thể hoàn tất dọn phòng đang chờ dọn.");
         }
         room.setCleaningStatus(CleaningStatus.CLEAN);
         rooms.save(room);
         realtime.roomChanged(room, null);
+    }
+
+    private static boolean isAwaitingCleaning(Room room) {
+        return room.getStatus() == RoomStatus.AVAILABLE
+            && (room.getCleaningStatus() == CleaningStatus.DIRTY || room.getCleaningStatus() == CleaningStatus.CLEANING);
     }
 }

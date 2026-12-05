@@ -7,6 +7,8 @@ import com.hotel.chain.repository.AccountRepository;
 import com.hotel.chain.repository.RoomRepository;
 import com.hotel.chain.service.RoomGridService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -15,7 +17,11 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Locale;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -83,5 +89,57 @@ class RoomGridTest {
     void customerCannotReadReceptionGrid() throws Exception {
         mvc.perform(get("/reception/room-grid/data"))
             .andExpect(status().isForbidden());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = CleaningStatus.class, names = {"DIRTY", "CLEANING"})
+    @WithUserDetails(value = "housekeeper_hn", userDetailsServiceBeanName = "customUserDetailsService")
+    void housekeeperSeesAndCompletesOnlyWaitingRoomsInOwnBranch(CleaningStatus waitingStatus) throws Exception {
+        Long branchId = accounts.findByUsername("housekeeper_hn").orElseThrow().getBranch().getId();
+        Long otherBranchId = accounts.findByUsername("reception_dn").orElseThrow().getBranch().getId();
+        Room waiting = rooms.findByBranchIdAndRoomNumber(branchId, "101").orElseThrow();
+        Room occupied = rooms.findByBranchIdAndRoomNumber(branchId, "202").orElseThrow();
+        Room clean = rooms.findByBranchIdAndRoomNumber(branchId, "102").orElseThrow();
+        Room otherBranch = rooms.findByBranchIdAndRoomNumber(otherBranchId, "101").orElseThrow();
+        waiting.setCleaningStatus(waitingStatus);
+        occupied.setCleaningStatus(CleaningStatus.CLEANING);
+        otherBranch.setCleaningStatus(CleaningStatus.CLEANING);
+
+        mvc.perform(get("/housekeeping/dashboard").locale(Locale.forLanguageTag("vi")))
+            .andExpect(status().isOk())
+            .andExpect(view().name("housekeeping/dashboard"))
+            .andExpect(content().string(containsString(cleaningAction(waiting))))
+            .andExpect(content().string(containsString("name=\"_csrf\"")))
+            .andExpect(content().string(not(containsString(cleaningAction(occupied)))))
+            .andExpect(content().string(not(containsString(cleaningAction(clean)))))
+            .andExpect(content().string(not(containsString(cleaningAction(otherBranch)))));
+
+        mvc.perform(post(cleaningAction(waiting))).andExpect(status().isForbidden());
+        mvc.perform(post(cleaningAction(waiting)).with(csrf()))
+            .andExpect(redirectedUrl("/housekeeping/dashboard"))
+            .andExpect(flash().attribute("cleaningCompleted", true));
+        mvc.perform(get("/housekeeping/dashboard").locale(Locale.forLanguageTag("vi")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Hiện không có phòng nào chờ dọn.")));
+        assertThat(rooms.findById(waiting.getId()).orElseThrow().getCleaningStatus()).isEqualTo(CleaningStatus.CLEAN);
+
+        for (Room unavailable : new Room[] {waiting, occupied, otherBranch}) {
+            mvc.perform(post(cleaningAction(unavailable)).with(csrf()))
+                .andExpect(redirectedUrl("/housekeeping/dashboard"))
+                .andExpect(flash().attributeExists("cleaningError"));
+        }
+        assertThat(rooms.findById(otherBranch.getId()).orElseThrow().getCleaningStatus())
+            .isEqualTo(CleaningStatus.CLEANING);
+    }
+
+    @Test
+    @WithUserDetails(value = "customer1", userDetailsServiceBeanName = "customUserDetailsService")
+    void customerCannotAccessHousekeeping() throws Exception {
+        mvc.perform(get("/housekeeping/dashboard")).andExpect(status().isForbidden());
+        mvc.perform(post("/housekeeping/rooms/1/clean").with(csrf())).andExpect(status().isForbidden());
+    }
+
+    private String cleaningAction(Room room) {
+        return "/housekeeping/rooms/" + room.getId() + "/clean";
     }
 }
