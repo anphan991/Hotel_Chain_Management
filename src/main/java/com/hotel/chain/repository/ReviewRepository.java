@@ -47,4 +47,29 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     );
 
     Page<Review> findByRoomTypeIdAndStatusOrderByCreatedAtDesc(Long roomTypeId, String status, Pageable pageable);
+
+    @Query("""
+        SELECT r
+        FROM Review r
+        JOIN FETCH r.customer c
+        JOIN FETCH r.roomType rt
+        JOIN FETCH rt.branch b
+        LEFT JOIN FETCH r.booking bk
+        WHERE (:status IS NULL OR :status = '' OR r.status = :status)
+          AND (:branchId IS NULL OR b.id = :branchId)
+          AND (:rating IS NULL OR r.ratingStars = :rating)
+          AND (:keyword IS NULL OR :keyword = ''
+               OR LOWER(c.fullName) LIKE LOWER(CONCAT('%', :keyword, '%'))
+               OR LOWER(c.email) LIKE LOWER(CONCAT('%', :keyword, '%'))
+               OR LOWER(r.commentText) LIKE LOWER(CONCAT('%', :keyword, '%')))
+        ORDER BY r.createdAt DESC, r.id DESC
+        """)
+    List<Review> searchForModeration(
+        @Param("status") String status,
+        @Param("branchId") Long branchId,
+        @Param("rating") Integer rating,
+        @Param("keyword") String keyword
+    );
+
+    long countByStatus(String status);
 }
