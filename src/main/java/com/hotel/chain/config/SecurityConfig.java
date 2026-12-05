@@ -80,6 +80,7 @@ public class SecurityConfig {
                 ).permitAll()
 
                 // Phân quyền theo vai trò
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 .requestMatchers("/manager/**").hasAnyRole("MANAGER", "ADMIN")
                 .requestMatchers("/reception/**").hasAnyRole("RECEPTIONIST", "MANAGER", "ADMIN")

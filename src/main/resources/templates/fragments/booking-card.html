@@ -22,7 +22,7 @@
                       style="background-color: #EDF4EE; color: #1E2E24; border: 1px solid #C6DEC9;">
                     <i class="bi bi-star-fill text-warning me-1"></i>
                     <span th:text="#{booking.card.reviewedPrefix}">Đã đánh giá</span> <span th:text="${bk.reviewStars}">5</span> <span th:text="#{common.star}">sao</span>
-                    <span th:text="${bk.reviewStatus == 'APPROVED' ? #messages.msg('booking.card.reviewApproved') : #messages.msg('booking.card.reviewPending')}">(Chờ duyệt)</span>
+                    <span th:text="${bk.reviewStatus == 'APPROVED' ? #messages.msg('booking.card.reviewApproved') : (bk.reviewStatus == 'HIDDEN' ? #messages.msg('booking.card.reviewHidden') : #messages.msg('booking.card.reviewPending'))}">(Chờ duyệt)</span>
                 </span>
             </div>
             <div class="small text-muted">
