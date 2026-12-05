@@ -15,14 +15,16 @@ Chuyển đổi các yêu cầu trong `requirements.md` thành Use Case theo quy
 
 ### 1.1 Primary Actors (Vai trò khởi động Use Case)
 
-Liệt kê từ cột "As a [vai trò]" trong các User Story của `requirements.md` và đối chiếu với `PERSONA.md`:
+Liệt kê từ cột "As a [vai trò]" trong các User Story của `REQUIREMENTS.md` và đối chiếu với `PERSONA.md` (4 nhóm Persona chính + 2 vai trò tác nghiệp chi nhánh trong RBAC):
 
 | # | Actor | Mô tả | Nguồn truy vết |
 |---|---|---|---|
-| A1 | **Khách vãng lai (Guest)** | Người dùng chưa đăng nhập; tìm kiếm phòng, xem chi nhánh, tiện nghi, kiểm tra phòng trống, xem đánh giá, đăng ký tài khoản | Persona A, Persona B |
-| A2 | **Khách hàng thành viên (Customer / User)** | Người dùng đã đăng nhập; đặt phòng online, thanh toán cọc, quản lý lịch sử, hủy phòng, đổi mật khẩu, viết đánh giá, tích điểm VIP | Persona C, Persona D |
-| A3 | **Quản lý chi nhánh (Branch Manager)** | Nhân sự quản lý một chi nhánh cụ thể; theo dõi sơ đồ phòng realtime, quản lý phòng, bảng giá mùa vụ, dịch vụ, nhân viên chi nhánh, xem báo cáo doanh thu chi nhánh | Persona E |
-| A4 | **Chủ chuỗi / Quản trị viên (Admin)** | Người quản trị cấp cao nhất; mở mới chi nhánh, quản lý tài khoản & phân quyền toàn hệ thống, cấu hình chính sách VIP, kiểm duyệt đánh giá, xem báo cáo tài chính toàn chuỗi | Persona F |
+| A1 | **Khách vãng lai (Guest)** | Người dùng chưa đăng nhập; tìm kiếm phòng, xem chi nhánh, tiện nghi, kiểm tra phòng trống, xem đánh giá, hỏi Chatbot AI, tra cứu đơn theo mã, đăng ký tài khoản | Persona A, Persona B |
+| A2 | **Khách hàng thành viên (Customer / User)** | Người dùng đã đăng nhập (`ROLE_CUSTOMER`); đặt phòng online, thanh toán cọc, quản lý lịch sử, hủy phòng, đổi mật khẩu, viết đánh giá, tích điểm VIP, hỏi Chatbot AI | Persona C, Persona D |
+| A3 | **Quản lý chi nhánh (Branch Manager)** | Nhân sự quản lý một chi nhánh cụ thể (`ROLE_MANAGER`); theo dõi sơ đồ phòng realtime, quản lý phòng, bảng giá mùa vụ, dịch vụ, chính sách VIP chi nhánh, nhân viên chi nhánh, báo cáo doanh thu chi nhánh và giám sát vận hành quầy | Persona E |
+| A3a | **Lễ tân (Receptionist)** *(vai trò vận hành chi nhánh)* | Nhân sự quầy lễ tân chi nhánh (`ROLE_RECEPTIONIST`); theo dõi sơ đồ phòng realtime, đặt phòng tại quầy (Walk-in), check-in, ghi nhận dịch vụ phòng, check-out và xuất hóa đơn | Mở rộng từ Persona E (RBAC) |
+| A3b | **Buồng phòng (Housekeeper)** *(vai trò vận hành chi nhánh)* | Nhân sự buồng phòng chi nhánh (`ROLE_HOUSEKEEPER`); theo dõi danh sách phòng cần dọn và xác nhận hoàn tất dọn phòng realtime (`/housekeeping/dashboard`) | Mở rộng từ Persona E (RBAC) |
+| A4 | **Chủ chuỗi / Quản trị viên (Admin)** | Người quản trị cấp cao nhất (`ROLE_ADMIN`); mở mới chi nhánh, quản lý tài khoản & phân quyền toàn hệ thống, cấu hình chính sách VIP toàn chuỗi, kiểm duyệt đánh giá, xem báo cáo tài chính toàn chuỗi | Persona F |
 
 ### 1.2 Secondary Actors (Hệ thống bên ngoài tương tác)
 
@@ -30,14 +32,15 @@ Hệ thống bên thứ ba tương tác mang ý nghĩa nghiệp vụ (dùng tên
 
 | # | Actor | Mô tả | Tương tác với Use Case |
 |---|---|---|---|
-| S1 | **Dịch vụ Email (Email Service)** | Hệ thống gửi thư điện tử tự động (email xác nhận đặt phòng, mã OTP khôi phục mật khẩu, thông báo nhắc ngày nhận phòng) | Tương tác qua sub-UC `Gửi email thông báo` («include» từ Đăng ký, Đặt phòng, Khôi phục mật khẩu) |
-| S2 | **Cổng thanh toán (Payment Gateway)** | Hệ thống xử lý giao dịch thanh toán trực tuyến (tạo mã QR, tiếp nhận thanh toán cọc, gửi Webhook đối soát giao dịch) | Tương tác trực tiếp với UC `Thanh toán cọc trực tuyến` |
-| S3 | **Dịch vụ lưu trữ đám mây (Cloud Storage)** | Hệ thống lưu trữ và tối ưu hóa hình ảnh đám mây qua CDN (ảnh đại diện chi nhánh, ảnh phòng, avatar người dùng, ảnh bài đánh giá) | Tương tác qua sub-UC `Tải lên hình ảnh` («include» từ Quản lý phòng, Quản lý chi nhánh, Đánh giá, Hồ sơ cá nhân) |
+| S1 | **Dịch vụ Email (Email Service)** | Hệ thống gửi thư điện tử tự động (email xác nhận tài khoản, xác nhận đặt phòng kèm QR, mã OTP khôi phục mật khẩu, thông báo hủy phòng) | Tương tác qua sub-UC `Gửi email thông báo` («include» từ UC01, UC04, UC09, UC14) |
+| S2 | **Cổng thanh toán (Payment Gateway)** | Hệ thống xử lý giao dịch thanh toán trực tuyến (tạo mã QR, tiếp nhận thanh toán cọc 50%, gửi Webhook đối soát giao dịch) | Tương tác trực tiếp với `UC10: Thanh toán cọc trực tuyến` |
+| S3 | **Dịch vụ lưu trữ đám mây (Cloud Storage)** | Hệ thống lưu trữ và tối ưu hóa hình ảnh đám mây qua CDN (ảnh đại diện chi nhánh, ảnh phòng, avatar người dùng, ảnh bài đánh giá; có fallback lưu cục bộ khi dev/test) | Tương tác qua sub-UC `Tải lên hình ảnh` («include» từ UC11, UC15, UC18, UC24) |
+| S4 | **Dịch vụ AI (AI Service)** | Dịch vụ mô hình ngôn ngữ lớn hỗ trợ tư vấn phòng trống, giải đáp chính sách khách sạn và gợi ý đặt phòng tự nhiên | Tương tác trực tiếp với `UC35: Tư vấn đặt phòng qua Chatbot AI` |
 
 ### 1.3 Phân loại Actor
 
-- **Primary Actors:** Khách vãng lai, Khách hàng thành viên, Quản lý chi nhánh, Chủ chuỗi / Quản trị viên.
-- **Secondary Actors:** Dịch vụ Email (Email Service), Cổng thanh toán (Payment Gateway), Dịch vụ lưu trữ đám mây (Cloud Storage).
+- **Primary Actors (4 nhóm chính + 2 vai trò vận hành chi nhánh):** Khách vãng lai, Khách hàng thành viên, Quản lý chi nhánh *(cùng Lễ tân, Buồng phòng)*, Chủ chuỗi / Quản trị viên.
+- **Secondary Actors:** Dịch vụ Email (Email Service), Cổng thanh toán (Payment Gateway), Dịch vụ lưu trữ đám mây (Cloud Storage), Dịch vụ AI (AI Service).
 
 ### 1.4 Quyết định: "Cơ sở dữ liệu nội bộ" có phải là Actor không?
 
@@ -90,30 +93,35 @@ Với mỗi yêu cầu Functional (REQ-001 → REQ-034), xác định mục tiê
 | REQ-034 | Báo cáo tài chính & so sánh toàn chuỗi | Độc lập | **UC29: Xem báo cáo tài chính toàn chuỗi** | So sánh doanh số đa chi nhánh, xuất Excel |
 | - | Tải lên hình ảnh (Dùng chung) | Chi tiết | **UC30: Tải lên hình ảnh *(sub-UC)*** | Tương tác Secondary Actor: Cloud Storage |
 | - | Gửi email thông báo (Dùng chung) | Chi tiết | **UC31: Gửi email thông báo *(sub-UC)*** | Tương tác Secondary Actor: Email Service |
+| REQ-042 | Đặt phòng tại quầy & Thực hiện check-in | Độc lập | **UC32: Đặt phòng tại quầy & Thực hiện check-in** | Walk-in (`/reception/walk-in`) và Check-in (`/reception/check-in/{id}`) |
+| REQ-042 | Ghi nhận dịch vụ phát sinh tại phòng | Độc lập | **UC33: Ghi nhận dịch vụ phòng** | Ghi nhận minibar, giặt ủi, ăn uống trong lúc lưu trú |
+| REQ-042 | Check-out, quyết toán & in hóa đơn | Độc lập | **UC34: Thực hiện check-out và quyết toán** | Tổng hợp tiền phòng + dịch vụ + VAT - ưu đãi/cọc và in hóa đơn |
+| REQ-043 | Tư vấn phòng & chính sách qua Chatbot AI | Độc lập | **UC35: Tư vấn đặt phòng qua Chatbot AI** | Tương tác Secondary Actor: AI Service (`ChatbotGuardrail` + gợi ý phòng) |
+| REQ-044 | Đăng ký nhận bản tin khuyến mãi | Chi tiết | → Gộp vào UC06 (Trang công khai) | Form đăng ký nhanh ở Footer (`newsletter_subscribers`) |
 
 ---
 
-### Danh sách Use Case tổng hợp
+### Danh sách Use Case tổng hợp (35 Use Cases — Mã Chuẩn Toàn Dự Án)
 
 | ID | Tên Use Case | Primary Actor | Secondary Actor |
 |---|---|---|---|
 | **UC01** | Đăng ký tài khoản | Khách vãng lai | Dịch vụ Email (qua UC31) |
-| **UC02** | Đăng nhập | Khách vãng lai, Khách hàng, Quản lý chi nhánh, Quản trị viên | - |
-| **UC03** | Đăng xuất | Khách hàng, Quản lý chi nhánh, Quản trị viên | - |
+| **UC02** | Đăng nhập | Khách vãng lai, Khách hàng, Quản lý chi nhánh, Lễ tân, Buồng phòng, Quản trị viên | - |
+| **UC03** | Đăng xuất | Khách hàng, Quản lý chi nhánh, Lễ tân, Buồng phòng, Quản trị viên | - |
 | **UC04** | Khôi phục mật khẩu | Khách vãng lai, Khách hàng | Dịch vụ Email (qua UC31) |
 | **UC05** | Tìm kiếm phòng | Khách vãng lai, Khách hàng | - |
 | **UC06** | Xem thông tin chi nhánh | Khách vãng lai, Khách hàng | - |
 | **UC07** | Xem chi tiết loại phòng | Khách vãng lai, Khách hàng | - |
 | **UC08** | Xem đánh giá phòng *(extend UC07)* | Khách vãng lai, Khách hàng | - |
-| **UC09** | Đặt phòng trực tuyến | Khách hàng thành viên | Dịch vụ Email (qua UC31) |
-| **UC10** | Thanh toán cọc trực tuyến | Khách hàng thành viên | Cổng thanh toán |
-| **UC11** | Quản lý hồ sơ cá nhân | Khách hàng thành viên | Dịch vụ lưu trữ đám mây (qua UC30) |
-| **UC12** | Đổi mật khẩu | Khách hàng, Quản lý chi nhánh, Quản trị viên | - |
-| **UC13** | Quản lý lịch sử đặt phòng | Khách hàng thành viên | - |
-| **UC14** | Hủy đặt phòng *(extend UC13)* | Khách hàng thành viên | - |
+| **UC09** | Đặt phòng trực tuyến | Khách hàng thành viên, Khách vãng lai | Dịch vụ Email (qua UC31) |
+| **UC10** | Thanh toán cọc trực tuyến | Khách hàng thành viên, Khách vãng lai | Cổng thanh toán |
+| **UC11** | Quản lý hồ sơ cá nhân | Khách hàng thành viên, Nhân sự | Dịch vụ lưu trữ đám mây (qua UC30) |
+| **UC12** | Đổi mật khẩu | Khách hàng, Quản lý chi nhánh, Lễ tân, Buồng phòng, Quản trị viên | - |
+| **UC13** | Quản lý lịch sử đặt phòng & Tra cứu đơn | Khách hàng thành viên, Khách vãng lai | - |
+| **UC14** | Hủy đặt phòng *(extend UC13)* | Khách hàng thành viên | Dịch vụ Email (qua UC31) |
 | **UC15** | Đánh giá và phản hồi | Khách hàng thành viên | Dịch vụ lưu trữ đám mây (qua UC30) |
 | **UC16** | Quản lý phòng yêu thích *(extend UC07)* | Khách hàng thành viên | - |
-| **UC17** | Theo dõi sơ đồ phòng thời gian thực | Quản lý chi nhánh | - |
+| **UC17** | Theo dõi sơ đồ phòng thời gian thực & dọn phòng | Quản lý chi nhánh, Lễ tân, Buồng phòng | - |
 | **UC18** | Quản lý phòng và loại phòng | Quản lý chi nhánh | Dịch vụ lưu trữ đám mây (qua UC30) |
 | **UC19** | Quản lý bảng giá phòng | Quản lý chi nhánh | - |
 | **UC20** | Quản lý dịch vụ chi nhánh | Quản lý chi nhánh | - |
@@ -121,16 +129,17 @@ Với mỗi yêu cầu Functional (REQ-001 → REQ-034), xác định mục tiê
 | **UC22** | Xem báo cáo doanh thu chi nhánh | Quản lý chi nhánh | - |
 | **UC23** | Xem báo cáo tổng quan toàn chuỗi | Chủ chuỗi / Quản trị viên | - |
 | **UC24** | Quản lý chi nhánh | Chủ chuỗi / Quản trị viên | Dịch vụ lưu trữ đám mây (qua UC30) |
-| **UC25** | Quản trị tài khoản và phân quyền | Chủ chuỗi / Quản trị viên | - |
-| **UC26** | Thiết lập chính sách VIP | Chủ chuỗi / Quản trị viên | - |
+| **UC25** | Quản trị tài khoản và phân quyền | Chủ chuỗi / Quản trị viên | Dịch vụ Email (qua UC31) |
+| **UC26** | Thiết lập chính sách VIP | Chủ chuỗi / Quản trị viên, Quản lý chi nhánh | - |
 | **UC27** | Quản lý danh mục dùng chung | Chủ chuỗi / Quản trị viên | - |
 | **UC28** | Kiểm duyệt đánh giá | Chủ chuỗi / Quản trị viên | - |
 | **UC29** | Xem báo cáo tài chính toàn chuỗi | Chủ chuỗi / Quản trị viên | - |
 | **UC30** | Tải lên hình ảnh *(sub-UC)* | Quản lý chi nhánh, Quản trị viên, Khách hàng | Dịch vụ lưu trữ đám mây |
 | **UC31** | Gửi email thông báo *(sub-UC)* | Hệ thống | Dịch vụ Email |
-| **UC32** | Thực hiện check-in | Lễ tân, Quản lý chi nhánh | - |
+| **UC32** | Đặt phòng tại quầy & Thực hiện check-in | Lễ tân, Quản lý chi nhánh | - |
 | **UC33** | Ghi nhận dịch vụ phòng | Lễ tân, Quản lý chi nhánh | - |
 | **UC34** | Thực hiện check-out và quyết toán | Lễ tân, Quản lý chi nhánh | - |
+| **UC35** | Tư vấn đặt phòng qua Chatbot AI | Khách vãng lai, Khách hàng thành viên | Dịch vụ AI |
 
 ---
 
@@ -140,18 +149,20 @@ Với mỗi yêu cầu Functional (REQ-001 → REQ-034), xác định mục tiê
 
 | Actor | Danh sách Use Case khởi động (Primary Actor) |
 |---|---|
-| **Khách vãng lai (Guest)** | UC01, UC02, UC04, UC05, UC06, UC07, UC08 |
-| **Khách hàng thành viên (Customer)** | UC02, UC03, UC04, UC05, UC06, UC07, UC08, UC09, UC10, UC11, UC12, UC13, UC14, UC15, UC16 |
-| **Quản lý chi nhánh (Manager)** | UC02, UC03, UC12, UC17, UC18, UC19, UC20, UC21, UC22, UC32, UC33, UC34 |
-| **Lễ tân (Receptionist)** | UC32, UC33, UC34 |
-| **Chủ chuỗi / Quản trị viên (Admin)** | UC02, UC03, UC12, UC23, UC24, UC25, UC26, UC27, UC28, UC29 |
+| **Khách vãng lai (Guest)** | UC01, UC02, UC04, UC05, UC06, UC07, UC08, UC09, UC10, UC13 (tra cứu mã), UC35 |
+| **Khách hàng thành viên (Customer)** | UC02, UC03, UC04, UC05, UC06, UC07, UC08, UC09, UC10, UC11, UC12, UC13, UC14, UC15, UC16, UC35 |
+| **Quản lý chi nhánh (Manager)** | UC02, UC03, UC11, UC12, UC17, UC18, UC19, UC20, UC21, UC22, UC26 (override chi nhánh), UC32, UC33, UC34 |
+| **Lễ tân (Receptionist)** | UC02, UC03, UC11, UC12, UC17, UC32, UC33, UC34 |
+| **Buồng phòng (Housekeeper)** | UC02, UC03, UC11, UC12, UC17 (dọn phòng) |
+| **Chủ chuỗi / Quản trị viên (Admin)** | UC02, UC03, UC11, UC12, UC23, UC24, UC25, UC26, UC27, UC28, UC29 |
 
 ### 3.2 Quan hệ Include / Extend giữa các Use Case
 
 - **UC01 «include» UC31:** Đăng ký tài khoản bao gồm hành động gửi email xác thực tài khoản.
 - **UC04 «include» UC31:** Khôi phục mật khẩu bao gồm gửi email chứa mã OTP/liên kết đặt lại mật khẩu.
-- **UC09 «include» UC10:** Đặt phòng trực tuyến bao gồm bước thanh toán cọc trực tuyến để xác nhận đơn đặt.
-- **UC09 «include» UC31:** Đặt phòng trực tuyến bao gồm gửi email xác nhận đặt phòng thành công.
+- **UC09 «include» UC10:** Đặt phòng trực tuyến bao gồm bước thanh toán cọc trực tuyến (50%, giữ chỗ 15 phút) để xác nhận đơn đặt.
+- **UC09 «include» UC31:** Đặt phòng trực tuyến bao gồm gửi email xác nhận đặt phòng kèm mã QR.
+- **UC14 «include» UC31:** Hủy đặt phòng bao gồm gửi email xác nhận hủy và thông tin hoàn cọc (nếu đủ điều kiện trước 48h).
 - **UC11 «include» UC30:** Quản lý hồ sơ cá nhân bao gồm tải lên ảnh đại diện cá nhân (avatar).
 - **UC15 «include» UC30:** Đánh giá sau lưu trú bao gồm tải lên hình ảnh chụp thực tế.
 - **UC18 «include» UC30:** Quản lý phòng và loại phòng bao gồm tải lên bộ sưu tập ảnh phòng.
@@ -164,7 +175,7 @@ Với mỗi yêu cầu Functional (REQ-001 → REQ-034), xác định mục tiê
 
 ## Sơ đồ Use Case Tổng Thể (Mermaid Diagram)
 
-Dưới đây là khung sườn sơ đồ Use Case bằng mã Mermaid tiêu chuẩn để nhóm tham khảo và import/vẽ chuẩn hóa trên công cụ thiết kế (draw.io):
+Dưới đây là khung sườn sơ đồ Use Case bằng mã Mermaid tiêu chuẩn bao quát đủ **35 Use Cases (`UC01`–`UC35`)** để nhóm tham khảo và vẽ chuẩn hóa trên công cụ thiết kế (draw.io):
 
 ```mermaid
 flowchart LR
@@ -179,23 +190,29 @@ flowchart LR
         UC04(["UC04: Khôi phục mật khẩu"]):::uc
         UC12(["UC12: Đổi mật khẩu"]):::uc
 
-        %% Nhóm Tra cứu & Xem thông tin công khai
+        %% Nhóm Tra cứu & Xem thông tin công khai + AI Chatbot
         UC05(["UC05: Tìm kiếm phòng"]):::uc
         UC06(["UC06: Xem thông tin chi nhánh"]):::uc
         UC07(["UC07: Xem chi tiết loại phòng"]):::uc
         UC08(["UC08: Xem đánh giá phòng"]):::uc
+        UC35(["UC35: Tư vấn qua Chatbot AI"]):::uc
 
         %% Nhóm Nghiệp vụ Khách hàng
         UC09(["UC09: Đặt phòng trực tuyến"]):::uc
         UC10(["UC10: Thanh toán cọc trực tuyến"]):::uc
         UC11(["UC11: Quản lý hồ sơ cá nhân"]):::uc
-        UC13(["UC13: Quản lý lịch sử đặt phòng"]):::uc
+        UC13(["UC13: Lịch sử & Tra cứu đơn"]):::uc
         UC14(["UC14: Hủy đặt phòng"]):::uc
         UC15(["UC15: Đánh giá và phản hồi"]):::uc
         UC16(["UC16: Quản lý phòng yêu thích"]):::uc
 
+        %% Nhóm Vận hành Lễ tân & Buồng phòng
+        UC17(["UC17: Sơ đồ phòng realtime & dọn phòng"]):::uc
+        UC32(["UC32: Walk-in & Thực hiện check-in"]):::uc
+        UC33(["UC33: Ghi nhận dịch vụ phòng"]):::uc
+        UC34(["UC34: Check-out và quyết toán"]):::uc
+
         %% Nhóm Nghiệp vụ Quản lý chi nhánh
-        UC17(["UC17: Theo dõi sơ đồ phòng realtime"]):::uc
         UC18(["UC18: Quản lý phòng và loại phòng"]):::uc
         UC19(["UC19: Quản lý bảng giá phòng"]):::uc
         UC20(["UC20: Quản lý dịch vụ chi nhánh"]):::uc
@@ -219,6 +236,8 @@ flowchart LR
     %% Primary Actors
     Guest["👤 Khách vãng lai"]:::actor
     Customer["👤 Khách hàng thành viên"]:::actor
+    Receptionist["🛎️ Lễ tân chi nhánh"]:::actor
+    Housekeeper["🧹 Buồng phòng"]:::actor
     Manager["👔 Quản lý chi nhánh"]:::actor
     Admin["👑 Chủ chuỗi / Admin"]:::actor
 
@@ -226,6 +245,7 @@ flowchart LR
     EmailSvc["📨 Dịch vụ Email (Email Service)"]:::actor
     PayGateway["💳 Cổng thanh toán (Payment Gateway)"]:::actor
     CloudStorage["☁️ Dịch vụ lưu trữ (Cloud Storage)"]:::actor
+    AISvc["🤖 Dịch vụ AI (AI Service)"]:::actor
 
     %% Liên kết Khách vãng lai
     Guest --- UC01
@@ -234,6 +254,9 @@ flowchart LR
     Guest --- UC05
     Guest --- UC06
     Guest --- UC07
+    Guest --- UC09
+    Guest --- UC13
+    Guest --- UC35
 
     %% Liên kết Khách hàng
     Customer --- UC02
@@ -248,6 +271,18 @@ flowchart LR
     Customer --- UC12
     Customer --- UC13
     Customer --- UC15
+    Customer --- UC35
+
+    %% Liên kết Lễ tân & Buồng phòng
+    Receptionist --- UC02
+    Receptionist --- UC03
+    Receptionist --- UC17
+    Receptionist --- UC32
+    Receptionist --- UC33
+    Receptionist --- UC34
+    Housekeeper --- UC02
+    Housekeeper --- UC03
+    Housekeeper --- UC17
 
     %% Liên kết Quản lý chi nhánh
     Manager --- UC02
@@ -259,6 +294,10 @@ flowchart LR
     Manager --- UC20
     Manager --- UC21
     Manager --- UC22
+    Manager --- UC26
+    Manager --- UC32
+    Manager --- UC33
+    Manager --- UC34
 
     %% Liên kết Admin
     Admin --- UC02
@@ -276,12 +315,14 @@ flowchart LR
     EmailSvc --- UC31
     PayGateway --- UC10
     CloudStorage --- UC30
+    AISvc --- UC35
 
     %% Quan hệ Include
     UC01 -.->|"«include»"| UC31
     UC04 -.->|"«include»"| UC31
     UC09 -.->|"«include»"| UC10
     UC09 -.->|"«include»"| UC31
+    UC14 -.->|"«include»"| UC31
     UC11 -.->|"«include»"| UC30
     UC15 -.->|"«include»"| UC30
     UC18 -.->|"«include»"| UC30

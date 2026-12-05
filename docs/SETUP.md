@@ -57,6 +57,7 @@ Mở http://localhost:8080
 ./mvnw test      # dùng H2 in-memory, không cần DB thật
 ```
 
-## 6. Cấu hình PayOS và CI/CD
+## 6. Cấu hình PayOS, Upload ảnh và CI/CD
 - Hướng dẫn kích hoạt PayOS thật khi cần: xem [PAYOS_INTEGRATION_GUIDE.md](PAYOS_INTEGRATION_GUIDE.md).
+- Upload ảnh (`CloudinaryStorageService`): nếu bỏ trống `CLOUDINARY_*` trong `.env`, hệ thống tự động lưu ảnh vào thư mục cục bộ `app.upload.local-dir` (mặc định `uploads/`) và phục vụ tại `/uploads/**`.
 - Hướng dẫn CI/CD và bảo vệ nhánh: xem [CI_CD_SETUP.md](CI_CD_SETUP.md).

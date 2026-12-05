@@ -2,7 +2,7 @@
 ### Dự án: Website Quản Lý Chuỗi Khách Sạn UTEHotel
 - **Thời gian thực hiện:** Tuần 1 & Tuần 2 (14 ngày).
 - **Mục tiêu Sprint (Sprint Goal):**
-  - Khởi tạo thành công cơ sở dữ liệu và 18 JPA Entities kế thừa `BaseEntity`.
+  - Khởi tạo thành công cơ sở dữ liệu (21 bảng) và 20 JPA Entities kế thừa `BaseEntity`.
   - Hoàn thiện hệ thống bảo mật Spring Security 6 + JWT (Đăng ký, Đăng nhập, Duy trì phiên qua Cookie HttpOnly và phân quyền vai trò).
   - Khách vãng lai (`Guest`) và Người dùng (`User`) tìm kiếm và xem được phòng trống thực tế theo khoảng ngày trên giao diện.
   - Lễ tân có khung giao diện Desktop, xem được danh sách đơn và tạo được đơn đặt phòng tại quầy (Walk-in).
@@ -25,7 +25,7 @@ Thiết lập toàn bộ khung kiến trúc dữ liệu và bảo mật làm n�
 
 #### 📝 Danh sách công việc (Tasks & Step-by-Step Guide):
 
-##### Task A1.1: Cấu hình Multi-DB & Tạo 18 JPA Entities (Ngày 1 – Ngày 3)
+##### Task A1.1: Cấu hình Multi-DB & Tạo 20 JPA Entities (Ngày 1 – Ngày 3)
 - **Thư mục làm việc:** `src/main/java/com/hotel/chain/entity/`
 - **Các bước thực hiện:**
   1. Mở [database/schema.sql](file:///D:/UTE/WEPR/final_project/Hotel_Management/database/schema.sql) và [docs/ERD.md](file:///D:/UTE/WEPR/final_project/Hotel_Management/docs/ERD.md) làm chuẩn đối chiếu.
@@ -45,10 +45,10 @@ Thiết lập toàn bộ khung kiến trúc dữ liệu và bảo mật làm n�
          private LocalDateTime updatedAt;
      }
      ```
-  3. Tạo đầy đủ các Enums trong package `entity/enums/`: `Role`, `RoomStatus`, `CleaningStatus`, `BookingStatus`, `InvoiceStatus`, `PaymentMethod`, `TransactionType`, `VipRank`.
-  4. Tạo 18 Entity classes kế thừa `BaseEntity`:
-     - `HotelBranch`, `Account`, `Customer`, `Amenity`, `RoomType`, `Room`, `RoomImage`, `PriceList`, `ServiceCategory`, `HotelService`, `Booking`, `BookingDetail`, `ServiceUsage`, `Invoice`, `Payment`, `Review`, `Wishlist`.
-     - Chú ý quan hệ bảng nối: `@ManyToMany` giữa `RoomType` và `Amenity` thông qua bảng `room_type_amenities`.
+  3. Tạo đầy đủ các Enums trong package `entity/enums/`: `Role`, `RoomStatus`, `CleaningStatus`, `BookingStatus`, `InvoiceStatus`, `PaymentMethod`, `PaymentStatus`, `TransactionType`, `VipRank`, `ReviewStatus`, `LoyaltyTransactionType`.
+  4. Tạo 20 `@Entity` classes:
+     - `HotelBranch`, `Account`, `Customer`, `Amenity`, `RoomType`, `Room`, `RoomImage`, `PriceList`, `ServiceCategory`, `HotelService`, `Booking`, `BookingDetail`, `ServiceUsage`, `Invoice`, `Payment`, `MembershipTierPolicy`, `LoyaltyTransaction`, `Review`, `Wishlist`, `NewsletterSubscriber`.
+     - Chú ý quan hệ bảng nối thuần: `@ManyToMany` giữa `RoomType` và `Amenity` thông qua bảng `room_type_amenities` (tổng 21 bảng RDBMS).
   5. Chạy lệnh Maven kiểm tra ánh xạ JPA không bị lỗi khởi động:
      ```bash
      ./mvnw clean compile
@@ -198,14 +198,14 @@ Giúp Quản lý chi nhánh cấu hình xong dữ liệu kinh doanh (Phòng, Gi�
 ##### Task D1.3: Nghiên Cứu & Tạo Prototype Chatbot AI (Ngày 11 – Ngày 14)
 - **Thư mục làm việc:** `src/main/java/com/hotel/chain/chatbot/`
 - **Các bước thực hiện:**
-  1. Truy cập [Google AI Studio](https://aistudio.google.com/) tạo miễn phí 1 API Key cho **Gemini 1.5 Flash**.
+  1. Truy cập [Google AI Studio](https://aistudio.google.com/) tạo API Key cho **Gemini 2.5 Flash** (`gemini-2.5-flash`).
   2. Cấu hình `application.yml`:
      ```yaml
      gemini:
-       api-key: ${GEMINI_API_KEY:your_api_key_here}
-       api-url: https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent
+       api-key: ${GEMINI_API_KEY:}
+       api-url: ${GEMINI_API_URL:https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent}
      ```
-  3. Viết `GeminiClient.java` sử dụng `RestTemplate` hoặc `WebClient` gửi câu hỏi lên Gemini API và nhận câu trả lời dạng JSON.
+  3. Viết `GeminiClient.java` gửi câu hỏi lên Gemini API và nhận câu trả lời dạng JSON (kèm cơ chế fallback nội bộ khi không có API key).
   4. Viết một endpoint test `/api/chatbot/test` để kiểm tra kết nối AI thành công.
 
 ---
@@ -214,8 +214,8 @@ Giúp Quản lý chi nhánh cấu hình xong dữ liệu kinh doanh (Phòng, Gi�
 
 | Thời điểm | Người bàn giao | Người tiếp nhận | Nội dung bàn giao (Handover Artifact) |
 |---|:---:|:---:|---|
-| **Cuối Ngày 3** | **Bạn A** | **B, C, D** | Bộ 18 JPA Entities hoàn chỉnh + Dữ liệu mẫu `seed_data.sql`. Lúc này B, C, D đã có thể viết Repository và Service. |
-| **Cuối Ngày 7** | **Bạn A** | **B, C, D** | Hệ thống Login/Security hoạt động. B có tài khoản Customer test, C có tài khoản Lễ tân test, D có tài khoản Manager test. |
+| **Cuối Ngày 3** | **Bạn A** | **B, C, D** | Bộ 20 JPA Entities hoàn chỉnh + `DatabaseSeeder.java` (và `database/schema.sql` 21 bảng). Lúc này B, C, D đã có thể viết Repository và Service. |
+| **Cuối Ngày 7** | **Bạn A** | **B, C, D** | Hệ thống Login/Security hoạt động với các tài khoản demo từ `DatabaseSeeder` (`admin`, `manager_hn`, `reception_hn`, `housekeeper_hn`, `manager_dn`, `reception_dn`, `customer1` — mật khẩu `123456`). |
 | **Cuối Ngày 10** | **Bạn D** | **Bạn B** | Service tính giá mùa vụ `PriceListService`. Bạn B tích hợp vào trang tìm kiếm phòng để hiển thị giá chính xác. |
 | **Cuối Ngày 10** | **Bạn B** | **Bạn C** | Dữ liệu đơn đặt phòng `Booking`. Bạn C có dữ liệu mẫu để hiển thị lên bảng quản lý đơn của Lễ tân. |
 
@@ -225,8 +225,8 @@ Giúp Quản lý chi nhánh cấu hình xong dữ liệu kinh doanh (Phòng, Gi�
 
 Cả nhóm họp online/offline vào **Ngày 14**, cùng thực hiện kịch bản kiểm thử sau:
 
-- [ ] **Test 1 (Bạn A demo):** Mở trình duyệt ẩn danh, đăng ký tài khoản mới `tuan_customer` $\rightarrow$ Đăng nhập thành công $\rightarrow$ Header hiển thị avatar và tên của Tuấn $\rightarrow$ Đăng xuất.
-- [ ] **Test 2 (Bạn A demo):** Đăng nhập bằng tài khoản Quản lý `hoang_manager` $\rightarrow$ Truy cập được vào `/manager/rooms` $\rightarrow$ Cố tình gõ link `/admin/branches` bị chặn báo lỗi `403 Forbidden`.
+- [ ] **Test 1 (Bạn A demo):** Mở trình duyệt ẩn danh, đăng ký tài khoản mới hoặc đăng nhập `customer1` / `123456` $\rightarrow$ Đăng nhập thành công $\rightarrow$ Header hiển thị tên khách hàng $\rightarrow$ Đăng xuất.
+- [ ] **Test 2 (Bạn A demo):** Đăng nhập bằng tài khoản Quản lý `manager_dn` / `123456` $\rightarrow$ Truy cập được vào `/manager/rooms` $\rightarrow$ Cố tình gõ link `/admin/branches` bị chặn báo lỗi `403 Forbidden`.
 - [ ] **Test 3 (Bạn B demo):** Vào Trang chủ với tư cách khách vãng lai $\rightarrow$ Chọn chi nhánh *Đà Nẵng*, chọn ngày từ *20/12/2026* đến *22/12/2026* $\rightarrow$ Bấm "Tìm kiếm" $\rightarrow$ Hiển thị danh sách các phòng còn trống thực tế kèm giá tiền và ảnh đại diện. Bấm "Xem chi tiết" xem được danh sách tiện nghi phòng.
 - [ ] **Test 4 (Bạn D demo):** Đăng nhập quyền Manager, thêm 1 mức giá mùa vụ mới cho phòng *Deluxe* trong khoảng ngày *20/12 - 22/12*. Bạn B tìm kiếm lại thấy giá phòng đã tự động cập nhật theo giá mới này.
 - [ ] **Test 5 (Bạn C demo):** Đăng nhập tài khoản Lễ tân trên giao diện Desktop $\rightarrow$ Xem danh sách đơn phòng hiện tại $\rightarrow$ Thao tác tạo 1 đơn đặt phòng tại quầy Walk-in cho khách vãng lai và lưu thành công vào Database.

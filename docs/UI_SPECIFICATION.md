@@ -1,23 +1,23 @@
 # UI Specification - Website Quản Lý Chuỗi Khách Sạn UTEHotel (Spring Boot + Thymeleaf + Bootstrap 5)
 
-Tài liệu đặc tả giao diện người dùng cho hệ thống quản lý chuỗi khách sạn **UTEHotel**. Các mã màn hình được đặt theo **nhóm chức năng** bằng các **tiền tố viết tắt tiếng Anh (English Abbreviations)** kết hợp số thứ tự, phục vụ truy vết chính xác đến `requirements.md`, `USE_CASES.md`, `UC_SPECIFICATIONS.md` và `ENTITY.md`.
+Tài liệu đặc tả giao diện người dùng (**41 màn hình/khối giao diện**) cho hệ thống quản lý chuỗi khách sạn **UTEHotel**. Các mã màn hình được đặt theo **nhóm chức năng** bằng các **tiền tố viết tắt tiếng Anh (English Abbreviations)** kết hợp số thứ tự, phục vụ truy vết chính xác đến `REQUIREMENTS.md`, `USE_CASES.md`, `UC_SPECIFICATIONS.md` và `ENTITY.md`.
 
 ---
 
 ## 1. Phân tích Yêu cầu Chức năng
 
-Dựa trên tài liệu yêu cầu nghiệp vụ (`requirements.md`) và danh sách Use Case (`USE_CASES.md`), hệ thống được phân chia thành 8 nhóm chức năng chính cùng các màn hình giao diện tương ứng:
+Dựa trên tài liệu yêu cầu nghiệp vụ (`REQUIREMENTS.md`) và danh sách Use Case (`USE_CASES.md`), hệ thống được phân chia thành 8 nhóm chức năng chính cùng các màn hình giao diện tương ứng:
 
 | Nhóm chức năng | Yêu cầu chức năng cụ thể | Actor chính | Nguồn đối chiếu |
 |---|---|---|---|
-| **Xác thực & Tài khoản (`AUTH`)** | Đăng ký, đăng nhập, đăng xuất, quên mật khẩu, xem và cập nhật hồ sơ cá nhân, đổi mật khẩu bảo mật | Mọi Actor (Guest, Customer, Manager, Admin) | UC01, UC02, UC03, UC04 · REQ-001, 002, 003, 004 |
-| **Khám phá & Tra cứu (`PUB`)** | Trang chủ chuỗi, tìm kiếm và lọc phòng trống theo chi nhánh/ngày/giá, xem chi tiết hạng phòng & tiện nghi, xem đánh giá, đăng ký nhận tin khuyến mãi | Khách vãng lai (Guest), Khách hàng (Customer) | UC05, UC06, UC07, UC08, UC14 · REQ-005, 006, 007, 008, 019 |
-| **Đặt phòng & Thanh toán (`BK`)** | Chọn hạng phòng & số lượng, nhập thông tin liên hệ/lưu trú, thanh toán cọc qua PayOS/VNPay, xác nhận đơn đặt phòng, tra cứu đơn công khai bằng mã | Khách vãng lai (Guest), Khách hàng (Customer) | UC09, UC10, UC13 · REQ-009, 010, 011, 013 |
-| **Cổng Khách hàng (`CUST`)** | Lịch sử đơn đặt phòng cá nhân, chi tiết đơn đặt & yêu cầu hủy phòng, danh sách phòng yêu thích (Wishlist), gửi đánh giá & nhận xét sau lưu trú | Khách hàng thành viên (Customer) | UC11, UC12, UC15, UC16 · REQ-012, 014, 016, 017, 018 |
-| **Vận hành Lễ tân & Buồng phòng (`FO`)** | Sơ đồ phòng trực quan Realtime Room Grid (WebSocket), đặt phòng tại quầy (Walk-in), check-in nhận phòng, ghi nhận dịch vụ phát sinh, check-out & quyết toán hóa đơn, quản lý danh sách đặt phòng chi nhánh | Quản lý chi nhánh (Manager), Lễ tân, Buồng phòng | UC13, UC17, UC21, UC22, UC23, UC24 · REQ-014, 015, 020, 021, 022, 023, 025, 027, 028, 038 |
-| **Quản lý Chi nhánh (`MGR`)** | Dashboard tổng quan chi nhánh, quản lý danh mục phòng & hạng phòng, thiết lập bảng giá mùa vụ, quản lý dịch vụ chi nhánh, quản lý nhân viên chi nhánh, báo cáo doanh thu & công suất | Quản lý chi nhánh (Manager) | UC18, UC19, UC20, UC25, UC26 · REQ-020, 021, 022, 024, 025, 026 |
-| **Quản trị Toàn chuỗi (`ADM`)** | Dashboard toàn chuỗi, quản lý danh mục chi nhánh khách sạn, quản lý toàn bộ tài khoản & phân quyền hệ thống, cấu hình danh mục tiện nghi, báo cáo doanh thu & so sánh chi nhánh, kiểm duyệt đánh giá | Quản trị viên (Admin) | UC27, UC28, UC29, UC08 · REQ-029, 030, 031, 032, 033, 034 |
-| **Hệ thống & Điều hướng (`SYS`)** | Trang lỗi thân thiện (401, 403, 404, 500), thông báo đẩy Realtime qua Toast/Badge WebSocket | Mọi Actor | REQ-035, 036, 038 |
+| **Xác thực & Tài khoản (`AUTH`)** | Đăng ký, đăng nhập, đăng xuất, quên/đặt lại mật khẩu (OTP), xem và cập nhật hồ sơ cá nhân, đổi mật khẩu bảo mật | Mọi Actor (Guest, Customer, Receptionist, Housekeeper, Manager, Admin) | UC01, UC02, UC03, UC04, UC11, UC12 · REQ-001–004, 012, 013 |
+| **Khám phá & Tra cứu (`PUB`)** | Trang chủ chuỗi, tìm kiếm và lọc phòng trống theo chi nhánh/ngày/giá, xem chi tiết hạng phòng & tiện nghi, xem đánh giá, đăng ký nhận tin khuyến mãi, hỏi trợ lý ảo Chatbot AI | Khách vãng lai (Guest), Khách hàng (Customer) | UC05, UC06, UC07, UC08, UC35 · REQ-005–009, 043, 044 |
+| **Đặt phòng & Thanh toán (`BK`)** | Chọn hạng phòng & dịch vụ bổ sung, quy đổi điểm VIP, thanh toán cọc 50% qua PayOS (VietQR, giữ chỗ 15 phút), xác nhận đơn & hóa đơn QR/PDF, tra cứu đơn công khai bằng mã | Khách vãng lai (Guest), Khách hàng (Customer) | UC09, UC10, UC13 · REQ-010, 011, 014, 017 |
+| **Cổng Khách hàng (`CUST`)** | Lịch sử đơn đặt phòng cá nhân, chi tiết đơn đặt & yêu cầu hủy phòng (quy tắc 48h), danh sách phòng yêu thích (Wishlist), gửi đánh giá & nhận xét sau lưu trú, theo dõi điểm & hạng VIP | Khách hàng thành viên (Customer) | UC11, UC13, UC14, UC15, UC16 · REQ-012, 014–019 |
+| **Vận hành Lễ tân & Buồng phòng (`FO`)** | Sơ đồ phòng trực quan Realtime Room Grid (WebSocket), đặt phòng tại quầy (Walk-in), check-in nhận phòng, ghi nhận dịch vụ phát sinh, check-out & quyết toán in hóa đơn, quản lý đơn chi nhánh, bảng điều khiển buồng phòng | Quản lý chi nhánh (Manager), Lễ tân (`ROLE_RECEPTIONIST`), Buồng phòng (`ROLE_HOUSEKEEPER`) | UC17, UC32, UC33, UC34 · REQ-020, 037, 042 |
+| **Quản lý Chi nhánh (`MGR`)** | Dashboard tổng quan chi nhánh, quản lý danh mục phòng & hạng phòng, thiết lập bảng giá mùa vụ, quản lý dịch vụ chi nhánh, quản lý nhân viên chi nhánh, báo cáo doanh thu & công suất, ghi đè chính sách VIP chi nhánh | Quản lý chi nhánh (`ROLE_MANAGER`) | UC18, UC19, UC20, UC21, UC22, UC26 · REQ-021–027, 031 |
+| **Quản trị Toàn chuỗi (`ADM`)** | Dashboard toàn chuỗi, quản lý danh mục chi nhánh khách sạn, quản lý toàn bộ tài khoản & phân quyền hệ thống, cấu hình chính sách VIP & danh mục dùng chung, báo cáo tài chính & so sánh chi nhánh, kiểm duyệt đánh giá | Quản trị viên (`ROLE_ADMIN`) | UC23, UC24, UC25, UC26, UC27, UC28, UC29 · REQ-028–034 |
+| **Hệ thống & Điều hướng (`SYS`)** | Trang lỗi thân thiện (401, 403, 404, 500), thông báo đẩy Realtime qua Toast/Badge WebSocket | Mọi Actor | REQ-035, 036, 037, 040 |
 
 ---
 
@@ -36,10 +36,10 @@ Các màn hình được phân loại theo **5 dạng màn hình chuẩn kỹ ng
 
 | Mã màn hình | Tên màn hình | Loại màn hình | Actor sử dụng | Mô tả chức năng ngắn gọn | Nguồn truy vết |
 |---|---|---|---|---|---|
-| `AUTH01` | Đăng ký tài khoản (`/register`) | Nhập liệu & Lưu trữ | Khách vãng lai | Form đăng ký thành viên: họ tên, email, SĐT, mật khẩu, xác nhận mật khẩu; kiểm tra trùng lặp thời gian thực | UC01 · REQ-001 |
-| `AUTH02` | Đăng nhập hệ thống (`/login`) | Nhập liệu & Lưu trữ | Mọi Actor | Form đăng nhập bằng Email/Username + Mật khẩu; lưu phiên qua HttpOnly Cookie JWT; chuyển hướng theo vai trò (Customer/Manager/Admin) | UC02 · REQ-002 |
-| `AUTH03` | Quên & Đặt lại mật khẩu (`/forgot-password`) | Nhập liệu & Lưu trữ | Mọi Actor | Nhập email nhận mã OTP/Token đặt lại mật khẩu; form thiết lập lại mật khẩu mới bảo mật | UC02 (mở rộng) · REQ-002, 040 |
-| `AUTH04` | Hồ sơ cá nhân & Đổi mật khẩu (`/profile`) | Nhập liệu & Lưu trữ | Người dùng đã đăng nhập | Xem và cập nhật thông tin cá nhân, CCCD/Passport, ảnh đại diện (Cloudinary), đổi mật khẩu hiện tại | UC04 · REQ-003, REQ-004 |
+| `AUTH01` | Đăng ký tài khoản (`/register`) | Nhập liệu & Lưu trữ | Khách vãng lai | Form đăng ký thành viên: họ tên, email, SĐT, mật khẩu, xác nhận mật khẩu; gửi email xác nhận (`/confirm-account`) | UC01, UC31 · REQ-001 |
+| `AUTH02` | Đăng nhập hệ thống (`/login`) | Nhập liệu & Lưu trữ | Mọi Actor | Form đăng nhập bằng Email/Username + Mật khẩu; lưu phiên qua HttpOnly Cookie `ACCESS_TOKEN`; chuyển hướng theo vai trò (`ROLE_CUSTOMER`, `ROLE_RECEPTIONIST`, `ROLE_HOUSEKEEPER`, `ROLE_MANAGER`, `ROLE_ADMIN`) | UC02 · REQ-002 |
+| `AUTH03` | Quên & Đặt lại mật khẩu (`/forgot-password`, `/reset-password`) | Nhập liệu & Lưu trữ | Mọi Actor | Nhập email nhận mã OTP đặt lại mật khẩu; form thiết lập lại mật khẩu mới bảo mật | UC04, UC31 · REQ-004 |
+| `AUTH04` | Hồ sơ cá nhân & Đổi mật khẩu (`/profile`, `/customer/profile`, `/change-password`) | Nhập liệu & Lưu trữ | Người dùng đã đăng nhập | Xem và cập nhật thông tin cá nhân, CCCD/Passport, ảnh đại diện (Cloudinary / `/uploads/**`), xem điểm VIP và đổi mật khẩu hiện tại | UC11, UC12, UC30 · REQ-012, REQ-013, REQ-017 |
 
 ---
 
@@ -47,12 +47,13 @@ Các màn hình được phân loại theo **5 dạng màn hình chuẩn kỹ ng
 
 | Mã màn hình | Tên màn hình | Loại màn hình | Actor sử dụng | Mô tả chức năng ngắn gọn | Nguồn truy vết |
 |---|---|---|---|---|---|
-| `PUB01` | Trang chủ chuỗi khách sạn (`/`) | Tra cứu & Danh sách | Khách vãng lai, Khách hàng | Banner quảng bá, thanh tìm kiếm nhanh (chi nhánh, ngày đến/đi, số khách), giới thiệu các chi nhánh nổi bật, ưu đãi hot | REQ-005, REQ-006 |
-| `PUB02` | Tra cứu & Lọc phòng trống (`/rooms`) | Tra cứu & Danh sách | Khách vãng lai, Khách hàng | Danh sách hạng phòng trống có phân trang; bộ lọc đa tiêu chí (khoảng giá, số giường, diện tích, tiện nghi); xem giá theo đêm | UC05 · REQ-005, REQ-007 |
+| `PUB01` | Trang chủ chuỗi khách sạn (`/`) | Tra cứu & Danh sách | Khách vãng lai, Khách hàng | Banner quảng bá, thanh tìm kiếm nhanh (chi nhánh, ngày đến/đi, số khách), giới thiệu các chi nhánh nổi bật, chuyển đổi VI/EN | UC05, UC06 · REQ-005, REQ-006, REQ-009 |
+| `PUB02` | Tra cứu & Lọc phòng trống (`/rooms`) | Tra cứu & Danh sách | Khách vãng lai, Khách hàng | Danh sách hạng phòng trống có phân trang; bộ lọc đa tiêu chí (khoảng giá, số giường, diện tích, tiện nghi); xem giá động theo mùa vụ | UC05 · REQ-005, REQ-007 |
 | `PUB03` | Chi tiết hạng phòng (`/rooms/{id}`) | Tra cứu & Danh sách | Khách vãng lai, Khách hàng | Bộ sưu tập ảnh slider (Cloudinary), thông số phòng, danh sách tiện nghi có icon, mô tả chi tiết, giá động theo mùa vụ | UC07 · REQ-007, UC30 |
-| `PUB04` | Giới thiệu chi nhánh (`/branches/{id}`) | Tra cứu & Danh sách | Khách vãng lai, Khách hàng | Thông tin mặt tiền khách sạn, xếp hạng sao, địa chỉ kèm bản đồ, số hotline, danh sách các loại phòng tại chi nhánh | UC06 · REQ-006 |
+| `PUB04` | Giới thiệu chi nhánh (`/branches`, `/branches/{id}`) | Tra cứu & Danh sách | Khách vãng lai, Khách hàng | Thông tin mặt tiền khách sạn, xếp hạng sao, địa chỉ, số hotline, danh sách các loại phòng tại chi nhánh | UC06 · REQ-006 |
 | `PUB05` | Đánh giá & Nhận xét phòng (`#reviews`) | Tra cứu & Danh sách | Khách vãng lai, Khách hàng | Khối nhúng trong `PUB03`: điểm trung bình sao, tỷ lệ xếp hạng, danh sách nhận xét đã kiểm duyệt kèm ảnh thực tế | UC08 · REQ-008 |
-| `PUB06` | Đăng ký nhận tin khuyến mãi (`#newsletter`)| Nhập liệu & Lưu trữ | Khách vãng lai, Khách hàng | Form mini ở Footer: nhập email để nhận voucher & tin khuyến mãi sớm nhất | UC14 · REQ-019 |
+| `PUB06` | Đăng ký nhận tin khuyến mãi (`#newsletter`)| Nhập liệu & Lưu trữ | Khách vãng lai, Khách hàng | Form mini ở Footer (`POST /api/public/newsletter/subscribe`): nhập email nhận ưu đãi | UC06 · REQ-044 |
+| `PUB07` | Trợ lý ảo Chatbot AI (`#chatbot-widget`) | Xử lý giao dịch | Khách vãng lai, Khách hàng | Widget chat nổi ở góc màn hình gọi `POST /api/chatbot/chat` (Gemini 2.5 Flash + Guardrail), giải đáp chính sách & gợi ý hạng phòng | UC35 · REQ-043 |
 
 ---
 
@@ -60,10 +61,10 @@ Các màn hình được phân loại theo **5 dạng màn hình chuẩn kỹ ng
 
 | Mã màn hình | Tên màn hình | Loại màn hình | Actor sử dụng | Mô tả chức năng ngắn gọn | Nguồn truy vết |
 |---|---|---|---|---|---|
-| `BK01` | Điền thông tin đặt phòng (`/booking/checkout`) | Nhập liệu & Lưu trữ | Khách hàng, Khách vãng lai | Tóm tắt lịch lưu trú, chọn số lượng phòng, nhập họ tên người ở, SĐT, email, ghi chú đặc biệt; hiển thị tạm tính tiền cọc | UC09 · REQ-009, REQ-010 |
-| `BK02` | Cổng thanh toán tiền cọc (`/booking/payment`) | Xử lý giao dịch | Khách hàng, Khách vãng lai | Chọn phương thức (PayOS/VNPay QR, Chuyển khoản, Thẻ quốc tế); đồng hồ đếm ngược giữ phòng 15 phút; hiển thị mã QR | UC10 · REQ-011 |
-| `BK03` | Xác nhận đặt phòng thành công (`/booking/success`) | Kết quả & Thông báo | Khách hàng, Khách vãng lai | Hiển thị Mã đặt phòng duy nhất (`booking_code`), số tiền đã cọc, thông tin nhận phòng; nút tải file PDF phiếu đặt | UC09, UC10 · REQ-010, REQ-011 |
-| `BK04` | Tra cứu đơn đặt phòng công khai (`/booking/lookup`) | Tra cứu & Danh sách | Khách vãng lai, Khách hàng | Khách không đăng nhập tra cứu tình trạng đơn qua `Mã đặt phòng` + `Số điện thoại` | UC13 · REQ-013 |
+| `BK01` | Điền thông tin đặt phòng (`/booking/checkout`) | Nhập liệu & Lưu trữ | Khách hàng, Khách vãng lai | Tóm tắt lịch lưu trú, chọn số lượng phòng, dịch vụ bổ sung, quy đổi điểm VIP, nhập thông tin người ở; hiển thị tạm tính cọc 50% | UC09 · REQ-010, REQ-017 |
+| `BK02` | Cổng thanh toán tiền cọc (`/booking/payment`) | Xử lý giao dịch | Khách hàng, Khách vãng lai | Thanh toán cọc 50% qua **PayOS (VietQR)**; đồng hồ đếm ngược giữ phòng **15 phút**; hiển thị mã QR & tự động cập nhật trạng thái khi webhook trả về | UC10 · REQ-011 |
+| `BK03` | Xác nhận đặt phòng thành công (`/booking/success`) | Kết quả & Thông báo | Khách hàng, Khách vãng lai | Hiển thị Mã đặt phòng duy nhất (`booking_code`), số tiền đã cọc, mã QR tra cứu; nút tải file PDF phiếu đặt/hóa đơn | UC09, UC10 · REQ-010, REQ-011 |
+| `BK04` | Tra cứu đơn đặt phòng công khai (`/lookup`, `/booking/lookup`) | Tra cứu & Danh sách | Khách vãng lai, Khách hàng | Tra cứu tình trạng đơn, xem mã QR (`/lookup/qr`) và tải hóa đơn PDF (`/lookup/invoice`) qua `Mã đặt phòng` + `SĐT/Email` | UC13 · REQ-014 |
 
 ---
 
@@ -71,10 +72,10 @@ Các màn hình được phân loại theo **5 dạng màn hình chuẩn kỹ ng
 
 | Mã màn hình | Tên màn hình | Loại màn hình | Actor sử dụng | Mô tả chức năng ngắn gọn | Nguồn truy vết |
 |---|---|---|---|---|---|
-| `CUST01` | Lịch sử đặt phòng của tôi (`/customer/bookings`) | Tra cứu & Danh sách | Khách hàng thành viên | Danh sách các đơn đặt phòng (Sắp tới, Đang ở, Đã hoàn tất, Đã hủy); huy hiệu thứ hạng VIP (Standard/Silver/Gold/Platinum) | UC11 · REQ-012, REQ-017 |
-| `CUST02` | Chi tiết đơn & Yêu cầu hủy (`/customer/bookings/{id}`) | Xử lý giao dịch | Khách hàng thành viên | Xem toàn bộ chi tiết lưu trú; nút bấm yêu cầu hủy phòng tự động (áp dụng quy định hủy trước 48h để hoàn cọc) | UC12, UC13 · REQ-014 |
+| `CUST01` | Lịch sử đặt phòng của tôi (`/customer/bookings`, `/booking/my-bookings`) | Tra cứu & Danh sách | Khách hàng thành viên | Danh sách các đơn đặt phòng (Sắp tới, Đang ở, Đã hoàn tất, Đã hủy); huy hiệu thứ hạng VIP (`STANDARD`/`SILVER`/`GOLD`/`PLATINUM`) | UC13 · REQ-014, REQ-017 |
+| `CUST02` | Chi tiết đơn & Yêu cầu hủy (`/customer/bookings/{id}`) | Xử lý giao dịch | Khách hàng thành viên | Xem toàn bộ chi tiết lưu trú, tải hóa đơn PDF (`/customer/bookings/{id}/invoice`); yêu cầu hủy phòng (quy định hủy trước 48h hoàn cọc) | UC13, UC14 · REQ-014, REQ-015 |
 | `CUST03` | Danh sách phòng yêu thích (`/customer/wishlist`) | Tra cứu & Danh sách | Khách hàng thành viên | Bộ sưu tập các hạng phòng đã lưu (Wishlist); thao tác xóa khỏi wishlist hoặc bấm "Đặt ngay" | UC16 · REQ-018 |
-| `CUST04` | Viết đánh giá sau lưu trú (`/customer/bookings/{id}/review`)| Nhập liệu & Lưu trữ | Khách hàng thành viên | Form đánh giá sau khi check-out: chấm 1-5 sao, viết nhận xét chi tiết, tải lên tối đa 3 ảnh trải nghiệm thực tế | UC15 · REQ-016, UC30 |
+| `CUST04` | Viết đánh giá sau lưu trú (`/customer/bookings/{id}/review`)| Nhập liệu & Lưu trữ | Khách hàng thành viên | Form đánh giá sau khi `CHECKED_OUT`: chấm 1-5 sao, viết nhận xét chi tiết, tải lên ảnh trải nghiệm thực tế | UC15, UC30 · REQ-016 |
 
 ---
 
@@ -82,12 +83,13 @@ Các màn hình được phân loại theo **5 dạng màn hình chuẩn kỹ ng
 
 | Mã màn hình | Tên màn hình | Loại màn hình | Actor sử dụng | Mô tả chức năng ngắn gọn | Nguồn truy vết |
 |---|---|---|---|---|---|
-| `FO01` | Sơ đồ phòng trực quan Realtime (`/branch/room-grid`) | Tra cứu & Danh sách | Quản lý chi nhánh, Lễ tân | Lưới sơ đồ phòng theo tầng hiển thị màu sắc trạng thái realtime (Xanh=Trống, Đỏ=Đang ở, Vàng=Đã đặt, Lam=Đang dọn, Xám=Bảo trì) qua WebSocket | UC17 · REQ-020, REQ-038 |
-| `FO02` | Đặt phòng trực tiếp tại quầy (`/branch/walk-in`) | Nhập liệu & Lưu trữ | Lễ tân, Quản lý | Tạo phiếu đặt phòng cho khách vãng lai đến trực tiếp: chọn phòng trống ngay, nhập thông tin khách, thu tiền cọc mặt tiền | UC21 · REQ-021, REQ-027 |
-| `FO03` | Thủ tục Check-in nhận phòng (`/reception/check-in/{id}`) | Xử lý giao dịch | Lễ tân, Quản lý | Đối chiếu mã đặt phòng, kiểm tra CCCD/Hộ chiếu khách, gán phòng sạch đúng hạng | UC32 · Sprint 2 C2.1 |
-| `FO04` | Ghi nhận dịch vụ phòng (`/reception/services/record`) | Nhập liệu & Lưu trữ | Lễ tân, Quản lý | Chọn phòng đang ở, tra cứu dịch vụ chi nhánh, nhập số lượng và lưu đơn giá tại thời điểm dùng | UC33 · Sprint 2 C2.2 |
-| `FO05` | Check-out & Quyết toán hóa đơn (`/reception/check-out/{id}`) | Xử lý giao dịch | Lễ tân, Quản lý | Tổng hợp tiền phòng thực tế, dịch vụ, ưu đãi và cọc; ghi nhận thu tiền, chuyển phòng sang chờ dọn và in hóa đơn thanh toán | UC34 · Sprint 2 C2.3 |
-| `FO06` | Quản lý danh sách đơn đặt phòng (`/branch/bookings`) | Tra cứu & Danh sách | Lễ tân, Quản lý | Danh sách đơn đặt tại chi nhánh có lọc theo ngày nhận/trả phòng, trạng thái xử lý; thao tác tiếp nhận hoặc hủy đơn | UC13, UC21 · REQ-014, REQ-021 |
+| `FO01` | Sơ đồ phòng trực quan Realtime (`/reception/room-grid`) | Tra cứu & Danh sách | Quản lý chi nhánh, Lễ tân | Lưới sơ đồ phòng theo tầng hiển thị màu sắc trạng thái realtime (Xanh=Trống, Đỏ=Đang ở, Vàng=Đã đặt, Lam=Đang dọn, Xám=Bảo trì) qua WebSocket `/topic/branch/{branchId}/rooms` | UC17 · REQ-020, REQ-037 |
+| `FO02` | Đặt phòng trực tiếp tại quầy (`/reception/walk-in`) | Nhập liệu & Lưu trữ | Lễ tân, Quản lý | Tạo phiếu đặt phòng kênh `DIRECT` cho khách vãng lai đến trực tiếp: chọn phòng trống ngay, nhập thông tin khách, thu tiền cọc tại quầy | UC32 · REQ-042 |
+| `FO03` | Thủ tục Check-in nhận phòng (`/reception/check-in/{bookingId}`) | Xử lý giao dịch | Lễ tân, Quản lý | Đối chiếu mã đặt phòng, kiểm tra CCCD/Hộ chiếu khách, gán phòng sạch đúng hạng | UC32 · REQ-042 |
+| `FO04` | Ghi nhận dịch vụ phòng (`/reception/services/record`) | Nhập liệu & Lưu trữ | Lễ tân, Quản lý | Chọn phòng đang ở, tra cứu dịch vụ chi nhánh, nhập số lượng và lưu đơn giá tại thời điểm dùng | UC33 · REQ-042 |
+| `FO05` | Check-out & Quyết toán hóa đơn (`/reception/check-out/{bookingId}`, `/reception/invoices/{bookingId}/print`) | Xử lý giao dịch | Lễ tân, Quản lý | Tổng hợp tiền phòng thực tế, dịch vụ, VAT, ưu đãi/credit và cọc; ghi nhận thu tiền, chuyển phòng sang chờ dọn và mở bản in A4 | UC34 · REQ-042 |
+| `FO06` | Quản lý danh sách đơn & Dashboard lễ tân (`/reception/dashboard`, `/reception/bookings`) | Tra cứu & Danh sách | Lễ tân, Quản lý | Tổng quan ca trực và danh sách đơn đặt tại chi nhánh có lọc theo ngày nhận/trả phòng, trạng thái xử lý; thao tác check-in / check-out | UC32, UC34 · REQ-042 |
+| `FO07` | Bảng điều khiển Buồng phòng (`/housekeeping/dashboard`) | Xử lý giao dịch | Buồng phòng (`ROLE_HOUSEKEEPER`), Quản lý | Danh sách các phòng đang `DIRTY`/`CLEANING` chờ vệ sinh tại chi nhánh; xác nhận "Đã dọn sạch" (`POST /housekeeping/rooms/{roomId}/clean`) đồng bộ WebSocket | UC17 · REQ-020, REQ-037 |
 
 ---
 
@@ -95,12 +97,13 @@ Các màn hình được phân loại theo **5 dạng màn hình chuẩn kỹ ng
 
 | Mã màn hình | Tên màn hình | Loại màn hình | Actor sử dụng | Mô tả chức năng ngắn gọn | Nguồn truy vết |
 |---|---|---|---|---|---|
-| `MGR01` | Dashboard chi nhánh (`/branch/dashboard`) | Tra cứu & Danh sách | Quản lý chi nhánh | Biểu đồ công suất phòng hôm nay, doanh thu trong ngày/tháng, số khách đến/đi, danh sách cần dọn dẹp khẩn cấp | UC26 · REQ-024 |
-| `MGR02` | Quản lý phòng & Hạng phòng (`/branch/rooms`) | Nhập liệu & Lưu trữ | Quản lý chi nhánh | Danh sách và form thêm/sửa phòng vật lý, hạng phòng, số giường, sức chứa, gắn tiện nghi, tải lên bộ ảnh Cloudinary | UC18 · REQ-021, REQ-022, UC30 |
-| `MGR03` | Thiết lập bảng giá mùa vụ (`/branch/pricing`) | Nhập liệu & Lưu trữ | Quản lý chi nhánh | Thiết lập giá linh hoạt theo thời điểm: đợt lễ Tết, mùa cao điểm du lịch, cuối tuần; kiểm soát tình trạng áp dụng | UC19 · REQ-020 |
-| `MGR04` | Quản lý dịch vụ chi nhánh (`/branch/services`) | Nhập liệu & Lưu trữ | Quản lý chi nhánh | Danh mục bảng giá các dịch vụ tính phí tại chi nhánh (Spa, Ăn uống, Giặt là, Thuê xe); bật/tắt phục vụ | UC20 · REQ-025 |
-| `MGR05` | Quản lý nhân viên chi nhánh (`/branch/staff`) | Nhập liệu & Lưu trữ | Quản lý chi nhánh | Danh sách nhân sự tại chi nhánh (Lễ tân, Buồng phòng), cấp tài khoản nội bộ, phân ca trực, khóa/mở quyền tài khoản | UC25 · REQ-026 |
-| `MGR06` | Báo cáo doanh thu & Công suất (`/branch/reports`) | Kết quả & Thông báo | Quản lý chi nhánh | Báo cáo chi tiết doanh thu phòng, doanh thu dịch vụ, tỷ lệ lấp đầy phòng theo tháng; xuất file báo cáo Excel/PDF | UC26 · REQ-024 |
+| `MGR01` | Trang tổng quan & điều hướng chi nhánh (`/manager`) | Tra cứu & Danh sách | Quản lý chi nhánh | Cổng điều hướng vào quản lý phòng, bảng giá, dịch vụ, chính sách VIP chi nhánh và báo cáo doanh thu | UC18, UC22 · REQ-021, REQ-027 |
+| `MGR02` | Quản lý phòng & Hạng phòng (`/manager/rooms`) | Nhập liệu & Lưu trữ | Quản lý chi nhánh | Danh sách và form thêm/sửa phòng vật lý, hạng phòng, số giường, sức chứa, gắn tiện nghi, tải lên bộ ảnh Cloudinary | UC18, UC30 · REQ-021, REQ-022, REQ-023 |
+| `MGR03` | Thiết lập bảng giá mùa vụ (`/manager/pricing`) | Nhập liệu & Lưu trữ | Quản lý chi nhánh | Thiết lập giá linh hoạt theo thời điểm: đợt lễ Tết, mùa cao điểm du lịch, cuối tuần; bật/tắt đợt giá | UC19 · REQ-024 |
+| `MGR04` | Quản lý dịch vụ chi nhánh (`/manager/services`) | Nhập liệu & Lưu trữ | Quản lý chi nhánh | Danh mục nhóm dịch vụ và bảng giá các dịch vụ tính phí tại chi nhánh (Spa, Ăn uống, Giặt là, Thuê xe); bật/tắt phục vụ | UC20 · REQ-025 |
+| `MGR05` | Quản lý nhân viên chi nhánh (`/manager/staff` — *dự kiến*) | Nhập liệu & Lưu trữ | Quản lý chi nhánh | Danh sách nhân sự tại chi nhánh (Lễ tân, Buồng phòng), cấp tài khoản nội bộ, khóa/mở quyền tài khoản | UC21 · REQ-026 |
+| `MGR06` | Báo cáo doanh thu & Công suất (`/manager/reports/revenue`) | Kết quả & Thông báo | Quản lý chi nhánh | Báo cáo chi tiết doanh thu phòng, doanh thu dịch vụ, tỷ lệ lấp đầy phòng theo khoảng thời gian kèm biểu đồ Chart.js | UC22 · REQ-027 |
+| `MGR07` | Chính sách VIP chi nhánh (`/manager/vip-policy`) | Nhập liệu & Lưu trữ | Quản lý chi nhánh | Xem chính sách VIP chuẩn chuỗi và ghi đè ưu đãi riêng cho chi nhánh hoặc khôi phục mặc định chuỗi | UC26 · REQ-031 |
 
 ---
 
@@ -108,12 +111,12 @@ Các màn hình được phân loại theo **5 dạng màn hình chuẩn kỹ ng
 
 | Mã màn hình | Tên màn hình | Loại màn hình | Actor sử dụng | Mô tả chức năng ngắn gọn | Nguồn truy vết |
 |---|---|---|---|---|---|
-| `ADM01` | Dashboard toàn chuỗi (`/admin/dashboard`) | Tra cứu & Danh sách | Quản trị viên (Admin) | Thống kê KPI chuỗi khách sạn: tổng doanh thu toàn chuỗi, tổng số lượt đặt phòng, biểu đồ so sánh tăng trưởng | UC29 · REQ-029, REQ-031 |
-| `ADM02` | Quản lý chi nhánh (`/admin/branches`) | Nhập liệu & Lưu trữ | Quản trị viên (Admin) | Danh sách và form thêm mới/sửa thông tin chi nhánh: tên, mã, thành phố, hotline, hình ảnh đại diện, bật/tắt hoạt động | UC27 · REQ-029 |
-| `ADM03` | Quản trị tài khoản & Phân quyền (`/admin/accounts`)| Nhập liệu & Lưu trữ | Quản trị viên (Admin) | Danh sách tài khoản người dùng và nhân viên toàn hệ thống; phân quyền vai trò (Admin, Manager, Staff, Customer); khóa tài khoản | UC28 · REQ-030 |
-| `ADM04` | Cấu hình danh mục tiện nghi & Chính sách (`/admin/settings`)| Nhập liệu & Lưu trữ | Quản trị viên (Admin) | Quản lý danh mục tiện nghi chuẩn chuỗi (Icon, Tên), chính sách hủy hoàn cọc chuẩn, tỷ lệ chiết khấu VIP | UC18 · REQ-032, REQ-034 |
-| `ADM05` | Báo cáo doanh thu & So sánh chi nhánh (`/admin/reports`)| Kết quả & Thông báo | Quản trị viên (Admin) | Báo cáo tài chính tổng hợp toàn chuỗi; biểu đồ cột xếp hạng doanh thu và hiệu suất kinh doanh từng khách sạn chi nhánh | UC29 · REQ-029, REQ-031 |
-| `ADM06` | Kiểm duyệt đánh giá khách hàng (`/admin/reviews`) | Xử lý giao dịch | Quản trị viên (Admin) | Danh sách bài đánh giá cần kiểm duyệt từ khách lưu trú; thao tác phê duyệt hiển thị lên trang công khai hoặc ẩn vi phạm | UC08, UC28 · REQ-033 |
+| `ADM01` | Dashboard toàn chuỗi (`/admin/dashboard` — *dự kiến*) | Tra cứu & Danh sách | Quản trị viên (Admin) | Thống kê KPI chuỗi khách sạn: tổng doanh thu toàn chuỗi, tổng số lượt đặt phòng, biểu đồ so sánh tăng trưởng | UC23 · REQ-028 |
+| `ADM02` | Quản lý chi nhánh (`/admin/branches`, `/admin/branches/new`, `/admin/branches/{id}/edit`) | Nhập liệu & Lưu trữ | Quản trị viên (Admin) | Danh sách và form thêm mới/sửa thông tin chi nhánh: tên, mã, thành phố, hotline, ảnh đại diện (UC30), bật/tắt hoạt động | UC24, UC30 · REQ-029 |
+| `ADM03` | Quản trị tài khoản & Phân quyền (`/admin/accounts`)| Nhập liệu & Lưu trữ | Quản trị viên (Admin) | Danh sách tài khoản toàn hệ thống; phân quyền vai trò (`ROLE_ADMIN`, `ROLE_MANAGER`, `ROLE_RECEPTIONIST`, `ROLE_HOUSEKEEPER`, `ROLE_CUSTOMER`); cấp mật khẩu tạm & khóa tài khoản | UC25, UC31 · REQ-030 |
+| `ADM04` | Cấu hình chính sách VIP toàn chuỗi & Danh mục chung (`/admin/vip-policy`) | Nhập liệu & Lưu trữ | Quản trị viên (Admin) | Cấu hình định mức chi tiêu, hệ số điểm, % chiết khấu cho từng hạng VIP toàn chuỗi (`membership_tier_policies`) và danh mục dùng chung | UC26, UC27 · REQ-031, REQ-032 |
+| `ADM05` | Báo cáo tài chính & So sánh chi nhánh (`/admin/reports` — *dự kiến*) | Kết quả & Thông báo | Quản trị viên (Admin) | Báo cáo tài chính tổng hợp toàn chuỗi; biểu đồ cột xếp hạng doanh thu và hiệu suất kinh doanh từng khách sạn chi nhánh, xuất Excel | UC29 · REQ-034 |
+| `ADM06` | Kiểm duyệt đánh giá khách hàng (`/admin/reviews`) | Xử lý giao dịch | Quản trị viên (Admin) | Danh sách bài đánh giá toàn chuỗi có lọc theo trạng thái/chi nhánh/số sao; thao tác phê duyệt (`APPROVED`) hoặc ẩn (`HIDDEN`) | UC28 · REQ-033 |
 
 ---
 
@@ -121,8 +124,8 @@ Các màn hình được phân loại theo **5 dạng màn hình chuẩn kỹ ng
 
 | Mã màn hình | Tên màn hình | Loại màn hình | Actor sử dụng | Mô tả chức năng ngắn gọn | Nguồn truy vết |
 |---|---|---|---|---|---|
-| `SYS01` | Trang báo lỗi hệ thống (`/error/{code}`) | Hệ thống / Điều hướng | Mọi Actor | Trang thông báo lỗi 401 (Chưa xác thực), 403 (Cấm truy cập), 404 (Không tìm thấy), 500 (Lỗi máy chủ); nút quay lại trang chủ | REQ-035, REQ-036 |
-| `SYS02` | Khung thông báo Realtime Toast (`#toast-box`) | Kết quả & Thông báo | Nhân viên, Quản lý | Popup nổi góc màn hình nhận thông báo tức thì qua STOMP WebSocket: "Đơn đặt phòng mới vừa phát sinh", "Trạng thái phòng P201 đã đổi" | REQ-038 |
+| `SYS01` | Trang báo lỗi hệ thống (`/error/403`, `/error/404`) | Hệ thống / Điều hướng | Mọi Actor | Trang thông báo lỗi 403 (Cấm truy cập), 404 (Không tìm thấy), 500 (Lỗi máy chủ); nút quay lại trang chủ | REQ-035, REQ-036 |
+| `SYS02` | Khung thông báo Realtime Toast (`#toast-box`) | Kết quả & Thông báo | Nhân viên, Quản lý, Khách hàng | Popup nổi nhận thông báo tức thì qua STOMP WebSocket (`/topic/branch/{branchId}/notifications`, `/user/queue/notifications`) | REQ-019, REQ-037 |
 
 ---
 
@@ -137,6 +140,7 @@ flowchart TD
     BranchDetail([PUB04 Giới thiệu chi nhánh])
     ReviewSection[/PUB05 Khối đánh giá phòng/]
     NewsletterMini[/PUB06 Form đăng ký nhận tin/]
+    ChatbotWidget[/PUB07 Trợ lý ảo Chatbot AI/]
     Lookup([BK04 Tra cứu đơn đặt bằng mã])
 
     %% Auth Nodes
@@ -164,14 +168,16 @@ flowchart TD
     ServiceRecord([FO04 Ghi nhận dịch vụ phòng])
     CheckOutAction([FO05 Check-out & Quyết toán hóa đơn])
     BranchBookings([FO06 Quản lý đơn đặt phòng chi nhánh])
+    HousekeepingDash([FO07 Bảng điều khiển Buồng phòng])
 
     %% Branch Management Nodes
-    MgrDash([MGR01 Dashboard chi nhánh])
+    MgrDash([MGR01 Tổng quan chi nhánh])
     MgrRooms([MGR02 Quản lý phòng & Hạng phòng])
     MgrPricing([MGR03 Thiết lập bảng giá mùa vụ])
     MgrServices([MGR04 Quản lý dịch vụ chi nhánh])
     MgrStaff([MGR05 Quản lý nhân viên chi nhánh])
     MgrReports([MGR06 Báo cáo doanh thu chi nhánh])
+    MgrVip([MGR07 Chính sách VIP chi nhánh])
 
     %% Chain Admin Nodes
     AdmDash([ADM01 Dashboard toàn chuỗi])
@@ -186,6 +192,8 @@ flowchart TD
     Home --> BranchDetail
     Home --> Lookup
     Home --> NewsletterMini
+    Home --> ChatbotWidget
+    ChatbotWidget -. Gợi ý hạng phòng .-> RoomDetail
     RoomList --> RoomDetail
     BranchDetail --> RoomList
     RoomDetail --> ReviewSection
@@ -198,10 +206,11 @@ flowchart TD
     Login -- Xác thực OK --> AuthWall
 
     %% Flow: Role Redirects
-    AuthWall -- Role CUSTOMER --> CustBookings
-    AuthWall -- Role RECEPTIONIST / STAFF --> RoomGrid
-    AuthWall -- Role MANAGER --> MgrDash
-    AuthWall -- Role ADMIN --> AdmDash
+    AuthWall -- ROLE_CUSTOMER --> CustBookings
+    AuthWall -- ROLE_RECEPTIONIST --> RoomGrid
+    AuthWall -- ROLE_HOUSEKEEPER --> HousekeepingDash
+    AuthWall -- ROLE_MANAGER --> MgrDash
+    AuthWall -- ROLE_ADMIN --> AdmDash
 
     %% Flow: Booking & Payment
     Checkout --> PaymentGateway
@@ -223,7 +232,8 @@ flowchart TD
     BranchBookings --> CheckInAction
     BranchBookings --> CheckOutAction
     WalkIn --> CheckInAction
-    CheckOutAction -. Cập nhật realtime trống .-> RoomGrid
+    CheckOutAction -. Cập nhật realtime chờ dọn .-> RoomGrid
+    HousekeepingDash -. Đánh dấu phòng sạch .-> RoomGrid
 
     %% Flow: Branch Manager
     MgrDash --> RoomGrid
@@ -232,6 +242,7 @@ flowchart TD
     MgrDash --> MgrServices
     MgrDash --> MgrStaff
     MgrDash --> MgrReports
+    MgrDash --> MgrVip
 
     %% Flow: Chain Admin
     AdmDash --> AdmBranches

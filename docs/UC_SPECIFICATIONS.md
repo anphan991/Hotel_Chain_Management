@@ -30,9 +30,9 @@
 | 4 | **Actor chính** | Khách vãng lai (Guest) |
 | 5 | **Actor phụ** | Dịch vụ Email (Email Service) |
 | 6 | **Pre-condition** | Người dùng chưa đăng nhập; email và tên đăng nhập chưa tồn tại trong hệ thống. |
-| 7 | **Trigger** | Người dùng nhấn nút "Đăng ký" tại trang `/auth/register`. |
+| 7 | **Trigger** | Người dùng nhấn nút "Đăng ký" tại trang `/register`. |
 | 8 | **Main Flow** | 1. Người dùng mở trang đăng ký tài khoản.<br>2. Nhập họ tên, email, số điện thoại, tên đăng nhập và mật khẩu.<br>3. Hệ thống kiểm tra tính hợp lệ của dữ liệu đầu vào.<br>4. Hệ thống mã hóa mật khẩu bằng thuật toán BCrypt và tạo bản ghi tài khoản mới với vai trò `ROLE_CUSTOMER`.<br>5. Hệ thống gửi email xác nhận tài khoản (`«include»` UC31).<br>6. Hệ thống hiển thị thông báo đăng ký thành công và chuyển hướng đến trang đăng nhập. |
-| 9 | **Alternative Flow** | 2a. Người dùng đã có tài khoản -> nhấn "Đăng nhập ngay" -> chuyển đến trang đăng nhập `/auth/login`. |
+| 9 | **Alternative Flow** | 2a. Người dùng đã có tài khoản -> nhấn "Đăng nhập ngay" -> chuyển đến trang đăng nhập `/login`. |
 | 10 | **Exception Flow** | 3a. Định dạng email không hợp lệ hoặc mật khẩu dưới 6 ký tự -> hiển thị thông báo lỗi kiểm thực dữ liệu (Validation Error).<br>4a. Tên đăng nhập hoặc email đã được sử dụng -> hiển thị thông báo lỗi trùng lặp (409 Conflict) và yêu cầu nhập thông tin khác. |
 | 11 | **Post-condition** | Bản ghi tài khoản mới được lưu trong bảng `accounts` ở trạng thái kích hoạt (`is_active = true`); thông tin khách hàng được khởi tạo trong bảng `customers`. |
 | 12 | **NFR liên quan** | REQ-036 (Security), REQ-040 (Usability) |
@@ -46,11 +46,11 @@
 | 1 | **Use Case ID** | UC02 |
 | 2 | **Tên Use Case** | Đăng nhập |
 | 3 | **Mô tả ngắn** | Người dùng xác thực danh tính để truy cập vào các tính năng và dữ liệu tương ứng với vai trò được phân quyền. |
-| 4 | **Actor chính** | Khách vãng lai, Khách hàng thành viên, Quản lý chi nhánh, Chủ chuỗi / Admin |
+| 4 | **Actor chính** | Khách vãng lai, Khách hàng thành viên, Quản lý chi nhánh, Lễ tân, Buồng phòng, Chủ chuỗi / Admin |
 | 5 | **Actor phụ** | - |
 | 6 | **Pre-condition** | Người dùng đã có tài khoản trong hệ thống ở trạng thái hoạt động (`is_active = true`); chưa có phiên đăng nhập hợp lệ. |
-| 7 | **Trigger** | Người dùng nhấn nút "Đăng nhập" tại form đăng nhập `/auth/login`. |
-| 8 | **Main Flow** | 1. Người dùng nhập tên đăng nhập (hoặc email) và mật khẩu.<br>2. Hệ thống kiểm tra thông tin xác thực với cơ sở dữ liệu.<br>3. Hệ thống sinh mã JWT token và lưu vào HttpOnly Cookie an toàn trên trình duyệt.<br>4. Hệ thống nhận diện vai trò và điều hướng người dùng đến dashboard phù hợp (`ROLE_CUSTOMER` -> `/customer/dashboard`, `ROLE_MANAGER` -> `/manager/dashboard`, `ROLE_ADMIN` -> `/admin/dashboard`). |
+| 7 | **Trigger** | Người dùng nhấn nút "Đăng nhập" tại form đăng nhập `/login`. |
+| 8 | **Main Flow** | 1. Người dùng nhập tên đăng nhập (hoặc email) và mật khẩu.<br>2. Hệ thống kiểm tra thông tin xác thực với cơ sở dữ liệu.<br>3. Hệ thống sinh mã JWT token và lưu vào HttpOnly Cookie `ACCESS_TOKEN` an toàn trên trình duyệt.<br>4. Hệ thống nhận diện vai trò và điều hướng người dùng đến trang làm việc phù hợp (`ROLE_CUSTOMER` -> `/`, `ROLE_RECEPTIONIST` -> `/reception/dashboard`, `ROLE_HOUSEKEEPER` -> `/housekeeping/dashboard`, `ROLE_MANAGER` -> `/manager/rooms`, `ROLE_ADMIN` -> `/admin/accounts`). |
 | 9 | **Alternative Flow** | 1a. Người dùng chọn tùy chọn "Ghi nhớ đăng nhập" -> Cookie JWT được thiết lập thời hạn lưu trữ dài hơn (7 ngày thay vì 24 giờ). |
 | 10 | **Exception Flow** | 2a. Tên đăng nhập hoặc mật khẩu không chính xác -> hiển thị thông báo lỗi "Thông tin đăng nhập không hợp lệ" (401 Unauthorized).<br>2b. Tài khoản đang bị tạm khóa (`is_active = false`) -> hiển thị thông báo tài khoản bị vô hiệu hóa và từ chối truy cập. |
 | 11 | **Post-condition** | Phiên đăng nhập được thiết lập; SecurityContext chứa thông tin xác thực và danh sách quyền hạn của người dùng. |
@@ -179,14 +179,14 @@
 | 1 | **Use Case ID** | UC09 |
 | 2 | **Tên Use Case** | Đặt phòng trực tuyến |
 | 3 | **Mô tả ngắn** | Khách hàng thực hiện đặt phòng qua website, chọn dịch vụ kèm theo, thanh toán cọc và nhận xác nhận giữ phòng. |
-| 4 | **Actor chính** | Khách hàng thành viên (Customer) |
+| 4 | **Actor chính** | Khách hàng thành viên (Customer), Khách vãng lai (Guest) |
 | 5 | **Actor phụ** | Dịch vụ Email (Email Service) |
-| 6 | **Pre-condition** | Khách hàng đã đăng nhập (`ROLE_CUSTOMER`); loại phòng còn phòng vật lý trống trong khoảng ngày chọn. |
+| 6 | **Pre-condition** | Loại phòng còn phòng vật lý trống trong khoảng ngày chọn (hỗ trợ cả khách hàng đã đăng nhập lẫn đặt phòng khách vãng lai tại `/booking/checkout`). |
 | 7 | **Trigger** | Khách hàng nhấn nút "Đặt phòng ngay" trên trang chi tiết phòng hoặc kết quả tìm kiếm. |
-| 8 | **Main Flow** | 1. Khách hàng chọn hạng phòng, khoảng ngày nhận/trả phòng, số lượng phòng và số người.<br>2. Hệ thống kiểm tra tính khả dụng của phòng và tự động áp dụng % chiết khấu theo hạng thành viên VIP của khách.<br>3. Khách hàng lựa chọn các dịch vụ gia tăng (ăn sáng buffet, đưa đón sân bay).<br>4. Khách hàng điền thông tin người nhận phòng và ghi chú yêu cầu đặc biệt.<br>5. Hệ thống tạo phiếu đặt phòng mới với trạng thái `PENDING`, cấp mã `booking_code` duy nhất và tạm giữ phòng trong 30 phút.<br>6. Hệ thống chuyển tiếp sang bước thanh toán tiền cọc trực tuyến (`«include»` UC10).<br>7. Sau khi cọc thành công, hệ thống gửi email xác nhận đặt phòng (`«include»` UC31).<br>8. Hiển thị thông báo đặt phòng thành công kèm mã đặt phòng. |
-| 9 | **Alternative Flow** | 3a. Khách hàng không chọn thêm dịch vụ gia tăng -> hệ thống chuyển thẳng đến bước xác nhận thông tin. |
-| 10 | **Exception Flow** | 2a. Phòng đã hết do có khách khác vừa đặt trong lúc thao tác -> thông báo lỗi hết phòng và đề xuất hạng phòng khác.<br>6a. Khách hàng không hoàn tất thanh toán cọc trong 30 phút -> scheduler tự động hủy phiếu đặt sang `CANCELLED` và giải phóng phòng. |
-| 11 | **Post-condition** | Phiên đặt phòng được tạo trong bảng `bookings`; trạng thái chuyển thành `CONFIRMED`; phòng vật lý được khóa giữ chỗ chính thức. |
+| 8 | **Main Flow** | 1. Khách hàng chọn hạng phòng, khoảng ngày nhận/trả phòng, số lượng phòng và số người.<br>2. Hệ thống kiểm tra tính khả dụng của phòng, áp dụng giá mùa vụ (nếu có) và tự động tính ưu đãi/chiết khấu theo hạng thành viên VIP cùng điểm thưởng quy đổi (nếu khách đã đăng nhập).<br>3. Khách hàng lựa chọn các dịch vụ gia tăng (ăn sáng buffet, đưa đón sân bay...).<br>4. Khách hàng điền thông tin người nhận phòng và ghi chú yêu cầu đặc biệt.<br>5. Hệ thống tạo phiếu đặt phòng mới với trạng thái `PENDING`, cấp mã `booking_code` duy nhất và khóa tạm giữ phòng trong **15 phút** (`app.payos.hold-minutes=15`).<br>6. Hệ thống chuyển tiếp sang bước thanh toán tiền cọc trực tuyến (`«include»` UC10).<br>7. Sau khi cọc thành công, hệ thống gửi email xác nhận đặt phòng kèm mã QR (`«include»` UC31).<br>8. Hiển thị thông báo đặt phòng thành công kèm mã đặt phòng. |
+| 9 | **Alternative Flow** | 3a. Khách hàng không chọn thêm dịch vụ gia tăng -> hệ thống chuyển thẳng đến bước xác nhận thông tin.<br>4a. Khách vãng lai không đăng nhập vẫn có thể nhập thông tin liên hệ để đặt phòng (không áp dụng tích/quy đổi điểm VIP). |
+| 10 | **Exception Flow** | 2a. Phòng đã hết do có khách khác vừa đặt trong lúc thao tác -> thông báo lỗi hết phòng (409 Conflict) và đề xuất hạng phòng khác.<br>6a. Khách hàng không hoàn tất thanh toán cọc trong **15 phút** -> `PendingPaymentExpirationScheduler` tự động hủy phiếu đặt sang `CANCELLED`, hoàn điểm thưởng đã tạm giữ và giải phóng phòng. |
+| 11 | **Post-condition** | Phiên đặt phòng được tạo trong bảng `bookings`; sau thanh toán cọc trạng thái chuyển thành `CONFIRMED`; phòng vật lý được khóa giữ chỗ chính thức. |
 | 12 | **NFR liên quan** | REQ-036 (Security), REQ-037 (Realtime), REQ-041 (Auditing) |
 
 ---
@@ -197,12 +197,12 @@
 |---|---|---|
 | 1 | **Use Case ID** | UC10 |
 | 2 | **Tên Use Case** | Thanh toán cọc trực tuyến |
-| 3 | **Mô tả ngắn** | Khách hàng thanh toán khoản tiền cọc đặt phòng qua cổng thanh toán trực tuyến hoặc quét mã QR. |
-| 4 | **Actor chính** | Khách hàng thành viên (Customer) |
-| 5 | **Actor phụ** | Cổng thanh toán (Payment Gateway) |
-| 6 | **Pre-condition** | Phiên đặt phòng đang ở trạng thái `PENDING` và còn trong thời hạn thanh toán (30 phút). |
-| 7 | **Trigger** | Khách hàng nhấn nút "Tiến hành thanh toán cọc" tại màn hình đặt phòng (UC09). |
-| 8 | **Main Flow** | 1. Hệ thống tính toán số tiền cọc quy định (vd: 30% tổng tiền đặt phòng).<br>2. Hệ thống gọi API Cổng thanh toán để khởi tạo giao dịch và lấy mã QR/liên kết thanh toán.<br>3. Khách hàng thực hiện quét mã QR ngân hàng hoặc nhập thông tin thẻ để thanh toán.<br>4. Cổng thanh toán xử lý thành công và gửi tín hiệu Webhook IPN về hệ thống UTEHotel.<br>5. Hệ thống xác thực tính hợp lệ của Webhook và ghi nhận bản ghi giao dịch trong bảng `payments`.<br>6. Hệ thống cập nhật trạng thái phiếu đặt phòng sang `CONFIRMED`.<br>7. Màn hình tự động cập nhật thông báo thanh toán thành công. |
+| 3 | **Mô tả ngắn** | Khách hàng thanh toán khoản tiền cọc đặt phòng (50% tổng tiền) qua cổng thanh toán PayOS (VietQR). |
+| 4 | **Actor chính** | Khách hàng thành viên (Customer), Khách vãng lai (Guest) |
+| 5 | **Actor phụ** | Cổng thanh toán (Payment Gateway — PayOS/VietQR) |
+| 6 | **Pre-condition** | Phiên đặt phòng đang ở trạng thái `PENDING` và còn trong thời hạn giữ chỗ **15 phút**. |
+| 7 | **Trigger** | Khách hàng nhấn nút "Tiến hành thanh toán cọc" tại màn hình đặt phòng (UC09) hoặc truy cập `/booking/payment`. |
+| 8 | **Main Flow** | 1. Hệ thống tính toán số tiền cọc quy định (**50%** tổng tiền đặt phòng).<br>2. Hệ thống gọi API Cổng thanh toán (`POST /api/payments/create-payos-url`) để khởi tạo giao dịch và lấy mã QR/liên kết thanh toán PayOS.<br>3. Khách hàng thực hiện quét mã QR VietQR ngân hàng để thanh toán trong thời hạn đếm ngược 15 phút.<br>4. Cổng thanh toán xử lý thành công và gửi tín hiệu Webhook IPN (`POST /api/payments/payos-webhook`) kèm chữ ký HMAC-SHA256 về hệ thống UTEHotel.<br>5. Hệ thống xác thực chữ ký Webhook, ghi nhận giao dịch trong bảng `payments` và cập nhật hóa đơn `invoices`.<br>6. Hệ thống cập nhật trạng thái phiếu đặt phòng sang `CONFIRMED`, gửi email xác nhận (`«include»` UC31) và đẩy thông báo WebSocket tới lễ tân chi nhánh.<br>7. Màn hình tự động cập nhật (qua polling trạng thái) và chuyển hướng sang trang `/booking/success`. |
 | 9 | **Alternative Flow** | 3a. Khách hàng chọn phương thức chuyển khoản ngân hàng thủ công kèm mã giao dịch -> hiển thị thông tin STK và chuyển trạng thái chờ đối soát tại quầy. |
 | 10 | **Exception Flow** | 3b. Khách hàng chủ động hủy giao dịch tại cổng thanh toán -> hệ thống cho phép thử thanh toán lại bằng phương thức khác.<br>4a. Giao dịch thanh toán bị lỗi (tài khoản không đủ tiền, lỗi cổng thanh toán) -> hiển thị thông báo lỗi thanh toán thất bại. |
 | 11 | **Post-condition** | Bản ghi thanh toán được lưu trữ trong bảng `payments`; tiền cọc được khấu trừ vào hóa đơn; đơn đặt phòng chuyển thành `CONFIRMED`. |
@@ -324,21 +324,21 @@
 
 ---
 
-## UC17 - Theo dõi sơ đồ phòng thời gian thực
+## UC17 - Theo dõi sơ đồ phòng thời gian thực & dọn phòng
 
 | # | Trường | Nội dung |
 |---|---|---|
 | 1 | **Use Case ID** | UC17 |
-| 2 | **Tên Use Case** | Theo dõi sơ đồ phòng thời gian thực |
-| 3 | **Mô tả ngắn** | Quản lý chi nhánh theo dõi sơ đồ lưới phòng trực quan cập nhật tự động qua WebSocket để nắm bắt trạng thái phòng và vệ sinh. |
-| 4 | **Actor chính** | Quản lý chi nhánh (Branch Manager) |
+| 2 | **Tên Use Case** | Theo dõi sơ đồ phòng thời gian thực & dọn phòng |
+| 3 | **Mô tả ngắn** | Quản lý chi nhánh, Lễ tân và Buồng phòng theo dõi sơ đồ phòng trực quan cập nhật tự động qua WebSocket và xác nhận hoàn tất dọn phòng. |
+| 4 | **Actor chính** | Quản lý chi nhánh (Manager), Lễ tân (Receptionist), Buồng phòng (Housekeeper) |
 | 5 | **Actor phụ** | - |
-| 6 | **Pre-condition** | Quản lý chi nhánh đã đăng nhập với vai trò `ROLE_MANAGER`. |
-| 7 | **Trigger** | Quản lý chọn menu "Sơ đồ phòng realtime" (`/manager/room-matrix`). |
-| 8 | **Main Flow** | 1. Quản lý mở giao diện sơ đồ phòng.<br>2. Hệ thống truy vấn toàn bộ danh sách phòng của chi nhánh phân bố theo từng tầng.<br>3. Hiển thị lưới phòng với màu sắc trực quan phân biệt trạng thái (`AVAILABLE`, `OCCUPIED`, `RESERVED`, `MAINTENANCE`) và vệ sinh (`CLEAN`, `DIRTY`, `CLEANING`).<br>4. Trình duyệt kết nối WebSocket STOMP tới kênh `/topic/branch/{branchId}/rooms`.<br>5. Khi lễ tân check-in/out hoặc buồng phòng dọn xong, hệ thống đẩy sự kiện và lưới phòng tự động cập nhật màu sắc tức thì mà không cần tải lại trang.<br>6. Quản lý có thể nhấp vào ô phòng để xem thông tin chi tiết hoặc chuyển phòng sang bảo trì. |
+| 6 | **Pre-condition** | Người dùng đã đăng nhập với vai trò `ROLE_MANAGER`, `ROLE_RECEPTIONIST`, `ROLE_HOUSEKEEPER` (hoặc `ROLE_ADMIN`). |
+| 7 | **Trigger** | Mở `/reception/room-grid` (Quản lý/Lễ tân) hoặc `/housekeeping/dashboard` (Buồng phòng). |
+| 8 | **Main Flow** | 1. Nhân sự mở giao diện sơ đồ phòng (`/reception/room-grid`) hoặc danh sách phòng cần dọn (`/housekeeping/dashboard`).<br>2. Hệ thống truy vấn danh sách phòng của chi nhánh phân bố theo từng tầng.<br>3. Hiển thị lưới phòng với màu sắc phân biệt trạng thái (`AVAILABLE`, `OCCUPIED`, `RESERVED`, `MAINTENANCE`) và vệ sinh (`CLEAN`, `DIRTY`, `CLEANING`).<br>4. Trình duyệt kết nối WebSocket STOMP tới kênh `/topic/branch/{branchId}/rooms`.<br>5. Khi lễ tân check-in/out hoặc buồng phòng bấm "Đã dọn sạch" (`POST /housekeeping/rooms/{roomId}/clean` hoặc `POST /reception/room-grid/{roomId}/clean`), hệ thống cập nhật trạng thái sang `CLEAN` và đẩy sự kiện WebSocket cập nhật lưới phòng tức thì mà không cần tải lại trang.<br>6. Quản lý có thể nhấp vào ô phòng để xem chi tiết hoặc chuyển trạng thái bảo trì. |
 | 9 | **Alternative Flow** | 4a. Mất kết nối mạng tạm thời -> thư viện SockJS tự động thực hiện tái kết nối ngầm khi mạng phục hồi. |
-| 10 | **Exception Flow** | 1a. Tài khoản không có quyền quản lý chi nhánh này -> hệ thống chặn truy cập và trả về lỗi 403 Forbidden. |
-| 11 | **Post-condition** | Quản lý chi nhánh nắm bắt liên tục trạng thái phòng ốc tại chi nhánh mình theo thời gian thực. |
+| 10 | **Exception Flow** | 1a. Tài khoản không có quyền trên chi nhánh này -> hệ thống chặn truy cập và trả về lỗi 403 Forbidden. |
+| 11 | **Post-condition** | Trạng thái phòng và vệ sinh được đồng bộ thời gian thực trên toàn bộ máy trạm của chi nhánh. |
 | 12 | **NFR liên quan** | REQ-037 (Realtime WebSocket STOMP), REQ-035 (Performance) |
 
 ---
@@ -501,13 +501,13 @@
 |---|---|---|
 | 1 | **Use Case ID** | UC26 |
 | 2 | **Tên Use Case** | Thiết lập chính sách VIP |
-| 3 | **Mô tả ngắn** | Chủ chuỗi / Admin cấu hình hạn mức chi tiêu tích lũy và tỷ lệ chiết khấu giảm giá cho từng hạng thành viên VIP toàn chuỗi. |
-| 4 | **Actor chính** | Chủ chuỗi / Quản trị viên (Admin) |
+| 3 | **Mô tả ngắn** | Chủ chuỗi / Admin cấu hình hạn mức chi tiêu tích lũy, hệ số tích điểm và tỷ lệ chiết khấu cho từng hạng thành viên VIP toàn chuỗi; Quản lý chi nhánh có thể ghi đè ưu đãi riêng cho chi nhánh mình. |
+| 4 | **Actor chính** | Chủ chuỗi / Quản trị viên (Admin), Quản lý chi nhánh (Manager) |
 | 5 | **Actor phụ** | - |
-| 6 | **Pre-condition** | Quản trị viên đã đăng nhập vào hệ thống. |
-| 7 | **Trigger** | Admin chọn menu "Chính sách VIP & Khách hàng thân thiết" (`/admin/vip-policy`). |
-| 8 | **Main Flow** | 1. Admin xem bảng định mức các hạng thành viên hiện tại (Standard, Silver, Gold, Platinum).<br>2. Admin điều chỉnh các tiêu chí: mức tổng chi tiêu tích lũy tối thiểu và % giảm giá phòng áp dụng tự động.<br>3. Admin nhấn "Lưu chính sách".<br>4. Hệ thống kiểm tra dữ liệu và cập nhật quy tắc nghiệp vụ trong CSDL.<br>5. Hiển thị thông báo cập nhật chính sách VIP thành công. |
-| 9 | **Alternative Flow** | - |
+| 6 | **Pre-condition** | Người dùng đã đăng nhập với quyền `ROLE_ADMIN` (cấu hình toàn chuỗi) hoặc `ROLE_MANAGER` (ghi đè riêng chi nhánh). |
+| 7 | **Trigger** | Chọn menu "Chính sách VIP" tại `/admin/vip-policy` (Admin) hoặc `/manager/vip-policy` (Manager). |
+| 8 | **Main Flow** | 1. Xem bảng định mức các hạng thành viên hiện tại (`STANDARD`, `SILVER`, `GOLD`, `PLATINUM`) trong bảng `membership_tier_policies`.<br>2. Điều chỉnh các tiêu chí: mức tổng chi tiêu tối thiểu, % giảm giá phòng, hệ số nhân điểm, giá trị quy đổi điểm, tín dụng dịch vụ (service credit) và quyền lợi giờ check-in/out linh hoạt.<br>3. Nhấn "Lưu chính sách".<br>4. Hệ thống kiểm tra dữ liệu và cập nhật bản ghi trong `membership_tier_policies`.<br>5. Hiển thị thông báo cập nhật chính sách VIP thành công. |
+| 9 | **Alternative Flow** | 2a. Quản lý chi nhánh chọn "Khôi phục theo mặc định chuỗi" (`/manager/vip-policy/reset/{rank}`) để gỡ bỏ cấu hình ghi đè của chi nhánh. |
 | 10 | **Exception Flow** | 2a. Tỷ lệ % giảm giá nhập số âm hoặc vượt quá 100% -> hiển thị thông báo lỗi kiểm thực dữ liệu. |
 | 11 | **Post-condition** | Chính sách VIP mới được lưu và áp dụng tự động cho toàn bộ các đơn đặt phòng mới trong chuỗi. |
 | 12 | **NFR liên quan** | REQ-036 (Security) |
@@ -582,8 +582,8 @@
 | 5 | **Actor phụ** | Dịch vụ lưu trữ đám mây (Cloud Storage) |
 | 6 | **Pre-condition** | Được gọi thông qua quan hệ `«include»` từ các Use Case nghiệp vụ chính (UC11, UC15, UC18, UC24). |
 | 7 | **Trigger** | Người dùng nhấn chọn tải tệp ảnh lên từ thiết bị. |
-| 8 | **Main Flow** | 1. Hệ thống tiếp nhận file ảnh tải lên từ client.<br>2. Hệ thống kiểm tra dung lượng (<= 5MB) và định dạng tệp (JPG, PNG, WebP).<br>3. Hệ thống gọi Cloud Storage API để đẩy ảnh lên kho lưu trữ đám mây.<br>4. Dịch vụ đám mây xử lý nén chất lượng tự động (q_auto), tối ưu định dạng (f_auto) và trả về `image_url` cùng `public_id`.<br>5. Hệ thống lưu đường dẫn ảnh vào bản ghi tương ứng trong CSDL. |
-| 9 | **Alternative Flow** | - |
+| 8 | **Main Flow** | 1. Hệ thống tiếp nhận file ảnh tải lên từ client.<br>2. Hệ thống kiểm tra dung lượng (<= 5MB) và định dạng tệp (JPG, PNG, WebP).<br>3. Hệ thống gọi Cloud Storage API (`CloudinaryStorageService`) để đẩy ảnh lên kho lưu trữ đám mây.<br>4. Dịch vụ đám mây xử lý tối ưu và trả về `ImageUploadResultDTO` (`imageUrl`, `cloudinaryPublicId`, `format`, `bytes`).<br>5. Hệ thống lưu đường dẫn ảnh vào bản ghi tương ứng trong CSDL. |
+| 9 | **Alternative Flow** | 3a. Khi biến môi trường Cloudinary chưa được cấu hình (môi trường dev/test) -> hệ thống tự động fallback lưu tệp vào thư mục đĩa cục bộ (`app.upload.local-dir`) và trả về URL `/uploads/...`. |
 | 10 | **Exception Flow** | 2a. Dung lượng tệp vượt quá 5MB -> trả về lỗi 413 Payload Too Large.<br>2b. Tệp không phải là định dạng hình ảnh hợp lệ -> trả về lỗi 415 Unsupported Media Type.<br>3a. Dịch vụ lưu trữ đám mây gặp sự cố kết nối -> báo lỗi tải ảnh thất bại và ghi log hệ thống. |
 | 11 | **Post-condition** | File ảnh được lưu trữ an toàn trên đám mây; đường dẫn URL được ghi nhận vào CSDL. |
 | 12 | **NFR liên quan** | REQ-039 (Performance Media Storage) |
@@ -609,22 +609,22 @@
 
 ---
 
-## UC32 - Thực hiện check-in (FO03, Sprint 2 C2.1)
+## UC32 - Đặt phòng tại quầy & Thực hiện check-in (FO02, FO03)
 
 | # | Trường | Nội dung |
 |---|---|---|
 | 1 | **Use Case ID** | UC32 |
-| 2 | **Tên Use Case** | Thực hiện check-in |
-| 3 | **Mô tả ngắn** | Lễ tân xác minh giấy tờ và bàn giao phòng vật lý đúng hạng. |
+| 2 | **Tên Use Case** | Đặt phòng tại quầy & Thực hiện check-in |
+| 3 | **Mô tả ngắn** | Lễ tân tạo đơn đặt trực tiếp cho khách vãng lai tại quầy (Walk-in) hoặc xác minh giấy tờ và bàn giao phòng vật lý đúng hạng cho đơn đã xác nhận. |
 | 4 | **Actor chính** | Lễ tân / Quản lý chi nhánh |
 | 5 | **Actor phụ** | - |
-| 6 | **Pre-condition** | Đơn thuộc chi nhánh đang đăng nhập, ở trạng thái `CONFIRMED`; phòng được chọn sạch, khả dụng và không bị đơn khác giữ. |
-| 7 | **Trigger** | Chọn Check-in tại `/reception/bookings`. |
-| 8 | **Main Flow** | Mở `/reception/check-in/{bookingId}`; đối chiếu CCCD/Hộ chiếu; chọn phòng cho từng chi tiết đặt; xác nhận. Hệ thống gán phòng, ghi `actual_check_in`, chuyển đơn sang `CHECKED_IN` và phòng sang `OCCUPIED`. |
-| 9 | **Alternative Flow** | Giữ phòng đã gán sẵn hoặc đổi sang phòng sạch cùng hạng. |
+| 6 | **Pre-condition** | Đơn thuộc chi nhánh đang đăng nhập, ở trạng thái `CONFIRMED` (với Check-in) hoặc có phòng trống sạch cùng hạng (với Walk-in). |
+| 7 | **Trigger** | Chọn Check-in tại `/reception/bookings` (`/reception/check-in/{bookingId}`) hoặc mở tạo đơn tại `/reception/walk-in`. |
+| 8 | **Main Flow** | Mở `/reception/check-in/{bookingId}`; đối chiếu CCCD/Hộ chiếu; chọn phòng sạch cho từng chi tiết đặt; xác nhận. Hệ thống gán phòng, ghi `actual_check_in`, chuyển đơn sang `CHECKED_IN`, phòng sang `OCCUPIED` và phát sóng sự kiện WebSocket. |
+| 9 | **Alternative Flow** | 1a. Khách đến trực tiếp chưa đặt trước (Walk-in): Lễ tân mở `/reception/walk-in`, nhập thông tin khách (không cần tài khoản web), chọn phòng trống, thu cọc tại quầy và tạo đơn kênh `DIRECT`.<br>2a. Giữ phòng đã gán sẵn hoặc đổi sang phòng sạch khác cùng hạng khi check-in. |
 | 10 | **Exception Flow** | Giấy tờ không khớp, phòng sai hạng/bẩn/bị giữ, đơn không thuộc chi nhánh hoặc đã check-in: từ chối thao tác. |
-| 11 | **Post-condition** | Đơn và mọi chi tiết đặt phòng đã nhận phòng. |
-| 12 | **NFR liên quan** | Phân quyền chi nhánh, khóa giao dịch chống gán trùng. |
+| 11 | **Post-condition** | Đơn và mọi chi tiết đặt phòng đã nhận phòng; sơ đồ phòng chi nhánh cập nhật realtime sang `OCCUPIED`. |
+| 12 | **NFR liên quan** | Phân quyền chi nhánh, khóa giao dịch chống gán trùng, REQ-037 (WebSocket). |
 
 ---
 
@@ -663,3 +663,22 @@
 | 10 | **Exception Flow** | Cọc vượt tổng hóa đơn cần hoàn tiền, hoặc đơn đã trả: từ chối tất toán lặp. |
 | 11 | **Post-condition** | Hóa đơn `PAID`; phòng chờ buồng phòng dọn. |
 | 12 | **NFR liên quan** | Giao dịch nguyên tử, bản in A4; tỷ lệ VAT cấu hình được và bản in nội bộ không thay hóa đơn điện tử hợp lệ. |
+
+---
+
+## UC35 - Tư vấn đặt phòng qua Chatbot AI
+
+| # | Trường | Nội dung |
+|---|---|---|
+| 1 | **Use Case ID** | UC35 |
+| 2 | **Tên Use Case** | Tư vấn đặt phòng qua Chatbot AI |
+| 3 | **Mô tả ngắn** | Khách vãng lai và khách hàng thành viên trao đổi tự nhiên với trợ lý ảo AI để hỏi chính sách khách sạn và nhận gợi ý hạng phòng phù hợp. |
+| 4 | **Actor chính** | Khách vãng lai (Guest), Khách hàng thành viên (Customer) |
+| 5 | **Actor phụ** | Dịch vụ AI (AI Service — Gemini API) |
+| 6 | **Pre-condition** | Website đang hoạt động và widget Chatbot (`fragments/chatbot-widget.html`) sẵn sàng trên giao diện công khai. |
+| 7 | **Trigger** | Người dùng mở hộp chat ở góc màn hình và gửi câu hỏi tới `POST /api/chatbot/chat`. |
+| 8 | **Main Flow** | 1. Người dùng nhập câu hỏi hoặc chọn câu hỏi gợi ý nhanh (Quick Prompt).<br>2. `ChatbotApiController` chuyển yêu cầu tới `HotelChatbotService`.<br>3. `ChatbotGuardrail` kiểm tra nội dung nằm trong phạm vi nghiệp vụ khách sạn và không có dấu hiệu prompt injection.<br>4. Hệ thống nạp ngữ cảnh từ cơ sở dữ liệu (danh sách chi nhánh, hạng phòng, mức giá, chính sách cọc 50% / giữ phòng 15 phút / hủy trước 48h).<br>5. `GeminiClient` gọi Gemini API (`gemini-2.5-flash`) để tổng hợp câu trả lời tự nhiên.<br>6. Hệ thống trả về phản hồi văn bản kèm danh sách thẻ gợi ý phòng (`suggestedRooms`) có liên kết xem chi tiết. |
+| 9 | **Alternative Flow** | 5a. Khi chưa cấu hình `GEMINI_API_KEY` hoặc AI API gặp sự cố tạm thời -> hệ thống trả về câu trả lời dự phòng dựa trên tri thức nội bộ và gợi ý phòng từ CSDL. |
+| 10 | **Exception Flow** | 1a. Nội dung câu hỏi rỗng hoặc vượt quá độ dài cho phép -> trả về lỗi 400 Bad Request.<br>3a. Câu hỏi ngoài phạm vi khách sạn hoặc vi phạm guardrail -> từ chối lịch sự và điều hướng về các câu hỏi liên quan đến UTEHotel. |
+| 11 | **Post-condition** | Người dùng nhận được câu trả lời rõ ràng và có thể nhấp trực tiếp vào thẻ hạng phòng được gợi ý để tiến hành đặt phòng. |
+| 12 | **NFR liên quan** | REQ-035 (Performance), REQ-036 (Security Guardrail), REQ-040 (Usability) |
