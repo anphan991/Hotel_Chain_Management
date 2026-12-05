@@ -33,6 +33,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -74,7 +75,7 @@ class AdminReviewModerationTest {
         return cookie;
     }
 
-    private Review createPendingReview() {
+    private Review createPendingReview(String commentToken) {
         HotelBranch branch = branchRepository.findByBranchCode("CN-DANANG").orElseThrow();
         RoomType roomType = roomTypeRepository.findByBranchId(branch.getId()).get(0);
 
@@ -103,7 +104,7 @@ class AdminReviewModerationTest {
             .customer(customer)
             .roomType(roomType)
             .ratingStars(2)
-            .commentText("Nội dung đánh giá cần kiểm duyệt bởi Admin.")
+            .commentText("Can kiem duyet boi Admin " + commentToken)
             .status("PENDING")
             .build());
     }
@@ -111,7 +112,8 @@ class AdminReviewModerationTest {
     @Test
     @DisplayName("UC28: Admin duyệt/ẩn đánh giá trên /admin/reviews, đánh giá chỉ công khai khi APPROVED")
     void adminModeratesReviewStatus() throws Exception {
-        Review review = createPendingReview();
+        String token = "UC28-" + UUID.randomUUID().toString().substring(0, 8);
+        Review review = createPendingReview(token);
         Long reviewId = review.getId();
         Long roomTypeId = review.getRoomType().getId();
 
@@ -125,10 +127,11 @@ class AdminReviewModerationTest {
             .andExpect(status().isForbidden());
 
         // 3. Đánh giá PENDING chưa hiển thị trên trang công khai
+        //    (dùng jsonPath + mã token ASCII để không phụ thuộc charset của response)
         mockMvc.perform(get("/api/public/room-types/{id}/reviews", roomTypeId))
             .andExpect(status().isOk())
-            .andExpect(content().string(Matchers.not(Matchers.containsString(
-                "Nội dung đánh giá cần kiểm duyệt bởi Admin."))));
+            .andExpect(jsonPath("$.data.content[*].commentText",
+                Matchers.not(Matchers.hasItem(Matchers.containsString(token)))));
 
         // 4. Trang kiểm duyệt của Admin hiển thị đánh giá đang chờ duyệt
         Cookie adminCookie = loginAs("admin", "123456");
@@ -159,8 +162,8 @@ class AdminReviewModerationTest {
         // 7. Đánh giá đã duyệt hiển thị công khai
         mockMvc.perform(get("/api/public/room-types/{id}/reviews", roomTypeId))
             .andExpect(status().isOk())
-            .andExpect(content().string(Matchers.containsString(
-                "Nội dung đánh giá cần kiểm duyệt bởi Admin.")));
+            .andExpect(jsonPath("$.data.content[*].commentText",
+                Matchers.hasItem(Matchers.containsString(token))));
 
         // 8. Ẩn bằng form -> biến mất khỏi trang công khai
         mockMvc.perform(post("/admin/reviews/{id}/status", reviewId)
@@ -174,8 +177,8 @@ class AdminReviewModerationTest {
 
         mockMvc.perform(get("/api/public/room-types/{id}/reviews", roomTypeId))
             .andExpect(status().isOk())
-            .andExpect(content().string(Matchers.not(Matchers.containsString(
-                "Nội dung đánh giá cần kiểm duyệt bởi Admin."))));
+            .andExpect(jsonPath("$.data.content[*].commentText",
+                Matchers.not(Matchers.hasItem(Matchers.containsString(token)))));
 
         // 9. Trạng thái không hợp lệ -> giữ nguyên trạng thái và báo lỗi qua flash message
         mockMvc.perform(post("/admin/reviews/{id}/status", reviewId)
