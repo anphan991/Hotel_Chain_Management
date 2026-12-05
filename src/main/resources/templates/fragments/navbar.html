@@ -167,6 +167,7 @@
                         </li>
                         <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item py-2" th:href="@{/admin/dashboard}"><i class="bi bi-speedometer2 me-2"></i><span th:text="#{nav.menu.adminDashboard}">Quản trị hệ thống (Admin)</span></a></li>
                         <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item py-2" th:href="@{/admin/accounts}"><i class="bi bi-people me-2"></i><span th:text="#{nav.menu.adminAccounts}">Quản lý tài khoản &amp; Phân quyền</span></a></li>
+                        <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item py-2" th:href="@{/admin/branches}"><i class="bi bi-buildings me-2"></i><span th:text="#{nav.menu.adminBranches}">Quản lý chi nhánh</span></a></li>
                         <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item py-2" th:href="@{/admin/vip-policy}"><i class="bi bi-award me-2"></i><span th:text="#{nav.menu.adminVipPolicy}">Chính sách thành viên VIP</span></a></li>
                         <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item py-2" th:href="@{/admin/reviews}"><i class="bi bi-chat-square-text me-2"></i><span th:text="#{nav.menu.adminReviews}">Kiểm duyệt đánh giá</span></a></li>
                         <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"><a class="dropdown-item py-2" th:href="@{/manager/dashboard}"><i class="bi bi-diagram-3 me-2"></i><span th:text="#{nav.menu.managerDashboard}">Quản lý chi nhánh</span></a></li>

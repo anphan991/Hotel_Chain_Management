@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${pageTitle}">Chi nhánh - UTEHotel</title>
+</head>
+<body>
+<div layout:fragment="content" class="py-5">
+    <div class="container" style="max-width: 820px;">
+
+        <div class="d-flex justify-content-between align-items-end gap-3 mb-4">
+            <div>
+                <div class="ute-kicker-sage mb-1">Quản trị toàn chuỗi (UC24)</div>
+                <h2 class="font-serif fw-normal mb-0"
+                    th:text="${branchId == null ? 'Mở chi nhánh mới' : 'Chỉnh sửa chi nhánh'}">Chi nhánh</h2>
+            </div>
+            <a th:href="@{/admin/branches}" class="btn btn-ute-outline btn-sm">
+                <i class="bi bi-arrow-left me-1"></i>Quay lại danh sách
+            </a>
+        </div>
+
+        <div th:if="${errorMessage}" class="alert alert-danger rounded-1 small">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${errorMessage}"></span>
+        </div>
+
+        <div class="bg-white border p-4" style="border-color: var(--ute-border) !important;">
+            <form th:action="@{${formAction}}" th:object="${branchForm}" method="post"
+                  enctype="multipart/form-data">
+
+                <div class="row g-3 small">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold text-muted">Mã chi nhánh</label>
+                        <input type="text" class="form-control form-control-sm" th:field="*{branchCode}"
+                               placeholder="vd: CN-DANANG" required>
+                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('branchCode')}"
+                             th:errors="*{branchCode}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold text-muted">Tên chi nhánh</label>
+                        <input type="text" class="form-control form-control-sm" th:field="*{branchName}" required>
+                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('branchName')}"
+                             th:errors="*{branchName}"></div>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-semibold text-muted">Địa chỉ</label>
+                        <input type="text" class="form-control form-control-sm" th:field="*{address}" required>
+                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('address')}"
+                             th:errors="*{address}"></div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold text-muted">Thành phố</label>
+                        <input type="text" class="form-control form-control-sm" th:field="*{city}" required>
+                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('city')}"
+                             th:errors="*{city}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold text-muted">Số hotline</label>
+                        <input type="text" class="form-control form-control-sm" th:field="*{phone}" required>
+                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('phone')}"
+                             th:errors="*{phone}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold text-muted">Email</label>
+                        <input type="email" class="form-control form-control-sm" th:field="*{email}">
+                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('email')}"
+                             th:errors="*{email}"></div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold text-muted">Số sao xếp hạng</label>
+                        <select class="form-select form-select-sm" th:field="*{starRating}" required>
+                            <option th:each="i : ${#numbers.sequence(1, 5)}" th:value="${i}"
+                                    th:text="|${i} sao|"></option>
+                        </select>
+                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('starRating')}"
+                             th:errors="*{starRating}"></div>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-semibold text-muted">Ảnh đại diện chi nhánh</label>
+                        <input type="hidden" th:field="*{imageUrl}">
+                        <div class="d-flex align-items-center gap-3">
+                            <img id="branchImagePreview" th:src="${branchForm.imageUrl}"
+                                 th:classappend="${branchForm.imageUrl == null} ? 'd-none'"
+                                 alt="Ảnh chi nhánh" class="border rounded-1"
+                                 style="width: 120px; height: 88px; object-fit: cover;">
+                            <div class="flex-grow-1">
+                                <input type="file" id="branchImageFile" name="imageFile"
+                                       class="form-control form-control-sm"
+                                       accept="image/jpeg,image/png,image/webp">
+                                <div class="text-muted mt-1" style="font-size:0.75rem;">
+                                    Tải lên Cloud Storage (UC30). Chấp nhận JPG, PNG, WebP tối đa 5MB.
+                                    Bỏ trống để giữ ảnh hiện tại.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-semibold text-muted">Mô tả</label>
+                        <textarea class="form-control form-control-sm" rows="3" th:field="*{description}"></textarea>
+                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('description')}"
+                             th:errors="*{description}"></div>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" th:field="*{isActive}" id="isActive">
+                            <label class="form-check-label fw-semibold text-dark" for="isActive">
+                                Chi nhánh đang hoạt động
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4">
+                    <a th:href="@{/admin/branches}" class="btn btn-ute-outline btn-sm">Hủy</a>
+                    <button type="submit" class="btn btn-ute-forest btn-sm">
+                        <i class="bi bi-save me-1"></i>
+                        <span th:text="${branchId == null ? 'Mở chi nhánh' : 'Lưu thay đổi'}">Lưu</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script layout:fragment="custom-js">
+    (function () {
+        var fileInput = document.getElementById('branchImageFile');
+        var previews = document.querySelectorAll('#branchImagePreview');
+        if (!fileInput) { return; }
+        fileInput.addEventListener('change', function () {
+            var file = fileInput.files && fileInput.files[0];
+            if (!file) { return; }
+            var url = URL.createObjectURL(file);
+            previews.forEach(function (img) {
+                img.src = url;
+                img.classList.remove('d-none');
+            });
+        });
+    })();
+</script>
+</body>
+</html>
