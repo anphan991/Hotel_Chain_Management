@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Quản lý chi nhánh - UTEHotel</title>
+</head>
+<body>
+<div layout:fragment="content" class="py-5">
+    <div class="container">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+            <div>
+                <div class="ute-kicker-sage mb-1">Quản trị toàn chuỗi (UC24)</div>
+                <h2 class="font-serif fw-normal mb-1">Quản lý chi nhánh</h2>
+                <p class="text-muted small mb-0">
+                    Mở mới, cập nhật thông tin và quản lý trạng thái hoạt động của các chi nhánh khách sạn trong chuỗi.
+                </p>
+            </div>
+            <a th:href="@{/admin/branches/new}" class="btn btn-ute-forest btn-sm">
+                <i class="bi bi-plus-lg me-1"></i>Mở chi nhánh mới
+            </a>
+        </div>
+
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show rounded-1 small">
+            <i class="bi bi-check-circle-fill me-2"></i><span th:text="${successMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show rounded-1 small">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${errorMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <form th:action="@{/admin/branches}" method="get" class="bg-white border p-3 mb-4"
+              style="border-color: var(--ute-border) !important;">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label fw-semibold text-muted small mb-1">Từ khóa</label>
+                    <input type="text" name="keyword" class="form-control form-control-sm" th:value="${keyword}"
+                           placeholder="Mã, tên chi nhánh, thành phố, địa chỉ hoặc hotline">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold text-muted small mb-1">Trạng thái</label>
+                    <select name="active" class="form-select form-select-sm">
+                        <option value="">Tất cả trạng thái</option>
+                        <option value="true" th:selected="${selectedActive != null and selectedActive}">Đang hoạt động</option>
+                        <option value="false" th:selected="${selectedActive != null and !selectedActive}">Tạm ngừng hoạt động</option>
+                    </select>
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-ute-forest btn-sm w-100">
+                        <i class="bi bi-funnel me-1"></i>Lọc
+                    </button>
+                    <a th:href="@{/admin/branches}" class="btn btn-ute-outline btn-sm w-100">Xóa lọc</a>
+                </div>
+            </div>
+        </form>
+
+        <div class="bg-white border" style="border-color: var(--ute-border) !important;">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead style="background-color: var(--ute-ivory);">
+                    <tr>
+                        <th class="ps-3">Chi nhánh</th>
+                        <th>Địa chỉ</th>
+                        <th>Liên hệ</th>
+                        <th>Hạng sao</th>
+                        <th>Trạng thái</th>
+                        <th class="text-end pe-3">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="b : ${branches.content}">
+                        <td class="ps-3" style="min-width: 16rem;">
+                            <div class="d-flex align-items-center gap-2">
+                                <img th:if="${b.imageUrl != null}" th:src="${b.imageUrl}" alt="Ảnh chi nhánh"
+                                     class="border rounded-1"
+                                     style="width: 52px; height: 40px; object-fit: cover;">
+                                <div th:if="${b.imageUrl == null}"
+                                     class="border rounded-1 d-flex align-items-center justify-content-center text-muted"
+                                     style="width: 52px; height: 40px;">
+                                    <i class="bi bi-building"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-semibold text-dark" th:text="${b.branchName}">Chi nhánh</div>
+                                    <div class="text-muted" style="font-size: 0.78rem;" th:text="${b.branchCode}">CN-CODE</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td style="min-width: 14rem;">
+                            <div th:text="${b.address}">Địa chỉ</div>
+                            <div class="text-muted" style="font-size: 0.78rem;" th:text="${b.city}">Thành phố</div>
+                        </td>
+                        <td>
+                            <div><i class="bi bi-telephone me-1 text-muted"></i><span th:text="${b.phone}">Hotline</span></div>
+                            <div class="text-muted" style="font-size: 0.78rem;" th:if="${b.email != null}">
+                                <i class="bi bi-envelope me-1"></i><span th:text="${b.email}">email</span>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="text-warning">
+                                <i class="bi bi-star-fill" th:each="i : ${#numbers.sequence(1, b.starRating)}"></i>
+                            </span>
+                            <span class="text-muted ms-1" th:text="|${b.starRating} sao|"></span>
+                        </td>
+                        <td>
+                            <span th:if="${b.active}" class="badge bg-success-subtle text-success-emphasis">Đang hoạt động</span>
+                            <span th:if="${!b.active}" class="badge bg-secondary-subtle text-secondary-emphasis">Tạm ngừng</span>
+                        </td>
+                        <td class="text-end pe-3">
+                            <div class="d-inline-flex gap-1">
+                                <a th:href="@{/admin/branches/{id}/edit(id=${b.id})}"
+                                   class="btn btn-outline-secondary btn-sm" title="Chỉnh sửa">
+                                    <i class="bi bi-pencil-square"></i>
+                                </a>
+                                <form th:action="@{/admin/branches/{id}/toggle-active(id=${b.id})}" method="post" class="m-0">
+                                    <button type="submit"
+                                            class="btn btn-sm"
+                                            th:classappend="${b.active} ? 'btn-outline-danger' : 'btn-outline-success'"
+                                            th:title="${b.active} ? 'Tạm ngừng hoạt động' : 'Mở lại hoạt động'">
+                                        <i class="bi" th:classappend="${b.active} ? 'bi-pause-circle' : 'bi-play-circle'"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr th:if="${branches.totalElements == 0}">
+                        <td colspan="6" class="text-center text-muted py-4">Không có chi nhánh nào phù hợp.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <nav class="mt-3" th:if="${branches.totalPages > 1}">
+            <ul class="pagination pagination-sm justify-content-center mb-0">
+                <li class="page-item" th:classappend="${branches.first} ? 'disabled'">
+                    <a class="page-link"
+                       th:href="@{/admin/branches(page=${branches.number - 1}, keyword=${keyword}, active=${selectedActive})}">Trước</a>
+                </li>
+                <li class="page-item disabled">
+                    <span class="page-link" th:text="|Trang ${branches.number + 1}/${branches.totalPages}|"></span>
+                </li>
+                <li class="page-item" th:classappend="${branches.last} ? 'disabled'">
+                    <a class="page-link"
+                       th:href="@{/admin/branches(page=${branches.number + 1}, keyword=${keyword}, active=${selectedActive})}">Sau</a>
+                </li>
+            </ul>
+        </nav>
+
+    </div>
+</div>
+</body>
+</html>

@@ -10,6 +10,7 @@ import java.util.Optional;
 @Repository
 public interface HotelBranchRepository extends JpaRepository<HotelBranch, Long> {
     Optional<HotelBranch> findByBranchCode(String branchCode);
+    boolean existsByBranchCodeIgnoreCase(String branchCode);
     Optional<HotelBranch> findByIdAndIsActiveTrue(Long id);
     List<HotelBranch> findByIsActiveTrue();
     List<HotelBranch> findByIsActiveTrueOrderByStarRatingDescIdAsc();
