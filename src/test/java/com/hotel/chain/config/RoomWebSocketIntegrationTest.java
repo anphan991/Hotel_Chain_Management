@@ -13,13 +13,15 @@ import com.hotel.chain.repository.HotelBranchRepository;
 import com.hotel.chain.repository.RoomRepository;
 import com.hotel.chain.security.jwt.JwtTokenProvider;
 import com.hotel.chain.service.FrontOfficeWorkflowService;
-import com.hotel.chain.service.RoomGridService;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 import org.springframework.web.socket.messaging.WebSocketStompClient;
 import org.springframework.web.socket.WebSocketHttpHeaders;
@@ -38,8 +40,13 @@ import java.util.concurrent.TimeUnit;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureMockMvc
 @ActiveProfiles("test")
 class RoomWebSocketIntegrationTest {
     @LocalServerPort int port;
@@ -50,7 +57,7 @@ class RoomWebSocketIntegrationTest {
     @Autowired BookingDetailRepository details;
     @Autowired AccountRepository accounts;
     @Autowired FrontOfficeWorkflowService workflow;
-    @Autowired RoomGridService grid;
+    @Autowired MockMvc mvc;
     @Autowired SimpUserRegistry users;
 
     @Test
@@ -119,7 +126,14 @@ class RoomWebSocketIntegrationTest {
             assertThat(rooms.findById(room.getId()).orElseThrow().getCleaningStatus())
                 .isEqualTo(CleaningStatus.CLEANING);
 
-            grid.markClean(branchId, room.getId());
+            Cookie housekeeperToken = new Cookie(tokens.getCookieName(),
+                tokens.generateToken("housekeeper_hn", "ROLE_HOUSEKEEPER", false));
+            mvc.perform(post("/housekeeping/rooms/{roomId}/clean", room.getId())
+                    .cookie(housekeeperToken).with(csrf()))
+                .andExpect(redirectedUrl("/housekeeping/dashboard"))
+                .andExpect(flash().attribute("cleaningCompleted", true));
+            assertThat(rooms.findById(room.getId()).orElseThrow().getCleaningStatus())
+                .isEqualTo(CleaningStatus.CLEAN);
             assertThat(receivedFirst.poll(10, TimeUnit.SECONDS))
                 .contains("\"roomId\":" + room.getId(), "\"cleaningStatus\":\"CLEAN\"");
             assertThat(receivedSecond.poll(10, TimeUnit.SECONDS))

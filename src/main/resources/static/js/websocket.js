@@ -15,6 +15,9 @@ const HotelWebSocket = (function () {
         }
 
         if (stompClient && stompClient.connected) {
+            if (typeof onError === 'function') {
+                pendingOnError.push(onError);
+            }
             if (typeof onConnected === 'function') {
                 onConnected(stompClient);
             }
@@ -34,19 +37,22 @@ const HotelWebSocket = (function () {
         isConnecting = true;
 
         const socket = new SockJS('/ws');
-        stompClient = Stomp.over(socket);
-        stompClient.debug = null; // Tắt log debug chi tiết trong console
+        const client = Stomp.over(socket);
+        stompClient = client;
+        client.debug = null; // Tắt log debug chi tiết trong console
 
-        stompClient.connect({}, function (frame) {
+        client.connect({}, function (frame) {
+            if (stompClient !== client) return;
             isConnecting = false;
             console.log('Connected to Hotel Realtime WebSocket: ' + frame);
             const callbacks = pendingOnConnect.slice();
             pendingOnConnect = [];
-            pendingOnError = [];
             callbacks.forEach(function (cb) {
-                try { cb(stompClient); } catch (e) { console.error(e); }
+                try { cb(client); } catch (e) { console.error(e); }
             });
         }, function (error) {
+            if (stompClient !== client) return;
+            stompClient = null;
             isConnecting = false;
             console.error('Lỗi kết nối WebSocket: ', error);
             const errorCallbacks = pendingOnError.slice();
@@ -86,9 +92,10 @@ const HotelWebSocket = (function () {
         isConnecting = false;
         pendingOnConnect = [];
         pendingOnError = [];
-        if (stompClient !== null) {
-            stompClient.disconnect();
-            stompClient = null;
+        const client = stompClient;
+        stompClient = null;
+        if (client !== null) {
+            client.disconnect();
             console.log('Disconnected WebSocket.');
         }
     }

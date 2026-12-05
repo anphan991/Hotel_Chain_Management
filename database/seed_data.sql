@@ -59,7 +59,7 @@ INSERT INTO rooms (id, branch_id, room_type_id, room_number, floor_num, status, 
 (4, 1, 2, '202', 2, 'OCCUPIED', 'CLEAN'),
 (5, 1, 3, '301', 3, 'AVAILABLE', 'CLEAN'),
 (6, 2, 4, '101', 1, 'AVAILABLE', 'CLEAN'),
-(7, 2, 4, '102', 1, 'DIRTY', 'DIRTY'),
+(7, 2, 4, '102', 1, 'AVAILABLE', 'DIRTY'),
 (8, 2, 5, 'V01', 1, 'AVAILABLE', 'CLEAN')
 ON DUPLICATE KEY UPDATE id=id;
 
