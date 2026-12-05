@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -32,9 +31,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -111,65 +109,66 @@ class AdminReviewModerationTest {
     }
 
     @Test
-    @DisplayName("UC28: Admin duyệt/ẩn đánh giá qua Web & API, và phân quyền /api/admin/**")
+    @DisplayName("UC28: Admin duyệt/ẩn đánh giá trên /admin/reviews, đánh giá chỉ công khai khi APPROVED")
     void adminModeratesReviewStatus() throws Exception {
         Review review = createPendingReview();
         Long reviewId = review.getId();
         Long roomTypeId = review.getRoomType().getId();
 
-        // 1. Chưa đăng nhập -> /admin/reviews chuyển hướng đăng nhập, API trả 401
+        // 1. Chưa đăng nhập -> chuyển hướng tới /login
         mockMvc.perform(get("/admin/reviews"))
             .andExpect(status().is3xxRedirection());
-        mockMvc.perform(put("/api/admin/reviews/{id}/status", reviewId)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"status\":\"APPROVED\"}"))
-            .andExpect(status().isUnauthorized());
 
-        // 2. Khách hàng đăng nhập không được phép truy cập endpoint admin -> 403
+        // 2. Khách hàng đăng nhập không có quyền ADMIN -> 403
         Cookie customerCookie = loginAs("customer1", "123456");
-        mockMvc.perform(put("/api/admin/reviews/{id}/status", reviewId)
-                .cookie(customerCookie)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"status\":\"APPROVED\"}"))
+        mockMvc.perform(get("/admin/reviews").cookie(customerCookie))
             .andExpect(status().isForbidden());
 
-        // 3. Đánh giá PENDING chưa xuất hiện trên API công khai
+        // 3. Đánh giá PENDING chưa hiển thị trên trang công khai
         mockMvc.perform(get("/api/public/room-types/{id}/reviews", roomTypeId))
             .andExpect(status().isOk())
             .andExpect(content().string(Matchers.not(Matchers.containsString(
                 "Nội dung đánh giá cần kiểm duyệt bởi Admin."))));
 
-        // 4. Admin đăng nhập -> trang kiểm duyệt hiển thị đúng đánh giá
+        // 4. Trang kiểm duyệt của Admin hiển thị đánh giá đang chờ duyệt
         Cookie adminCookie = loginAs("admin", "123456");
         mockMvc.perform(get("/admin/reviews").param("status", "PENDING").cookie(adminCookie))
             .andExpect(status().isOk())
-            .andExpect(content().string(Matchers.containsString("Phạm Khách UC28")));
+            .andExpect(content().string(Matchers.containsString("Phạm Khách UC28")))
+            .andExpect(content().string(Matchers.containsString("Đang chờ Admin duyệt")));
 
-        // 5. Duyệt qua Web form -> đổi trạng thái APPROVED và redirect
+        // 5. Lọc theo từ khóa trả về đúng bản ghi, sai từ khóa trả về rỗng
+        mockMvc.perform(get("/admin/reviews").param("keyword", "uc28_").cookie(adminCookie))
+            .andExpect(status().isOk())
+            .andExpect(content().string(Matchers.containsString("Phạm Khách UC28")));
+        mockMvc.perform(get("/admin/reviews").param("keyword", "khong-ton-tai-xyz").cookie(adminCookie))
+            .andExpect(status().isOk())
+            .andExpect(content().string(Matchers.containsString("Không có đánh giá nào phù hợp")));
+
+        // 6. Duyệt bằng form -> đổi sang APPROVED
         mockMvc.perform(post("/admin/reviews/{id}/status", reviewId)
                 .with(csrf())
                 .cookie(adminCookie)
                 .param("status", "APPROVED"))
             .andExpect(status().is3xxRedirection())
-            .andExpect(redirectedUrl("/admin/reviews"));
+            .andExpect(redirectedUrl("/admin/reviews"))
+            .andExpect(flash().attributeExists("successMessage"));
         assertThat(reviewRepository.findById(reviewId).orElseThrow().getStatus())
             .isEqualTo("APPROVED");
 
-        // 6. Đánh giá đã duyệt hiển thị công khai trên API
+        // 7. Đánh giá đã duyệt hiển thị công khai
         mockMvc.perform(get("/api/public/room-types/{id}/reviews", roomTypeId))
             .andExpect(status().isOk())
             .andExpect(content().string(Matchers.containsString(
                 "Nội dung đánh giá cần kiểm duyệt bởi Admin.")));
 
-        // 7. Ẩn qua API -> biến mất khỏi trang công khai
-        mockMvc.perform(put("/api/admin/reviews/{id}/status", reviewId)
+        // 8. Ẩn bằng form -> biến mất khỏi trang công khai
+        mockMvc.perform(post("/admin/reviews/{id}/status", reviewId)
+                .with(csrf())
                 .cookie(adminCookie)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"status\":\"HIDDEN\"}"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.success").value(true))
-            .andExpect(jsonPath("$.data.status").value("HIDDEN"))
-            .andExpect(jsonPath("$.data.statusLabel").value("Đã ẩn"));
+                .param("status", "HIDDEN"))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/admin/reviews"));
         assertThat(reviewRepository.findById(reviewId).orElseThrow().getStatus())
             .isEqualTo("HIDDEN");
 
@@ -178,18 +177,24 @@ class AdminReviewModerationTest {
             .andExpect(content().string(Matchers.not(Matchers.containsString(
                 "Nội dung đánh giá cần kiểm duyệt bởi Admin."))));
 
-        // 8. Trạng thái không hợp lệ -> 400
-        mockMvc.perform(put("/api/admin/reviews/{id}/status", reviewId)
+        // 9. Trạng thái không hợp lệ -> giữ nguyên trạng thái và báo lỗi qua flash message
+        mockMvc.perform(post("/admin/reviews/{id}/status", reviewId)
+                .with(csrf())
                 .cookie(adminCookie)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"status\":\"BOGUS\"}"))
-            .andExpect(status().isBadRequest());
+                .param("status", "BOGUS"))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/admin/reviews"))
+            .andExpect(flash().attributeExists("errorMessage"));
+        assertThat(reviewRepository.findById(reviewId).orElseThrow().getStatus())
+            .isEqualTo("HIDDEN");
 
-        // 9. Đánh giá không tồn tại -> 404
-        mockMvc.perform(put("/api/admin/reviews/{id}/status", 9_999_999L)
+        // 10. Đánh giá không tồn tại -> báo lỗi, không làm sập trang
+        mockMvc.perform(post("/admin/reviews/{id}/status", 9_999_999L)
+                .with(csrf())
                 .cookie(adminCookie)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"status\":\"APPROVED\"}"))
-            .andExpect(status().isNotFound());
+                .param("status", "APPROVED"))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/admin/reviews"))
+            .andExpect(flash().attributeExists("errorMessage"));
     }
 }
