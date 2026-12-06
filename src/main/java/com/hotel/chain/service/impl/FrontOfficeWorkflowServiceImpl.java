@@ -291,6 +291,7 @@ public class FrontOfficeWorkflowServiceImpl implements FrontOfficeWorkflowServic
             room.setCleaningStatus(CleaningStatus.CLEANING);
             rooms.save(room);
             realtime.roomChanged(room, null);
+            userNotificationService.notifyHousekeepersRoomNeedsCleaning(room);
         }
         booking.setStatus(BookingStatus.CHECKED_OUT);
         bookings.save(booking);

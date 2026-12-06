@@ -59,13 +59,18 @@ class AdminCatalogAndDashboardTest {
     }
 
     @Test
-    @DisplayName("Admin routes: Manager và Lễ tân bị chặn 403 trên /admin/dashboard và /admin/catalog")
+    @DisplayName("Admin routes: Manager và Lễ tân bị chặn 403 trên /admin/dashboard và /admin/catalog, web 403 không trả JSON")
     @WithUserDetails(value = "manager_hn", userDetailsServiceBeanName = "customUserDetailsService")
     void managerCannotAccessAdminRoutes() throws Exception {
         mockMvc.perform(get("/admin/dashboard"))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isForbidden())
+            .andExpect(content().string(Matchers.not(Matchers.containsString("\"errorCode\":\"FORBIDDEN\""))));
         mockMvc.perform(get("/admin/catalog"))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isForbidden())
+            .andExpect(content().string(Matchers.not(Matchers.containsString("\"errorCode\":\"FORBIDDEN\""))));
+        mockMvc.perform(get("/api/customer/bookings"))
+            .andExpect(status().isForbidden())
+            .andExpect(content().string(Matchers.containsString("\"errorCode\":\"FORBIDDEN\"")));
         mockMvc.perform(get("/manager/rooms"))
             .andExpect(status().isOk())
             .andExpect(content().string(Matchers.containsString("ute-user-dropdown-menu")))

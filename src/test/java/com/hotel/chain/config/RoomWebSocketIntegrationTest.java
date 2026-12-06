@@ -159,15 +159,23 @@ class RoomWebSocketIntegrationTest {
 
         try {
             ArrayBlockingQueue<String> received = new ArrayBlockingQueue<>(4);
+            ArrayBlockingQueue<String> bellReceived = new ArrayBlockingQueue<>(4);
             subscribe(session, branchId, received);
+            session.subscribe("/user/queue/notifications", new StompFrameHandler() {
+                @Override public Type getPayloadType(StompHeaders headers) { return byte[].class; }
+                @Override public void handleFrame(StompHeaders headers, Object payload) {
+                    bellReceived.offer(new String((byte[]) payload, StandardCharsets.UTF_8));
+                }
+            });
             boolean subscribed = false;
             for (int attempt = 0; attempt < 100; attempt++) {
                 var user = users.getUser("housekeeper_hn");
                 long count = user == null ? 0 : user.getSessions().stream()
                     .flatMap(s -> s.getSubscriptions().stream())
-                    .filter(sub -> sub.getDestination().equals("/topic/branch/" + branchId + "/rooms"))
+                    .filter(sub -> sub.getDestination().equals("/topic/branch/" + branchId + "/rooms")
+                        || sub.getDestination().equals("/user/queue/notifications"))
                     .count();
-                if (count >= 1) {
+                if (count >= 2) {
                     subscribed = true;
                     break;
                 }
@@ -184,6 +192,9 @@ class RoomWebSocketIntegrationTest {
             String dirtyMsg = received.poll(10, TimeUnit.SECONDS);
             assertThat(dirtyMsg)
                 .contains("\"roomId\":" + room.getId(), "\"cleaningStatus\":\"DIRTY\"");
+            String bellMsg = bellReceived.poll(10, TimeUnit.SECONDS);
+            assertThat(bellMsg)
+                .contains("\"eventType\":\"ROOM_NEEDS_CLEANING\"", "\"roomNumber\":\"102\"", "\"/housekeeping/dashboard\"");
 
             Cookie housekeeperCookie = new Cookie(tokens.getCookieName(),
                 tokens.generateToken("housekeeper_hn", "ROLE_HOUSEKEEPER", false));

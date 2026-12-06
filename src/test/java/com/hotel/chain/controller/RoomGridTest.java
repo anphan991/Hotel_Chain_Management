@@ -205,6 +205,17 @@ class RoomGridTest {
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("\"number\":\"101\"")))
             .andExpect(content().string(containsString("\"cleaningStatus\":\"DIRTY\"")));
+
+        mvc.perform(get("/housekeeping/notifications"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].eventType").value("ROOM_NEEDS_CLEANING"))
+            .andExpect(jsonPath("$[0].targetUrl").value("/housekeeping/dashboard"))
+            .andExpect(jsonPath("$[0].roomNumber").value("101"))
+            .andExpect(jsonPath("$[0].cleaningStatus").value("DIRTY"));
+
+        mvc.perform(get("/"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("data-is-housekeeper=\"true\"")));
     }
 
     @Test
@@ -212,6 +223,7 @@ class RoomGridTest {
     void customerCannotAccessHousekeeping() throws Exception {
         mvc.perform(get("/housekeeping/dashboard")).andExpect(status().isForbidden());
         mvc.perform(get("/housekeeping/rooms/data")).andExpect(status().isForbidden());
+        mvc.perform(get("/housekeeping/notifications")).andExpect(status().isForbidden());
         mvc.perform(post("/housekeeping/rooms/1/clean").with(csrf())).andExpect(status().isForbidden());
     }
 

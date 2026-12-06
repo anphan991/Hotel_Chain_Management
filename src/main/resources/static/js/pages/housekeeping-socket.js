@@ -99,6 +99,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (refreshId > renderedRefresh) {
                 renderRooms(rooms);
                 renderedRefresh = refreshId;
+                if (window.UteNotifications && typeof window.UteNotifications.refreshHousekeepingNotifications === 'function') {
+                    window.UteNotifications.refreshHousekeepingNotifications();
+                }
             }
         } catch (err) {
             if (refreshId === requestedRefresh) {

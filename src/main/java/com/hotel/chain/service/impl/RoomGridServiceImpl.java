@@ -11,6 +11,7 @@ import com.hotel.chain.repository.BookingRepository;
 import com.hotel.chain.repository.RoomRepository;
 import com.hotel.chain.service.RoomGridService;
 import com.hotel.chain.service.RoomRealtimeService;
+import com.hotel.chain.service.UserNotificationService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,11 +26,18 @@ public class RoomGridServiceImpl implements RoomGridService {
     private final RoomRepository rooms;
     private final BookingRepository bookings;
     private final RoomRealtimeService realtime;
+    private final UserNotificationService userNotificationService;
 
-    public RoomGridServiceImpl(RoomRepository rooms, BookingRepository bookings, RoomRealtimeService realtime) {
+    public RoomGridServiceImpl(
+        RoomRepository rooms,
+        BookingRepository bookings,
+        RoomRealtimeService realtime,
+        UserNotificationService userNotificationService
+    ) {
         this.rooms = rooms;
         this.bookings = bookings;
         this.realtime = realtime;
+        this.userNotificationService = userNotificationService;
     }
 
     @Transactional(readOnly = true)
@@ -121,6 +129,7 @@ public class RoomGridServiceImpl implements RoomGridService {
         room.setCleaningStatus(CleaningStatus.DIRTY);
         rooms.save(room);
         realtime.roomChanged(room, null);
+        userNotificationService.notifyHousekeepersRoomNeedsCleaning(room);
     }
 
     private static boolean isAwaitingCleaning(Room room) {

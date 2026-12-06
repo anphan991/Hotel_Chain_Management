@@ -3,6 +3,12 @@ package com.hotel.chain.service;
 import com.hotel.chain.entity.Account;
 import com.hotel.chain.entity.Booking;
 import com.hotel.chain.entity.Customer;
+import com.hotel.chain.entity.HotelBranch;
+import com.hotel.chain.entity.Room;
+import com.hotel.chain.entity.RoomType;
+import com.hotel.chain.entity.enums.CleaningStatus;
+import com.hotel.chain.entity.enums.Role;
+import com.hotel.chain.repository.AccountRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -11,6 +17,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,12 +27,16 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class UserNotificationServiceTest {
 
     @Mock
     private SimpMessagingTemplate messagingTemplate;
+
+    @Mock
+    private AccountRepository accountRepository;
 
     @InjectMocks
     private UserNotificationService userNotificationService;
@@ -116,5 +127,49 @@ class UserNotificationServiceTest {
             "Check-in",
             "Đã nhận phòng"
         )).doesNotThrowAnyException();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void notifyHousekeepersRoomNeedsCleaning_shouldNotifyActiveHousekeepersInBranch() {
+        HotelBranch branch = new HotelBranch();
+        branch.setId(1L);
+        RoomType roomType = new RoomType();
+        roomType.setTypeName("Standard Double");
+        Room room = Room.builder()
+            .branch(branch)
+            .roomType(roomType)
+            .roomNumber("102")
+            .floorNum(1)
+            .cleaningStatus(CleaningStatus.DIRTY)
+            .build();
+        room.setId(55L);
+
+        Account activeHk = Account.builder().username("housekeeper_hn").role(Role.ROLE_HOUSEKEEPER).isActive(true).build();
+        Account inactiveHk = Account.builder().username("inactive_hk").role(Role.ROLE_HOUSEKEEPER).isActive(false).build();
+        when(accountRepository.findByBranchIdAndRoleInOrderByFullNameAscIdAsc(1L, List.of(Role.ROLE_HOUSEKEEPER)))
+            .thenReturn(List.of(activeHk, inactiveHk));
+
+        userNotificationService.notifyHousekeepersRoomNeedsCleaning(room);
+
+        ArgumentCaptor<String> userCaptor = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> destCaptor = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<Object> payloadCaptor = ArgumentCaptor.forClass(Object.class);
+
+        verify(messagingTemplate).convertAndSendToUser(
+            userCaptor.capture(),
+            destCaptor.capture(),
+            payloadCaptor.capture()
+        );
+
+        assertThat(userCaptor.getValue()).isEqualTo("housekeeper_hn");
+        assertThat(destCaptor.getValue()).isEqualTo("/queue/notifications");
+
+        Map<String, Object> payload = (Map<String, Object>) payloadCaptor.getValue();
+        assertThat(payload)
+            .containsEntry("notificationId", "cleaning_55_DIRTY")
+            .containsEntry("eventType", "ROOM_NEEDS_CLEANING")
+            .containsEntry("title", "Phòng 102 cần dọn dẹp")
+            .containsEntry("targetUrl", "/housekeeping/dashboard");
     }
 }

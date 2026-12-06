@@ -285,7 +285,7 @@ a.reception-nav-item:hover {
     justify-content: space-between;
     gap: 24px;
     padding: 12px 28px;
-    background: rgba(255, 255, 255, 0.96);
+    background: var(--fo-white);
     border-bottom: 1px solid var(--fo-slate-200);
     box-shadow: var(--fo-shadow-sm);
 }
