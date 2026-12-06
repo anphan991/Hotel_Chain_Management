@@ -27,12 +27,23 @@ public class HousekeepingController {
 
     @GetMapping("/dashboard")
     public String dashboard(@AuthenticationPrincipal CustomUserDetails user, Model model) {
-        Long branchId = user.getBranchId();
+        Long branchId = user != null ? user.getBranchId() : null;
         if (branchId != null) {
+            model.addAttribute("branchId", branchId);
             model.addAttribute("branchName", frontOffice.getBranchName(branchId));
             model.addAttribute("rooms", grid.roomsAwaitingCleaning(branchId));
         }
         return "housekeeping/dashboard";
+    }
+
+    @GetMapping("/rooms/data")
+    public org.springframework.http.ResponseEntity<java.util.List<RoomGridService.CleaningRoom>> roomsData(
+            @AuthenticationPrincipal CustomUserDetails user) {
+        Long branchId = user != null ? user.getBranchId() : null;
+        if (branchId == null) {
+            return org.springframework.http.ResponseEntity.ok(java.util.List.of());
+        }
+        return org.springframework.http.ResponseEntity.ok(grid.roomsAwaitingCleaning(branchId));
     }
 
     @PostMapping("/rooms/{roomId}/clean")

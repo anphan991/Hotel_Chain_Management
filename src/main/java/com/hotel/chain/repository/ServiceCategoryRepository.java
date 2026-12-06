@@ -13,4 +13,6 @@ public interface ServiceCategoryRepository extends JpaRepository<ServiceCategory
     Optional<ServiceCategory> findByCategoryNameIgnoreCase(String categoryName);
 
     boolean existsByCategoryNameIgnoreCase(String categoryName);
+
+    boolean existsByCategoryNameIgnoreCaseAndIdNot(String categoryName, Long id);
 }

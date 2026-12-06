@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Quản trị hệ thống (Admin) - UTEHotel</title>
+</head>
+<body>
+<div layout:fragment="content" class="py-5">
+    <div class="container">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+            <div>
+                <div class="ute-kicker-sage mb-1">Quản trị toàn chuỗi</div>
+                <h2 class="font-serif fw-normal mb-1">Tổng quan hệ thống UTEHotel Collection</h2>
+                <p class="text-muted small mb-0">
+                    Số liệu tổng hợp toàn chuỗi kỳ
+                    <strong th:text="${#numbers.formatInteger(currentMonth, 2) + '/' + currentYear}">12/2026</strong>.
+                </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a th:href="@{/manager/reports/revenue}" class="btn btn-ute-forest btn-sm">
+                    <i class="bi bi-bar-chart-line me-1"></i>Báo cáo doanh thu chi nhánh
+                </a>
+                <a th:href="@{/admin/accounts}" class="btn btn-ute-outline btn-sm">
+                    <i class="bi bi-people me-1"></i>Tài khoản
+                </a>
+                <a th:href="@{/admin/branches}" class="btn btn-ute-outline btn-sm">
+                    <i class="bi bi-buildings me-1"></i>Chi nhánh
+                </a>
+            </div>
+        </div>
+
+        <!-- 4 KPI TỔNG QUAN TOÀN CHUỖI -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-6 col-xl-3">
+                <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
+                    <div class="small text-muted text-uppercase mb-1">Doanh thu toàn chuỗi</div>
+                    <div class="h4 font-serif fw-semibold mb-1" style="color: var(--ute-forest);"
+                         th:text="${#numbers.formatDecimal(chainTotalRevenue, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</div>
+                    <div class="small text-muted">
+                        <span th:text="${chainPaidInvoices}">0</span> hóa đơn đã thanh toán
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
+                    <div class="small text-muted text-uppercase mb-1">Chi nhánh - Phòng vật lý</div>
+                    <div class="h4 font-serif fw-semibold mb-1"
+                         th:text="${activeBranchesCount + ' / ' + totalBranches + ' chi nhánh'}">3 / 3 chi nhánh</div>
+                    <div class="small text-muted">
+                        Tổng <strong th:text="${totalRooms}">0</strong> phòng đang quản lý
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
+                    <div class="small text-muted text-uppercase mb-1">Tài khoản - Kiểm duyệt</div>
+                    <div class="h4 font-serif fw-semibold mb-1" th:text="${totalAccounts + ' tài khoản'}">0 tài khoản</div>
+                    <div class="small">
+                        <a th:href="@{/admin/reviews(status='PENDING')}" class="text-decoration-none"
+                           th:classappend="${pendingReviewsCount > 0 ? 'text-warning fw-semibold' : 'text-muted'}">
+                            <span th:text="${pendingReviewsCount}">0</span> đánh giá chờ duyệt
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
+                    <div class="small text-muted text-uppercase mb-1">Danh mục chuẩn toàn chuỗi</div>
+                    <div class="h4 font-serif fw-semibold mb-1" th:text="${totalAmenities + ' tiện nghi'}">0 tiện nghi</div>
+                    <div class="small text-muted">
+                        <span th:text="${totalCategories}">0</span> nhóm dịch vụ dùng chung
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- LỐI TẮT CÁC PHÂN HỆ QUẢN TRỊ ADMIN -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4 col-lg">
+                <a th:href="@{/admin/accounts}" class="text-decoration-none">
+                    <div class="bg-white border p-3 h-100" style="border-color: var(--ute-border) !important;">
+                        <div class="fw-semibold text-dark mb-1"><i class="bi bi-people me-2" style="color: var(--ute-forest);"></i>Tài khoản - Phân quyền</div>
+                        <div class="small text-muted">Tạo, khóa, cấp mật khẩu tạm và phân công chi nhánh.</div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-4 col-lg">
+                <a th:href="@{/admin/branches}" class="text-decoration-none">
+                    <div class="bg-white border p-3 h-100" style="border-color: var(--ute-border) !important;">
+                        <div class="fw-semibold text-dark mb-1"><i class="bi bi-buildings me-2" style="color: var(--ute-forest);"></i>Quản lý chi nhánh</div>
+                        <div class="small text-muted">Thông tin khách sạn, địa chỉ, ảnh đại diện và trạng thái.</div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-4 col-lg">
+                <a th:href="@{/admin/vip-policy}" class="text-decoration-none">
+                    <div class="bg-white border p-3 h-100" style="border-color: var(--ute-border) !important;">
+                        <div class="fw-semibold text-dark mb-1"><i class="bi bi-award me-2" style="color: var(--ute-forest);"></i>Chính sách VIP</div>
+                        <div class="small text-muted">Thiết lập hạng thành viên, mức chi tiêu và ưu đãi chuỗi.</div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-6 col-lg">
+                <a th:href="@{/admin/catalog}" class="text-decoration-none">
+                    <div class="bg-white border p-3 h-100" style="border-color: var(--ute-border) !important;">
+                        <div class="fw-semibold text-dark mb-1"><i class="bi bi-grid me-2" style="color: var(--ute-forest);"></i>Danh mục dùng chung</div>
+                        <div class="small text-muted">Quản trị tiện nghi chuẩn và nhóm dịch vụ mẫu toàn chuỗi.</div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-6 col-lg">
+                <a th:href="@{/admin/reviews}" class="text-decoration-none">
+                    <div class="bg-white border p-3 h-100" style="border-color: var(--ute-border) !important;">
+                        <div class="fw-semibold text-dark mb-1"><i class="bi bi-chat-square-text me-2" style="color: var(--ute-forest);"></i>Kiểm duyệt đánh giá</div>
+                        <div class="small text-muted">Duyệt hoặc ẩn phản hồi lưu trú trên các chi nhánh.</div>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- BẢNG TỔNG HỢP HIỆU SUẤT TỪNG CHI NHÁNH -->
+        <div class="bg-white border p-4" style="border-color: var(--ute-border) !important;">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <div class="ute-kicker-sage mb-0">Hiệu suất theo chi nhánh</div>
+                    <h4 class="font-serif fw-normal mb-0">Doanh thu và Công suất tháng hiện tại</h4>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead style="background-color: var(--ute-ivory);">
+                    <tr>
+                        <th>Chi nhánh</th>
+                        <th>Thành phố</th>
+                        <th class="text-end">Doanh thu tháng</th>
+                        <th class="text-end">Công suất phòng</th>
+                        <th class="text-end">Hóa đơn đã thu</th>
+                        <th class="text-end">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="row : ${branchSummaries}">
+                        <td>
+                            <div class="fw-semibold text-dark" th:text="${row.branchName}">UTEHotel Hà Nội</div>
+                            <div class="text-muted" style="font-size: 0.78rem;" th:text="${row.branchCode}">CN-HANOI</div>
+                        </td>
+                        <td th:text="${row.city}">Hà Nội</td>
+                        <td class="text-end fw-semibold" style="color: var(--ute-forest);"
+                            th:text="${#numbers.formatDecimal(row.totalRevenue, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</td>
+                        <td class="text-end"
+                            th:text="${#numbers.formatDecimal(row.occupancyRate, 1, 'COMMA', 1, 'POINT') + '%'}">0.0%</td>
+                        <td class="text-end" th:text="${row.paidInvoiceCount}">0</td>
+                        <td class="text-end text-nowrap">
+                            <a th:href="@{/manager/reports/revenue(branchId=${row.branchId}, month=${currentMonth}, year=${currentYear})}"
+                               class="btn btn-ute-outline btn-sm me-1">
+                                <i class="bi bi-bar-chart-line me-1"></i>Xem báo cáo
+                            </a>
+                            <a th:href="@{/manager/reports/revenue/export(branchId=${row.branchId}, month=${currentMonth}, year=${currentYear})}"
+                               class="btn btn-ute-forest btn-sm">
+                                <i class="bi bi-file-earmark-excel me-1"></i>Excel
+                            </a>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(branchSummaries)}">
+                        <td colspan="6" class="text-center py-4 text-muted">Chưa có chi nhánh đang hoạt động.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

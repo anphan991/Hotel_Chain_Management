@@ -9,10 +9,11 @@ public interface RoomGridService {
                     String status, String cleaningStatus, String label,
                     String guestName, Long bookingId, Long detailId) { }
 
-    record CleaningRoom(Long id, String number, Integer floor, String roomType) { }
+    record CleaningRoom(Long id, String number, Integer floor, String roomType, String cleaningStatus) { }
 
     Map<Integer, List<RoomCard>> roomsByFloor(Long branchId);
     List<CleaningRoom> roomsAwaitingCleaning(Long branchId);
 
     void markClean(Long branchId, Long roomId);
+    void markDirty(Long branchId, Long roomId);
 }

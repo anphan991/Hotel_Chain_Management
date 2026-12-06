@@ -145,6 +145,61 @@ class RoomWebSocketIntegrationTest {
         }
     }
 
+    @Test
+    void housekeeperReceivesRealtimeDirtyAndCleanUpdatesFromManagerAndReception() throws Exception {
+        Long branchId = branches.findByBranchCode("CN-HANOI").orElseThrow().getId();
+        Room room = rooms.findByBranchIdAndRoomNumber(branchId, "102").orElseThrow();
+
+        WebSocketStompClient client = new WebSocketStompClient(new StandardWebSocketClient());
+        WebSocketHttpHeaders headers = new WebSocketHttpHeaders();
+        headers.add(HttpHeaders.COOKIE, tokens.getCookieName() + "="
+            + tokens.generateToken("housekeeper_hn", "ROLE_HOUSEKEEPER", false));
+        String url = "ws://localhost:" + port + "/ws/websocket";
+        StompSession session = client.connectAsync(url, headers, new StompSessionHandlerAdapter() { }).get(10, TimeUnit.SECONDS);
+
+        try {
+            ArrayBlockingQueue<String> received = new ArrayBlockingQueue<>(4);
+            subscribe(session, branchId, received);
+            boolean subscribed = false;
+            for (int attempt = 0; attempt < 100; attempt++) {
+                var user = users.getUser("housekeeper_hn");
+                long count = user == null ? 0 : user.getSessions().stream()
+                    .flatMap(s -> s.getSubscriptions().stream())
+                    .filter(sub -> sub.getDestination().equals("/topic/branch/" + branchId + "/rooms"))
+                    .count();
+                if (count >= 1) {
+                    subscribed = true;
+                    break;
+                }
+                Thread.sleep(50);
+            }
+            assertThat(subscribed).isTrue();
+
+            Cookie managerCookie = new Cookie(tokens.getCookieName(),
+                tokens.generateToken("manager_hn", "ROLE_MANAGER", false));
+            mvc.perform(post("/manager/rooms/{id}/dirty", room.getId())
+                    .cookie(managerCookie).with(csrf()))
+                .andExpect(redirectedUrl("/manager/rooms?tab=rooms"));
+
+            String dirtyMsg = received.poll(10, TimeUnit.SECONDS);
+            assertThat(dirtyMsg)
+                .contains("\"roomId\":" + room.getId(), "\"cleaningStatus\":\"DIRTY\"");
+
+            Cookie housekeeperCookie = new Cookie(tokens.getCookieName(),
+                tokens.generateToken("housekeeper_hn", "ROLE_HOUSEKEEPER", false));
+            mvc.perform(post("/housekeeping/rooms/{roomId}/clean", room.getId())
+                    .cookie(housekeeperCookie).with(csrf()))
+                .andExpect(redirectedUrl("/housekeeping/dashboard"));
+
+            String cleanMsg = received.poll(10, TimeUnit.SECONDS);
+            assertThat(cleanMsg)
+                .contains("\"roomId\":" + room.getId(), "\"cleaningStatus\":\"CLEAN\"");
+        } finally {
+            session.disconnect();
+            client.stop();
+        }
+    }
+
     private void subscribe(StompSession session, Long branchId, ArrayBlockingQueue<String> received) {
         session.subscribe("/topic/branch/" + branchId + "/rooms", new StompFrameHandler() {
             @Override public Type getPayloadType(StompHeaders headers) { return byte[].class; }

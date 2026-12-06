@@ -84,7 +84,7 @@ public class RoomGridServiceImpl implements RoomGridService {
         return rooms.findByBranchIdWithRoomType(branchId).stream()
             .filter(RoomGridServiceImpl::isAwaitingCleaning)
             .map(room -> new CleaningRoom(room.getId(), room.getRoomNumber(),
-                room.getFloorNum(), room.getRoomType().getTypeName()))
+                room.getFloorNum(), room.getRoomType().getTypeName(), room.getCleaningStatus().name()))
             .toList();
     }
 
@@ -97,6 +97,28 @@ public class RoomGridServiceImpl implements RoomGridService {
             throw new FrontOfficeOperationException("Chỉ có thể hoàn tất dọn phòng đang chờ dọn.");
         }
         room.setCleaningStatus(CleaningStatus.CLEAN);
+        rooms.save(room);
+        realtime.roomChanged(room, null);
+    }
+
+    @Transactional
+    @Override
+    public void markDirty(Long branchId, Long roomId) {
+        if (branchId == null) {
+            throw new FrontOfficeOperationException("Tài khoản chưa được gán chi nhánh.");
+        }
+        Room room = rooms.findByIdAndBranchIdForUpdate(roomId, branchId)
+            .orElseThrow(() -> new FrontOfficeOperationException("Không tìm thấy phòng tại chi nhánh hiện tại."));
+        if (room.getStatus() == RoomStatus.OCCUPIED) {
+            throw new FrontOfficeOperationException("Phòng đang có khách lưu trú, không thể báo dọn trả phòng.");
+        }
+        if (room.getStatus() != RoomStatus.AVAILABLE) {
+            throw new FrontOfficeOperationException("Chỉ có thể báo cần dọn cho phòng đang ở trạng thái sẵn sàng.");
+        }
+        if (room.getCleaningStatus() != CleaningStatus.CLEAN) {
+            throw new FrontOfficeOperationException("Phòng đã nằm trong danh sách chờ dọn.");
+        }
+        room.setCleaningStatus(CleaningStatus.DIRTY);
         rooms.save(room);
         realtime.roomChanged(room, null);
     }

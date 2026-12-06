@@ -11,4 +11,7 @@ import java.util.Optional;
 public interface AmenityRepository extends JpaRepository<Amenity, Long> {
     Optional<Amenity> findByAmenityCode(String amenityCode);
     List<Amenity> findByIsActiveTrueOrderByIdAsc();
+    List<Amenity> findAllByOrderByIdAsc();
+    boolean existsByAmenityCodeIgnoreCase(String amenityCode);
+    boolean existsByAmenityCodeIgnoreCaseAndIdNot(String amenityCode, Long id);
 }

@@ -133,9 +133,85 @@ class RoomGridTest {
     }
 
     @Test
+    @WithUserDetails(value = "reception_hn", userDetailsServiceBeanName = "customUserDetailsService")
+    void receptionCanReportAvailableCleanRoomAsDirtyInOwnBranch() throws Exception {
+        Long branchId = accounts.findByUsername("reception_hn").orElseThrow().getBranch().getId();
+        Room cleanRoom = rooms.findByBranchIdAndRoomNumber(branchId, "101").orElseThrow();
+        assertThat(cleanRoom.getCleaningStatus()).isEqualTo(CleaningStatus.CLEAN);
+
+        mvc.perform(post("/reception/room-grid/{id}/dirty", cleanRoom.getId()).with(csrf()))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/reception/room-grid"))
+            .andExpect(flash().attributeExists("success"));
+        assertThat(rooms.findById(cleanRoom.getId()).orElseThrow().getCleaningStatus())
+            .isEqualTo(CleaningStatus.DIRTY);
+        assertThat(grid.roomsAwaitingCleaning(branchId))
+            .anyMatch(item -> item.id().equals(cleanRoom.getId()) && "DIRTY".equals(item.cleaningStatus()));
+
+        Room occupied = rooms.findByBranchIdAndRoomNumber(branchId, "202").orElseThrow();
+        mvc.perform(post("/reception/room-grid/{id}/dirty", occupied.getId()).with(csrf()))
+            .andExpect(flash().attributeExists("error"));
+        assertThat(rooms.findById(occupied.getId()).orElseThrow().getCleaningStatus())
+            .isEqualTo(CleaningStatus.CLEAN);
+
+        Long otherBranchId = accounts.findByUsername("reception_dn").orElseThrow().getBranch().getId();
+        Room other = rooms.findByBranchIdAndRoomNumber(otherBranchId, "101").orElseThrow();
+        mvc.perform(post("/reception/room-grid/{id}/dirty", other.getId()).with(csrf()))
+            .andExpect(flash().attributeExists("error"));
+        assertThat(rooms.findById(other.getId()).orElseThrow().getCleaningStatus())
+            .isEqualTo(CleaningStatus.CLEAN);
+    }
+
+    @Test
+    @WithUserDetails(value = "manager_hn", userDetailsServiceBeanName = "customUserDetailsService")
+    void managerCanReportAvailableCleanRoomAsDirtyOnlyInOwnBranch() throws Exception {
+        Long branchId = accounts.findByUsername("manager_hn").orElseThrow().getBranch().getId();
+        Room cleanRoom = rooms.findByBranchIdAndRoomNumber(branchId, "101").orElseThrow();
+
+        mvc.perform(get("/manager/rooms"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Báo cần dọn")));
+
+        mvc.perform(post("/manager/rooms/{id}/dirty", cleanRoom.getId()).with(csrf()))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/manager/rooms?tab=rooms"))
+            .andExpect(flash().attributeExists("successMessage"));
+        assertThat(rooms.findById(cleanRoom.getId()).orElseThrow().getCleaningStatus())
+            .isEqualTo(CleaningStatus.DIRTY);
+
+        Long otherBranchId = accounts.findByUsername("manager_dn").orElseThrow().getBranch().getId();
+        Room other = rooms.findByBranchIdAndRoomNumber(otherBranchId, "101").orElseThrow();
+        mvc.perform(post("/manager/rooms/{id}/dirty", other.getId()).with(csrf()))
+            .andExpect(redirectedUrl("/manager/rooms?tab=rooms"))
+            .andExpect(flash().attributeExists("errorMessage"));
+        assertThat(rooms.findById(other.getId()).orElseThrow().getCleaningStatus())
+            .isEqualTo(CleaningStatus.CLEAN);
+    }
+
+    @Test
+    @WithUserDetails(value = "housekeeper_hn", userDetailsServiceBeanName = "customUserDetailsService")
+    void housekeeperCanLoadRealtimeJsonEndpointAndDashboardScript() throws Exception {
+        Long branchId = accounts.findByUsername("housekeeper_hn").orElseThrow().getBranch().getId();
+        Room dirtyRoom = rooms.findByBranchIdAndRoomNumber(branchId, "101").orElseThrow();
+        dirtyRoom.setCleaningStatus(CleaningStatus.DIRTY);
+
+        mvc.perform(get("/housekeeping/dashboard").locale(Locale.forLanguageTag("vi")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("data-housekeeping-board")))
+            .andExpect(content().string(containsString("housekeeping-socket.js")))
+            .andExpect(content().string(containsString("Cần dọn")));
+
+        mvc.perform(get("/housekeeping/rooms/data"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("\"number\":\"101\"")))
+            .andExpect(content().string(containsString("\"cleaningStatus\":\"DIRTY\"")));
+    }
+
+    @Test
     @WithUserDetails(value = "customer1", userDetailsServiceBeanName = "customUserDetailsService")
     void customerCannotAccessHousekeeping() throws Exception {
         mvc.perform(get("/housekeeping/dashboard")).andExpect(status().isForbidden());
+        mvc.perform(get("/housekeeping/rooms/data")).andExpect(status().isForbidden());
         mvc.perform(post("/housekeeping/rooms/1/clean").with(csrf())).andExpect(status().isForbidden());
     }
 
