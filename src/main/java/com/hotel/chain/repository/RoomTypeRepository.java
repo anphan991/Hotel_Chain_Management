@@ -14,6 +14,12 @@ public interface RoomTypeRepository extends JpaRepository<RoomType, Long> {
 
     List<RoomType> findByBranchId(Long branchId);
 
+    @Query("SELECT COUNT(DISTINCT rt.id) FROM RoomType rt JOIN rt.amenities a WHERE a.id = :amenityId")
+    long countByAmenityId(@Param("amenityId") Long amenityId);
+
+    @Query("SELECT a.id, COUNT(DISTINCT rt.id) FROM RoomType rt JOIN rt.amenities a GROUP BY a.id")
+    List<Object[]> countRoomTypesGroupedByAmenityId();
+
     @Query("""
         SELECT DISTINCT rt
         FROM RoomType rt
