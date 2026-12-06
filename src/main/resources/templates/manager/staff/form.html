@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/main}">
+<head>
+  <title th:text="|${pageTitle} - UTEHotel|">Thông tin nhân viên - UTEHotel</title>
+</head>
+<body>
+<main layout:fragment="content" class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <p class="text-muted mb-1" th:text="${branchName}">Chi nhánh</p>
+      <h1 class="h2 font-serif fw-bold mb-4" th:text="${pageTitle}">Thông tin nhân viên</h1>
+      <div class="card border-0 shadow-sm">
+        <form class="card-body p-4" th:action="@{${formAction}}" th:object="${staffForm}" method="post">
+          <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger" role="alert">
+            <div th:each="error : ${#fields.globalErrors()}" th:text="${error}"></div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="username" class="form-label">Tên đăng nhập</label>
+              <input type="text" class="form-control" th:field="*{username}" th:readonly="${staffId != null}"
+                     autocomplete="off" minlength="3" maxlength="50" required>
+              <div class="text-danger small" th:errors="*{username}"></div>
+            </div>
+            <div class="col-md-6">
+              <label for="fullName" class="form-label">Họ và tên</label>
+              <input type="text" class="form-control" th:field="*{fullName}" maxlength="100" required>
+              <div id="fullName-error" class="text-danger small" th:errors="*{fullName}"></div>
+            </div>
+            <div class="col-md-6">
+              <label for="email" class="form-label">Email</label>
+              <input type="email" class="form-control" th:field="*{email}" maxlength="100" required>
+              <div class="text-danger small" th:errors="*{email}"></div>
+            </div>
+            <div class="col-md-6">
+              <label for="phone" class="form-label">Số điện thoại</label>
+              <input type="tel" class="form-control" th:field="*{phone}" maxlength="20">
+              <div class="text-danger small" th:errors="*{phone}"></div>
+            </div>
+            <div class="col-md-6">
+              <label for="role" class="form-label">Vai trò</label>
+              <select class="form-select" th:field="*{role}" required>
+                <option value="" disabled>Chọn vai trò</option>
+                <option th:each="roleOption : ${roles}" th:value="${roleOption}"
+                        th:text="${roleOption.displayName}"></option>
+              </select>
+              <div class="text-danger small" th:errors="*{role}"></div>
+            </div>
+            <div class="col-md-6">
+              <label for="initialPassword" class="form-label"
+                     th:text="${staffId == null ? 'Mật khẩu ban đầu' : 'Mật khẩu mới'}"></label>
+              <input type="password" id="initialPassword" name="initialPassword" class="form-control"
+                     autocomplete="new-password" aria-describedby="passwordHelp"
+                     minlength="6" maxlength="72" th:required="${staffId == null}">
+              <div id="passwordHelp" class="form-text"
+                   th:text="${staffId == null ? 'Ít nhất 6 ký tự.' : 'Để trống nếu giữ mật khẩu hiện tại.'}"></div>
+              <div class="text-danger small" th:errors="*{initialPassword}"></div>
+            </div>
+            <div class="col-12 form-check ms-2">
+              <input type="checkbox" class="form-check-input" th:field="*{isActive}">
+              <label class="form-check-label" th:for="${#ids.prev('isActive')}">Cho phép đăng nhập</label>
+              <div class="text-danger small" th:errors="*{isActive}"></div>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-ute-forest" th:text="${staffId == null ? 'Tạo tài khoản' : 'Lưu thay đổi'}"></button>
+            <a th:href="@{/manager/staff}" class="btn btn-outline-secondary">Hủy</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

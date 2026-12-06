@@ -17,6 +17,12 @@ public class CustomUserDetailsService implements UserDetailsService {
         this.accountRepository = accountRepository;
     }
 
+    @Transactional(readOnly = true)
+    public boolean isBranchSessionCurrent(CustomUserDetails principal) {
+        return accountRepository.existsByIdAndIsActiveTrueAndRoleAndBranchId(
+            principal.getAccountId(), principal.getRole(), principal.getBranchId());
+    }
+
     @Override
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String identifier) throws UsernameNotFoundException {
