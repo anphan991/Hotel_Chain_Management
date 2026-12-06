@@ -120,12 +120,7 @@ class ManagerStaffControllerTest {
     @Test
     void lockedStaffLosesExistingSessionOnNextRequest() throws Exception {
         Account staff = account("reception_hn");
-        CustomUserDetails principal = new CustomUserDetails(staff);
-        MockHttpSession session = new MockHttpSession();
-        session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
-            new SecurityContextImpl(UsernamePasswordAuthenticationToken.authenticated(
-                principal, null, principal.getAuthorities())));
-
+        MockHttpSession session = sessionFor(staff);
         mvc.perform(get("/reception/dashboard").session(session)).andExpect(status().isOk());
 
         staff.setIsActive(false);
@@ -134,6 +129,36 @@ class ManagerStaffControllerTest {
             .andExpect(status().is3xxRedirection())
             .andExpect(redirectedUrlPattern("**/login"));
         assertThat(session.isInvalid()).isTrue();
+    }
+
+    @Test
+    void roleChangeInvalidatesStaffSessionOnNextRequest() throws Exception {
+        Account staff = account("reception_hn");
+        MockHttpSession session = sessionFor(staff);
+
+        staff.setRole(Role.ROLE_HOUSEKEEPER);
+        accounts.flush();
+        mvc.perform(get("/reception/dashboard").session(session))
+            .andExpect(redirectedUrlPattern("**/login"));
+        assertThat(session.isInvalid()).isTrue();
+        mvc.perform(get("/reception/dashboard").session(sessionFor(staff))).andExpect(status().isForbidden());
+        mvc.perform(get("/housekeeping/dashboard").session(sessionFor(staff))).andExpect(status().isOk());
+    }
+
+    @Test
+    void branchReassignmentInvalidatesManagerSessionOnNextRequest() throws Exception {
+        Account manager = account("manager_hn");
+        MockHttpSession session = sessionFor(manager);
+        mvc.perform(get(STAFF).session(session)).andExpect(status().isOk());
+
+        manager.setBranch(account("manager_dn").getBranch());
+        accounts.flush();
+        mvc.perform(get(STAFF).session(session)).andExpect(redirectedUrlPattern("**/login"));
+        assertThat(session.isInvalid()).isTrue();
+        mvc.perform(get(STAFF).session(sessionFor(manager)))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("reception_dn")))
+            .andExpect(content().string(not(containsString("reception_hn"))));
     }
 
     @Test
@@ -184,6 +209,28 @@ class ManagerStaffControllerTest {
     @WithUserDetails("reception_hn")
     void deniesStaffAccessToManagementPage() throws Exception {
         mvc.perform(get(STAFF)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithUserDetails("manager_hn")
+    void rejectsStateChangesWithoutCsrfAndRequiresInitialPassword() throws Exception {
+        Account staff = account("reception_hn");
+        mvc.perform(post(STAFF + "/{id}/toggle-active", staff.getId())).andExpect(status().isForbidden());
+        assertThat(account(staff.getUsername()).getIsActive()).isTrue();
+
+        mvc.perform(staffForm(post(STAFF), USERNAME, Role.ROLE_RECEPTIONIST))
+            .andExpect(status().isOk())
+            .andExpect(model().attributeHasErrors("staffForm"));
+        assertThat(accounts.findByUsername(USERNAME)).isEmpty();
+    }
+
+    private MockHttpSession sessionFor(Account account) {
+        CustomUserDetails principal = new CustomUserDetails(account);
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+            new SecurityContextImpl(UsernamePasswordAuthenticationToken.authenticated(
+                principal, null, principal.getAuthorities())));
+        return session;
     }
 
     private Account account(String username) {

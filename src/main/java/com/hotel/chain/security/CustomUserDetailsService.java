@@ -18,8 +18,9 @@ public class CustomUserDetailsService implements UserDetailsService {
     }
 
     @Transactional(readOnly = true)
-    public boolean isAccountActive(Long accountId) {
-        return accountRepository.existsByIdAndIsActiveTrue(accountId);
+    public boolean isBranchSessionCurrent(CustomUserDetails principal) {
+        return accountRepository.existsByIdAndIsActiveTrueAndRoleAndBranchId(
+            principal.getAccountId(), principal.getRole(), principal.getBranchId());
     }
 
     @Override

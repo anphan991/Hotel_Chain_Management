@@ -24,7 +24,7 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     boolean existsByEmailIgnoreCase(String email);
     List<Account> findByBranchId(Long branchId);
     List<Account> findByBranchIdAndRoleInOrderByFullNameAscIdAsc(Long branchId, Collection<Role> roles);
-    boolean existsByIdAndIsActiveTrue(Long id);
+    boolean existsByIdAndIsActiveTrueAndRoleAndBranchId(Long id, Role role, Long branchId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT a FROM Account a WHERE a.id = :id")

@@ -42,9 +42,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     ) throws ServletException, IOException {
         try {
             Authentication current = SecurityContextHolder.getContext().getAuthentication();
-            if (current != null && current.getPrincipal() instanceof CustomUserDetails staff
-                && (staff.getRole() == Role.ROLE_RECEPTIONIST || staff.getRole() == Role.ROLE_HOUSEKEEPER)
-                && !userDetailsService.isAccountActive(staff.getAccountId())) {
+            if (current != null && current.getPrincipal() instanceof CustomUserDetails principal
+                && (principal.getBranchId() != null || principal.getRole() == Role.ROLE_MANAGER
+                    || principal.getRole() == Role.ROLE_RECEPTIONIST || principal.getRole() == Role.ROLE_HOUSEKEEPER)
+                && !userDetailsService.isBranchSessionCurrent(principal)) {
                 SecurityContextHolder.clearContext();
                 HttpSession session = request.getSession(false);
                 if (session != null) {
