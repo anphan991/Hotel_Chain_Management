@@ -86,6 +86,24 @@ document.addEventListener('DOMContentLoaded', () => {
         actions.append(link);
     }
 
+    function addActionForm(actionUrl, buttonClass, label) {
+        const form = document.createElement('form');
+        form.method = 'post';
+        form.action = actionUrl;
+        const csrf = document.querySelector('meta[name="_csrf"]');
+        if (csrf) {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = '_csrf';
+            input.value = csrf.content;
+            form.append(input);
+        }
+        const submit = element('button', `btn ${buttonClass}`, label);
+        submit.type = 'submit';
+        form.append(submit);
+        actions.append(form);
+    }
+
     function showActions(card) {
         const data = card.dataset;
         title.textContent = `Phòng ${data.number}`;
@@ -93,19 +111,7 @@ document.addEventListener('DOMContentLoaded', () => {
             + (data.guest ? ` · ${data.guest}` : '');
         actions.replaceChildren();
         if (data.status === 'AVAILABLE' && ['DIRTY', 'CLEANING'].includes(data.cleaningStatus)) {
-            const form = document.createElement('form');
-            form.method = 'post';
-            form.action = `/reception/room-grid/${encodeURIComponent(data.roomId)}/clean`;
-            const csrf = document.querySelector('meta[name="_csrf"]');
-            if (csrf) {
-                const input = document.createElement('input');
-                input.type = 'hidden'; input.name = '_csrf'; input.value = csrf.content;
-                form.append(input);
-            }
-            const submit = element('button', 'btn reception-primary-button', 'Đã dọn xong');
-            submit.type = 'submit';
-            form.append(submit);
-            actions.append(form);
+            addActionForm(`/reception/room-grid/${encodeURIComponent(data.roomId)}/clean`, 'reception-primary-button', 'Đã dọn xong');
         } else if (data.status === 'OCCUPIED') {
             if (data.detailId) addLink('Thêm dịch vụ', `/reception/services/record?detailId=${encodeURIComponent(data.detailId)}`);
             if (data.bookingId) addLink('Check-out', `/reception/check-out/${encodeURIComponent(data.bookingId)}`, true);
@@ -115,6 +121,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (data.status === 'AVAILABLE' && data.cleaningStatus === 'CLEAN') {
             addLink('Đặt phòng tại quầy', '/reception/walk-in', true);
             addLink('Danh sách đơn check-in', '/reception/bookings?status=CONFIRMED');
+            addActionForm(`/reception/room-grid/${encodeURIComponent(data.roomId)}/dirty`, 'reception-secondary-button', 'Báo cần dọn');
         } else {
             actions.append(element('p', 'text-muted mb-0', 'Phòng chưa sẵn sàng nhận khách.'));
         }

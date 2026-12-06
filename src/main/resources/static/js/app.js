@@ -718,6 +718,25 @@
         getStorageKey: function () {
             return 'utehotel_notifications_v1_' + resolveCurrentAuthUser();
         },
+        getDismissedKey: function () {
+            return 'utehotel_notifications_dismissed_v1_' + resolveCurrentAuthUser();
+        },
+        readDismissedIds: function () {
+            if (resolveCurrentAuthUser() === 'guest') return [];
+            try {
+                const raw = localStorage.getItem(this.getDismissedKey());
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        },
+        writeDismissedIds: function (ids) {
+            if (resolveCurrentAuthUser() === 'guest') return;
+            try {
+                localStorage.setItem(this.getDismissedKey(), JSON.stringify((ids || []).slice(0, 50)));
+            } catch (e) {}
+        },
         readItems: function () {
             if (resolveCurrentAuthUser() === 'guest') return [];
             try {
@@ -750,6 +769,8 @@
                     return { toastIcon: 'bi-stars text-warning', listIcon: 'bi-stars text-warning' };
                 case 'BOOKING_CANCELLED':
                     return { toastIcon: 'bi-x-circle-fill text-danger', listIcon: 'bi-x-circle-fill text-danger' };
+                case 'ROOM_NEEDS_CLEANING':
+                    return { toastIcon: 'bi-brush-fill text-warning', listIcon: 'bi-brush-fill text-warning' };
                 default:
                     return { toastIcon: 'bi-bell-fill text-warning', listIcon: 'bi-bell-fill text-secondary' };
             }
@@ -764,7 +785,8 @@
                 'Nhận phòng thành công': 'Checked In',
                 'Hoàn tất trả phòng': 'Check-out Completed'
             };
-            const t = titleMap[title] || title || '';
+            let t = titleMap[title] || title || '';
+            t = t.replace(/^Phòng (.+) cần dọn dẹp$/, 'Room $1 Needs Cleaning');
             let m = message || '';
             m = m.replace(
                 /^Đơn (\S+) đã thanh toán trước thành công và sẵn sàng đón tiếp\.$/,
@@ -790,12 +812,17 @@
                 /^Đơn (\S+) đã hoàn tất thanh toán\. Kính mời quý khách gửi đánh giá trải nghiệm!$/,
                 'Booking $1 has been settled. We invite you to share a review of your stay!'
             );
+            m = m.replace(
+                /^(.+) \(Tầng (\d+)\) đang chờ buồng phòng xử lý\.$/,
+                '$1 (Floor $2) is awaiting housekeeping.'
+            );
             return { title: t, message: m };
         },
         handleIncoming: function (payload) {
             if (!payload || resolveCurrentAuthUser() === 'guest') return;
+            const entryId = payload.notificationId || (String(Date.now()) + '_' + Math.random().toString(36).slice(2, 7));
             const entry = {
-                id: String(Date.now()) + '_' + Math.random().toString(36).slice(2, 7),
+                id: entryId,
                 eventType: payload.eventType || 'BOOKING_EVENT',
                 title: payload.title || (isEnLocale() ? 'Notification from UTEHotel' : 'Thông báo từ UTEHotel'),
                 message: payload.message || '',
@@ -804,7 +831,9 @@
                 timestamp: payload.timestamp || new Date().toISOString(),
                 read: false
             };
-            const items = this.readItems();
+            const dismissed = this.readDismissedIds().filter(function (id) { return id !== entryId; });
+            this.writeDismissedIds(dismissed);
+            const items = this.readItems().filter(function (it) { return it.id !== entryId; });
             items.unshift(entry);
             this.writeItems(items);
             this.renderUI();
@@ -826,8 +855,53 @@
             this.renderUI();
         },
         clearAll: function () {
+            const cleaningIds = this.readItems()
+                .map(function (it) { return it.id; })
+                .filter(function (id) { return typeof id === 'string' && id.indexOf('cleaning_') === 0; });
+            if (cleaningIds.length > 0) {
+                const merged = Array.from(new Set(this.readDismissedIds().concat(cleaningIds)));
+                this.writeDismissedIds(merged);
+            }
             this.writeItems([]);
             this.renderUI();
+        },
+        refreshHousekeepingNotifications: function () {
+            if (document.body.getAttribute('data-is-housekeeper') !== 'true') return;
+            const self = this;
+            fetch('/housekeeping/notifications', { credentials: 'same-origin', cache: 'no-store' })
+                .then(function (resp) { return resp.ok ? resp.json() : []; })
+                .then(function (serverAlerts) {
+                    if (!Array.isArray(serverAlerts)) return;
+                    const activeIds = new Set(serverAlerts.map(function (a) { return a.notificationId; }).filter(Boolean));
+                    const nextDismissed = self.readDismissedIds().filter(function (id) { return activeIds.has(id); });
+                    self.writeDismissedIds(nextDismissed);
+                    const dismissedSet = new Set(nextDismissed);
+
+                    const existing = self.readItems().filter(function (it) {
+                        return !(typeof it.id === 'string' && it.id.indexOf('cleaning_') === 0 && !activeIds.has(it.id));
+                    });
+                    const existingMap = new Map(existing.map(function (it) { return [it.id, it]; }));
+                    const added = [];
+                    serverAlerts.forEach(function (payload) {
+                        const nid = payload.notificationId;
+                        if (!nid || dismissedSet.has(nid) || existingMap.has(nid)) return;
+                        added.push({
+                            id: nid,
+                            eventType: payload.eventType || 'ROOM_NEEDS_CLEANING',
+                            title: payload.title || '',
+                            message: payload.message || '',
+                            bookingCode: '',
+                            targetUrl: self.resolveSafeUrl(payload.targetUrl),
+                            timestamp: payload.timestamp || '',
+                            read: false
+                        });
+                    });
+                    if (added.length > 0 || existing.length !== self.readItems().length) {
+                        self.writeItems(added.concat(existing));
+                        self.renderUI();
+                    }
+                })
+                .catch(function () {});
         },
         formatTimestamp: function (isoStr) {
             if (!isoStr) return '';
@@ -892,6 +966,7 @@
         init: function () {
             if (resolveCurrentAuthUser() === 'guest') return;
             this.renderUI();
+            this.refreshHousekeepingNotifications();
 
             const self = this;
             const markReadBtn = document.getElementById('navNotificationMarkReadBtn');

@@ -34,12 +34,21 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                     || !(authentication.getPrincipal() instanceof CustomUserDetails user)
                     || user.getBranchId() == null
                     || !parts[3].equals(user.getBranchId().toString())
-                    || user.getAuthorities().stream().noneMatch(a ->
-                        a.getAuthority().equals("ROLE_RECEPTIONIST") || a.getAuthority().equals("ROLE_MANAGER"))) {
+                    || !canSubscribeBranchTopic(user, parts[4])) {
                     throw new AccessDeniedException("Không có quyền theo dõi trạng thái chi nhánh này.");
                 }
                 return message;
             }
+        });
+    }
+
+    private boolean canSubscribeBranchTopic(CustomUserDetails user, String topicType) {
+        return user.getAuthorities().stream().anyMatch(authority -> {
+            String role = authority.getAuthority();
+            if ("ROLE_RECEPTIONIST".equals(role) || "ROLE_MANAGER".equals(role)) {
+                return true;
+            }
+            return "ROLE_HOUSEKEEPER".equals(role) && "rooms".equals(topicType);
         });
     }
 

@@ -213,6 +213,57 @@ h1, h2, h3, h4, h5, .font-serif {
     color: var(--ute-forest);
 }
 
+.ute-user-dropdown-menu {
+    min-width: 280px;
+    max-height: calc(100vh - 88px);
+    max-height: calc(100dvh - 88px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-top: 0;
+    padding-bottom: 0;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(36, 56, 44, 0.35) transparent;
+}
+
+.ute-user-dropdown-menu::-webkit-scrollbar {
+    width: 6px;
+}
+
+.ute-user-dropdown-menu::-webkit-scrollbar-thumb {
+    background-color: rgba(36, 56, 44, 0.35);
+    border-radius: 999px;
+}
+
+.ute-user-dropdown-menu .ute-dropdown-sticky-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: var(--ute-ivory);
+}
+
+.ute-user-dropdown-menu .ute-dropdown-sticky-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    background-color: #FFFFFF;
+    border-top: 1px solid var(--ute-border);
+}
+
+.ute-user-dropdown-menu .dropdown-header {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ute-sage);
+    padding: 0.45rem 1rem 0.2rem;
+}
+
+.ute-user-dropdown-menu .dropdown-item {
+    padding-top: 0.42rem;
+    padding-bottom: 0.42rem;
+    font-size: 0.88rem;
+}
+
 /* Buttons with Smooth Micro-interaction */
 .btn-ute-primary {
     background-color: var(--ute-charcoal);
@@ -400,6 +451,11 @@ h1, h2, h3, h4, h5, .font-serif {
         border-right: none;
         border-bottom: 1px solid var(--ute-border);
         padding-bottom: 0.75rem;
+    }
+
+    .ute-user-dropdown-menu {
+        max-height: 55vh;
+        max-height: 55dvh;
     }
 }
 

@@ -45,6 +45,31 @@ class WebSocketConfigTest {
             .isInstanceOf(AccessDeniedException.class);
     }
 
+    @Test
+    void housekeeperCanSubscribeOnlyToOwnBranchRooms() {
+        ChannelRegistration registration = mock(ChannelRegistration.class);
+        new WebSocketConfig().configureClientInboundChannel(registration);
+        var captor = org.mockito.ArgumentCaptor.forClass(ChannelInterceptor.class);
+        verify(registration).interceptors(captor.capture());
+        ChannelInterceptor guard = captor.getValue();
+
+        HotelBranch branch = new HotelBranch();
+        branch.setId(7L);
+        Account account = Account.builder().username("housekeeper")
+            .role(Role.ROLE_HOUSEKEEPER).branch(branch).isActive(true).build();
+        account.setId(43L);
+        CustomUserDetails user = new CustomUserDetails(account);
+        var authentication = new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+        MessageChannel channel = mock(MessageChannel.class);
+
+        assertThatCode(() -> guard.preSend(subscribe("/topic/branch/7/rooms", authentication), channel))
+            .doesNotThrowAnyException();
+        assertThatThrownBy(() -> guard.preSend(subscribe("/topic/branch/8/rooms", authentication), channel))
+            .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> guard.preSend(subscribe("/topic/branch/7/notifications", authentication), channel))
+            .isInstanceOf(AccessDeniedException.class);
+    }
+
     private Message<byte[]> subscribe(String destination, UsernamePasswordAuthenticationToken user) {
         StompHeaderAccessor headers = StompHeaderAccessor.create(StompCommand.SUBSCRIBE);
         headers.setDestination(destination);

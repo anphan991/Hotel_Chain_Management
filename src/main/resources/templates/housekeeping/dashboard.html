@@ -21,28 +21,55 @@
 
         <p th:if="${rooms == null}" class="alert alert-info mb-0"
            th:text="#{housekeeping.noBranch}">Tài khoản của bạn chưa được gán chi nhánh.</p>
-        <th:block th:unless="${rooms == null}">
-            <p th:if="${rooms.isEmpty()}" class="border rounded bg-white p-4 mb-0"
-               th:text="#{housekeeping.empty}">Hiện không có phòng nào chờ dọn.</p>
-            <ul th:unless="${rooms.isEmpty()}" class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 list-unstyled mb-0">
-                <li th:each="room : ${rooms}" class="col">
-                    <article class="card h-100 shadow-sm">
-                        <div class="card-body d-flex flex-column p-3 p-lg-4">
-                            <p class="text-muted mb-1" th:text="#{housekeeping.floor(${room.floor})}">Tầng 1</p>
-                            <h2 class="h4 mb-1" th:text="#{housekeeping.room(${room.number})}">Phòng 101</h2>
-                            <p class="mb-3" th:text="${room.roomType}">Hạng phòng</p>
-                            <form class="mt-auto" method="post"
-                                  th:action="@{/housekeeping/rooms/{roomId}/clean(roomId=${room.id})}">
-                                <button type="submit" class="btn btn-dark w-100 py-2" style="min-height: 44px;"
-                                        th:attr="aria-label=#{housekeeping.completeRoom(${room.number})}"
-                                        th:text="#{housekeeping.complete}">Hoàn tất dọn phòng</button>
-                            </form>
-                        </div>
-                    </article>
-                </li>
-            </ul>
-        </th:block>
+        <div th:unless="${rooms == null}"
+             id="housekeepingBoard"
+             data-housekeeping-board
+             th:attr="data-branch-id=${branchId},
+                      data-label-floor=#{housekeeping.floor('{0}')},
+                      data-label-room=#{housekeeping.room('{0}')},
+                      data-label-complete=#{housekeeping.complete},
+                      data-label-complete-room=#{housekeeping.completeRoom('{0}')},
+                      data-label-empty=#{housekeeping.empty},
+                      data-label-dirty=#{housekeeping.badge.dirty},
+                      data-label-cleaning=#{housekeeping.badge.cleaning},
+                      data-live-connecting=#{housekeeping.live.connecting},
+                      data-live-connected=#{housekeeping.live.connected},
+                      data-live-reconnecting=#{housekeeping.live.reconnecting},
+                      data-live-error=#{housekeeping.live.error}">
+            <p class="small text-muted mb-3" role="status" aria-live="polite"
+               data-housekeeping-connection th:text="#{housekeeping.live.connecting}">Đang kết nối cập nhật trực tiếp…</p>
+            <div data-housekeeping-list>
+                <p th:if="${rooms.isEmpty()}" class="border rounded bg-white p-4 mb-0"
+                   th:text="#{housekeeping.empty}">Hiện không có phòng nào chờ dọn.</p>
+                <ul th:unless="${rooms.isEmpty()}" class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 list-unstyled mb-0">
+                    <li th:each="room : ${rooms}" class="col">
+                        <article class="card h-100 shadow-sm">
+                            <div class="card-body d-flex flex-column p-3 p-lg-4">
+                                <div class="d-flex justify-content-between align-items-center mb-1 gap-2">
+                                    <p class="text-muted mb-0" th:text="#{housekeeping.floor(${room.floor})}">Tầng 1</p>
+                                    <span th:if="${room.cleaningStatus == 'DIRTY'}" class="badge bg-warning text-dark"
+                                          th:text="#{housekeeping.badge.dirty}">Cần dọn</span>
+                                    <span th:unless="${room.cleaningStatus == 'DIRTY'}" class="badge bg-info text-dark"
+                                          th:text="#{housekeeping.badge.cleaning}">Đang dọn</span>
+                                </div>
+                                <h2 class="h4 mb-1" th:text="#{housekeeping.room(${room.number})}">Phòng 101</h2>
+                                <p class="mb-3" th:text="${room.roomType}">Hạng phòng</p>
+                                <form class="mt-auto" method="post"
+                                      th:action="@{/housekeeping/rooms/{roomId}/clean(roomId=${room.id})}">
+                                    <button type="submit" class="btn btn-dark w-100 py-2" style="min-height: 44px;"
+                                            th:attr="aria-label=#{housekeeping.completeRoom(${room.number})}"
+                                            th:text="#{housekeeping.complete}">Hoàn tất dọn phòng</button>
+                                </form>
+                            </div>
+                        </article>
+                    </li>
+                </ul>
+            </div>
+        </div>
     </div>
 </div>
+<th:block layout:fragment="custom-js">
+    <script th:src="@{/js/pages/housekeeping-socket.js}"></script>
+</th:block>
 </body>
 </html>

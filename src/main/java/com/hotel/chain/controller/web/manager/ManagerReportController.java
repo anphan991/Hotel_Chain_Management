@@ -32,6 +32,53 @@ public class ManagerReportController {
 
     private final BranchReportService branchReportService;
     private final HotelBranchRepository branchRepository;
+    private final com.hotel.chain.service.BranchReportExcelExporter excelExporter;
+
+    @GetMapping("/revenue/export")
+    public org.springframework.http.ResponseEntity<byte[]> exportRevenueReport(
+        @AuthenticationPrincipal CustomUserDetails userDetails,
+        @Valid @ModelAttribute BranchReportRequest request,
+        BindingResult bindingResult,
+        @RequestParam(value = "branchId", required = false) Long requestedBranchId
+    ) {
+        Long branchId = resolveBranchId(userDetails, requestedBranchId);
+        normalizePeriodIfInvalid(request, bindingResult);
+
+        BranchReportResponseDTO report = branchReportService.generateBranchReport(
+            branchId, request.getMonth(), request.getYear());
+        byte[] xlsxBytes = excelExporter.exportMonthlyReport(
+            report, org.springframework.context.i18n.LocaleContextHolder.getLocale());
+
+        Object rawBranchId = report.getBranchId();
+        long exportBranchId = rawBranchId instanceof Number number
+            ? number.longValue()
+            : (branchId != null ? branchId : 0L);
+
+        String filename = String.format(
+            "branch-report-%d-%d-%02d.xlsx",
+            exportBranchId,
+            request.getYear(),
+            request.getMonth()
+        );
+
+        return org.springframework.http.ResponseEntity.ok()
+            .contentType(org.springframework.http.MediaType.parseMediaType(
+                com.hotel.chain.service.BranchReportExcelExporter.XLSX_MEDIA_TYPE))
+            .header(
+                org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                "attachment; filename=\"" + filename + "\"")
+            .body(xlsxBytes);
+    }
+
+    private boolean normalizePeriodIfInvalid(BranchReportRequest request, BindingResult bindingResult) {
+        if (bindingResult.hasErrors() || request.getMonth() == null || request.getYear() == null) {
+            LocalDate now = LocalDate.now();
+            request.setMonth(now.getMonthValue());
+            request.setYear(now.getYear());
+            return true;
+        }
+        return false;
+    }
 
     @GetMapping({"", "/", "/revenue"})
     public String revenueReport(
@@ -45,10 +92,7 @@ public class ManagerReportController {
         List<HotelBranch> allBranches = branchRepository.findByIsActiveTrueOrderByStarRatingDescIdAsc();
         boolean canSwitchBranch = userDetails == null || userDetails.getBranchId() == null;
 
-        if (bindingResult.hasErrors() || request.getMonth() == null || request.getYear() == null) {
-            LocalDate now = LocalDate.now();
-            request.setMonth(now.getMonthValue());
-            request.setYear(now.getYear());
+        if (normalizePeriodIfInvalid(request, bindingResult)) {
             model.addAttribute("errorMessage", "Tháng/năm không hợp lệ. Đã hiển thị báo cáo của tháng hiện tại.");
         }
 

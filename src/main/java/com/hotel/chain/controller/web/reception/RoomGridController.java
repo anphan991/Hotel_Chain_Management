@@ -52,4 +52,16 @@ public class RoomGridController {
         }
         return "redirect:/reception/room-grid";
     }
+
+    @PostMapping("/{roomId}/dirty")
+    public String markDirty(@AuthenticationPrincipal CustomUserDetails user, @PathVariable Long roomId,
+                            RedirectAttributes redirect) {
+        try {
+            grid.markDirty(user.getBranchId(), roomId);
+            redirect.addFlashAttribute("success", "Đã báo phòng cần dọn tới bộ phận Buồng phòng.");
+        } catch (FrontOfficeOperationException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/reception/room-grid";
+    }
 }

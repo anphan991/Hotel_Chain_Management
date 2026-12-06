@@ -59,7 +59,8 @@
 </head>
 <body class="d-flex flex-column min-vh-100 ute-body"
       th:attr="data-auth-user=${#authentication != null and #authentication.authenticated and #authentication.name != 'anonymousUser' ? #authentication.name : 'guest'},
-               data-can-customer-wishlist=${#authorization.expression('hasAnyRole(''CUSTOMER'',''ADMIN'')')}">
+               data-can-customer-wishlist=${#authorization.expression('hasAnyRole(''CUSTOMER'',''ADMIN'')')},
+               data-is-housekeeper=${#authorization.expression('hasRole(''HOUSEKEEPER'')')}">
 
     <!-- HTMX Top Loading Progress Bar -->
     <div id="htmx-progress-bar" class="ute-top-loader"></div>
