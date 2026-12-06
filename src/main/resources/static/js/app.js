@@ -1022,12 +1022,45 @@
         const expTitle = document.getElementById('expDisplayTitle');
         const expDesc = document.getElementById('expDisplayDesc');
         const expHighlight = document.getElementById('expDisplayHighlight');
+        const expBranchesLink = document.getElementById('expDisplayBranchesLink');
+        const expParticipatingBranches = document.getElementById('expParticipatingBranches');
+
+        function renderExperienceBranchChips(expKey) {
+            if (!expParticipatingBranches) return;
+            const map = window.__UTE_EXPERIENCE_BRANCHES__ || {};
+            const items = Array.isArray(map[expKey]) ? map[expKey] : [];
+            const frag = document.createDocumentFragment();
+            items.forEach(function (item) {
+                const a = document.createElement('a');
+                a.href = item.url || '/branches';
+                a.className = 'badge text-decoration-none fw-normal px-2 py-1';
+                a.style.backgroundColor = 'var(--ute-ivory)';
+                a.style.color = 'var(--ute-forest)';
+                a.style.border = '1px solid var(--ute-border)';
+
+                const pinIcon = document.createElement('i');
+                pinIcon.className = 'bi bi-geo-alt me-1';
+                const label = document.createElement('span');
+                label.textContent = item.branchName || '';
+                const arrowIcon = document.createElement('i');
+                arrowIcon.className = 'bi bi-arrow-up-right ms-1';
+
+                a.appendChild(pinIcon);
+                a.appendChild(label);
+                a.appendChild(arrowIcon);
+                frag.appendChild(a);
+            });
+            expParticipatingBranches.replaceChildren(frag);
+        }
 
         if (expButtons.length > 0 && expImg && expTitle) {
             expButtons.forEach(function (btn) {
                 btn.addEventListener('click', function () {
                     expButtons.forEach(function (b) { b.classList.remove('active'); });
                     btn.classList.add('active');
+
+                    const expKey = btn.getAttribute('data-exp-key') || '';
+                    const ctaHref = btn.getAttribute('data-cta-href');
 
                     expImg.style.opacity = '0.35';
                     setTimeout(function () {
@@ -1036,6 +1069,12 @@
                         expTitle.textContent = btn.getAttribute('data-title') || '';
                         expDesc.textContent = btn.getAttribute('data-desc') || '';
                         expHighlight.textContent = btn.getAttribute('data-highlight') || '';
+                        if (expBranchesLink && ctaHref) {
+                            expBranchesLink.href = ctaHref;
+                        }
+                        if (expKey) {
+                            renderExperienceBranchChips(expKey);
+                        }
                         expImg.style.opacity = '1';
                     }, 140);
                 });

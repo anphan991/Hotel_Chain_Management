@@ -101,6 +101,41 @@ class PublicPortalControllerTest {
 
         mockMvc.perform(get("/branches/{id}", 999999L))
             .andExpect(status().isNotFound());
+
+        // Kiểm tra luồng điều hướng Trải nghiệm từ Trang chủ -> Danh sách chi nhánh lọc theo experience -> Chi tiết chi nhánh
+        mockMvc.perform(get("/"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(Matchers.containsString("data-exp-key=\"coastal\"")))
+            .andExpect(content().string(Matchers.containsString("data-cta-href=\"/branches?experience=coastal\"")))
+            .andExpect(content().string(Matchers.containsString("id=\"expParticipatingBranches\"")))
+            .andExpect(content().string(Matchers.containsString("__UTE_EXPERIENCE_BRANCHES__")));
+
+        MvcResult coastalRes = mockMvc.perform(get("/branches").param("experience", "coastal"))
+            .andExpect(status().isOk())
+            .andExpect(view().name("public/branches/list"))
+            .andExpect(content().string(Matchers.containsString("UTEHotel Sanctuary Đà Nẵng")))
+            .andExpect(content().string(Matchers.containsString("Đang lọc theo trải nghiệm:")))
+            .andReturn();
+        @SuppressWarnings("unchecked")
+        List<BranchSummaryDTO> coastalBranches =
+            (List<BranchSummaryDTO>) coastalRes.getModelAndView().getModel().get("branches");
+        assertThat(coastalBranches).hasSize(1);
+        Long danangId = coastalBranches.get(0).getId();
+
+        mockMvc.perform(get("/branches/{id}", danangId).param("experience", "coastal"))
+            .andExpect(status().isOk())
+            .andExpect(view().name("public/branches/detail"))
+            .andExpect(content().string(Matchers.containsString("id=\"branch-experiences\"")))
+            .andExpect(content().string(Matchers.containsString("Đang chọn xem")));
+
+        // Param experience không hợp lệ tự rơi về danh sách đầy đủ, không lỗi 500
+        MvcResult unknownExpRes = mockMvc.perform(get("/branches").param("experience", "invalid-exp"))
+            .andExpect(status().isOk())
+            .andReturn();
+        @SuppressWarnings("unchecked")
+        List<BranchSummaryDTO> allFromInvalid =
+            (List<BranchSummaryDTO>) unknownExpRes.getModelAndView().getModel().get("branches");
+        assertThat(allFromInvalid).hasSameSizeAs(branches);
     }
 
     @Test
@@ -244,6 +279,17 @@ class PublicPortalControllerTest {
         mockMvc.perform(get("/branches").cookie(langCookie))
             .andExpect(status().isOk())
             .andExpect(content().string(Matchers.containsString("UTEHotel Collection Destinations")));
+
+        mockMvc.perform(get("/branches").param("experience", "coastal").cookie(langCookie))
+            .andExpect(status().isOk())
+            .andExpect(content().string(Matchers.containsString("Filtering by experience:")))
+            .andExpect(content().string(Matchers.containsString("UTEHotel Sanctuary Da Nang")));
+
+        Long danangBranchId = roomSearchService.getActiveBranches("Đà Nẵng").get(0).getId();
+        mockMvc.perform(get("/branches/{id}", danangBranchId).param("experience", "coastal").cookie(langCookie))
+            .andExpect(status().isOk())
+            .andExpect(content().string(Matchers.containsString("Signature Experiences at This Property")))
+            .andExpect(content().string(Matchers.containsString("Selected Experience")));
 
         mockMvc.perform(get("/rooms").cookie(langCookie))
             .andExpect(status().isOk())

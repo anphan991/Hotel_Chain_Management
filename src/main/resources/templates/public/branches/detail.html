@@ -37,6 +37,7 @@
         <div class="container d-flex justify-content-between align-items-center">
             <div class="d-flex gap-4">
                 <a href="#overview" th:text="#{branches.detail.subOverview}">Tổng quan</a>
+                <a href="#branch-experiences" th:text="#{branches.detail.subExperiences}">Trải nghiệm đặc trưng</a>
                 <a href="#accommodations" th:text="#{branches.detail.subRooms}">Hạng phòng và Villa</a>
                 <a href="#location" th:text="#{branches.detail.subLocation}">Vị trí và liên hệ</a>
             </div>
@@ -133,6 +134,42 @@
                             </div>
                         </div>
                         <div id="branchDetailLeafletMap" class="ute-map-canvas" style="height: 290px; width: 100%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TRẢI NGHIỆM ĐẶC TRƯNG TẠI CHI NHÁNH (PHƯƠNG ÁN 3) -->
+            <div id="branch-experiences" class="mb-5 pt-2" th:if="${not #lists.isEmpty(branchExperiences)}">
+                <div class="d-flex flex-wrap justify-content-between align-items-end mb-4">
+                    <div>
+                        <div class="ute-kicker-sage mb-1" th:text="#{branches.detail.expKicker}">Trải nghiệm nghỉ dưỡng tại điểm đến</div>
+                        <h3 class="font-serif fw-normal mb-0" th:text="#{branches.detail.expTitle}">Trải nghiệm đặc trưng tại chi nhánh</h3>
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6" th:each="exp : ${branchExperiences}">
+                        <div class="ute-card p-4 h-100 d-flex flex-column justify-content-between"
+                             th:attr="data-exp-card=${exp.key()}"
+                             th:style="${selectedExperience == exp.key() ? 'border: 2px solid var(--ute-forest) !important; background-color: #FAFBF9;' : ''}">
+                            <div>
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                    <span class="ute-kicker-sage" th:text="${#messages.msg(exp.kickerKey())}">01 - Wellness Spa bản địa</span>
+                                    <span th:if="${selectedExperience == exp.key()}"
+                                          class="badge fw-normal px-2 py-1"
+                                          style="background-color: var(--ute-forest); color: #fff;"
+                                          th:text="#{branches.detail.expSelected}">Đang chọn xem</span>
+                                </div>
+                                <h5 class="font-serif fw-normal mb-2" th:text="${#messages.msg(exp.fullTitleKey())}">Trị liệu thảo mộc tự nhiên</h5>
+                                <p class="small text-secondary mb-3" style="line-height: 1.7;" th:text="${#messages.msg(exp.descKey())}">Mô tả trải nghiệm...</p>
+                            </div>
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 border-top" style="border-color: var(--ute-border) !important;">
+                                <span class="ute-member-badge" th:text="${#messages.msg(exp.highlightKey())}">Điểm nhấn</span>
+                                <a th:href="@{/rooms(branchId=${branch.id}, checkIn=${checkIn}, checkOut=${checkOut})}"
+                                   class="small fw-semibold text-decoration-none text-dark">
+                                    <span th:text="#{branches.detail.expFindRooms}">Tìm phòng tại chi nhánh này</span> <i class="bi bi-arrow-right ms-1"></i>
+                                </a>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
