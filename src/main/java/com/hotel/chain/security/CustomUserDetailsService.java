@@ -17,6 +17,11 @@ public class CustomUserDetailsService implements UserDetailsService {
         this.accountRepository = accountRepository;
     }
 
+    @Transactional(readOnly = true)
+    public boolean isAccountActive(Long accountId) {
+        return accountRepository.existsByIdAndIsActiveTrue(accountId);
+    }
+
     @Override
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String identifier) throws UsernameNotFoundException {

@@ -2,11 +2,14 @@ package com.hotel.chain.repository;
 
 import com.hotel.chain.entity.Account;
 import com.hotel.chain.entity.enums.Role;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,6 +23,13 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     boolean existsByUsernameIgnoreCase(String username);
     boolean existsByEmailIgnoreCase(String email);
     List<Account> findByBranchId(Long branchId);
+    List<Account> findByBranchIdAndRoleInOrderByFullNameAscIdAsc(Long branchId, Collection<Role> roles);
+    boolean existsByIdAndIsActiveTrue(Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT a FROM Account a WHERE a.id = :id")
+    Optional<Account> findByIdForUpdate(@Param("id") Long id);
+
     List<Account> findByRole(Role role);
     Optional<Account> findByConfirmationToken(String confirmationToken);
     Optional<Account> findByPasswordResetToken(String passwordResetToken);

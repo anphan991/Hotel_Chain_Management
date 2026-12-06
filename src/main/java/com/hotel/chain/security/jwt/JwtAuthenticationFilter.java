@@ -1,12 +1,16 @@
 package com.hotel.chain.security.jwt;
 
+import com.hotel.chain.entity.enums.Role;
+import com.hotel.chain.security.CustomUserDetails;
 import com.hotel.chain.security.CustomUserDetailsService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
@@ -37,7 +41,21 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         FilterChain filterChain
     ) throws ServletException, IOException {
         try {
-            if (SecurityContextHolder.getContext().getAuthentication() == null) {
+            Authentication current = SecurityContextHolder.getContext().getAuthentication();
+            if (current != null && current.getPrincipal() instanceof CustomUserDetails staff
+                && (staff.getRole() == Role.ROLE_RECEPTIONIST || staff.getRole() == Role.ROLE_HOUSEKEEPER)
+                && !userDetailsService.isAccountActive(staff.getAccountId())) {
+                SecurityContextHolder.clearContext();
+                HttpSession session = request.getSession(false);
+                if (session != null) {
+                    session.invalidate();
+                }
+                Cookie expiredToken = new Cookie(jwtTokenProvider.getCookieName(), "");
+                expiredToken.setPath("/");
+                expiredToken.setMaxAge(0);
+                expiredToken.setHttpOnly(true);
+                response.addCookie(expiredToken);
+            } else if (current == null) {
                 String jwt = resolveToken(request);
                 if (StringUtils.hasText(jwt) && jwtTokenProvider.validateToken(jwt)) {
                     String username = jwtTokenProvider.getUsernameFromToken(jwt);
