@@ -2,23 +2,39 @@ package com.hotel.chain.service;
 
 import com.hotel.chain.dto.request.AmenityFormRequest;
 import com.hotel.chain.dto.request.ServiceCategoryFormRequest;
-import com.hotel.chain.entity.Amenity;
-import com.hotel.chain.entity.ServiceCategory;
+import com.hotel.chain.dto.response.AmenityAdminRowDTO;
+import com.hotel.chain.dto.response.ServiceCategoryAdminRowDTO;
 
 import java.util.List;
 
 /**
- * UC27 / REQ-032 - Quản trị danh mục dùng chung toàn chuỗi (Tiện nghi chuẩn và Nhóm dịch vụ).
+ * UC27 - Quản lý danh mục dùng chung (Amenity & ServiceCategory) cho Admin.
  */
 public interface SharedCatalogAdminService {
 
-    List<Amenity> getAllAmenities();
+    List<AmenityAdminRowDTO> listAmenities(String keyword, Boolean active);
 
-    Amenity saveAmenity(AmenityFormRequest form);
+    AmenityAdminRowDTO getAmenityRow(Long id);
 
-    Amenity toggleAmenityActive(Long amenityId);
+    AmenityAdminRowDTO createAmenity(AmenityFormRequest form);
 
-    List<ServiceCategory> getAllServiceCategories();
+    AmenityAdminRowDTO updateAmenity(Long id, AmenityFormRequest form);
 
-    ServiceCategory saveServiceCategory(ServiceCategoryFormRequest form);
+    AmenityAdminRowDTO saveAmenity(AmenityFormRequest form);
+
+    AmenityAdminRowDTO toggleAmenityActive(Long id);
+
+    void deleteAmenity(Long id);
+
+    List<ServiceCategoryAdminRowDTO> listCategories(String keyword);
+
+    ServiceCategoryAdminRowDTO getCategoryRow(Long id);
+
+    ServiceCategoryAdminRowDTO createCategory(ServiceCategoryFormRequest form);
+
+    ServiceCategoryAdminRowDTO updateCategory(Long id, ServiceCategoryFormRequest form);
+
+    ServiceCategoryAdminRowDTO saveServiceCategory(ServiceCategoryFormRequest form);
+
+    void deleteCategory(Long id);
 }

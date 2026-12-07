@@ -65,6 +65,13 @@ public interface HotelServiceRepository extends JpaRepository<HotelService, Long
         """)
     Optional<HotelService> findByIdWithCategoryAndBranch(@Param("id") Long id);
 
+    long countByCategoryId(Long categoryId);
+
+    boolean existsByCategoryId(Long categoryId);
+
+    @Query("SELECT hs.category.id, COUNT(hs.id) FROM HotelService hs GROUP BY hs.category.id")
+    List<Object[]> countServicesGroupedByCategoryId();
+
     boolean existsByBranchIdAndServiceCodeIgnoreCase(Long branchId, String serviceCode);
 
     boolean existsByBranchIdAndServiceCodeIgnoreCaseAndIdNot(Long branchId, String serviceCode, Long id);

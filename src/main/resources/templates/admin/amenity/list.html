@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Quản lý danh mục dùng chung - UTEHotel</title>
+</head>
+<body>
+<div layout:fragment="content" class="py-5">
+    <div class="container">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+            <div>
+                <div class="ute-kicker-sage mb-1">Quản trị toàn chuỗi (UC27)</div>
+                <h2 class="font-serif fw-normal mb-1">Quản lý danh mục dùng chung</h2>
+                <p class="text-muted small mb-0">
+                    Chuẩn hóa tiện nghi phòng và nhóm dịch vụ mẫu để các chi nhánh cùng sử dụng.
+                </p>
+            </div>
+            <div class="d-flex gap-2">
+                <a th:href="@{/admin/catalogs/amenities/new}" class="btn btn-ute-forest btn-sm">
+                    <i class="bi bi-plus-lg me-1"></i>Thêm tiện nghi mới
+                </a>
+                <a th:href="@{/admin/catalogs/categories/new}" class="btn btn-ute-outline btn-sm">
+                    <i class="bi bi-plus-lg me-1"></i>Thêm nhóm dịch vụ
+                </a>
+            </div>
+        </div>
+
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show rounded-1 small">
+            <i class="bi bi-check-circle-fill me-2"></i><span th:text="${successMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show rounded-1 small">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${errorMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <ul class="nav nav-pills mb-3 gap-2">
+            <li class="nav-item">
+                <a class="nav-link btn-sm" th:classappend="${activeTab == 'amenities'} ? 'active'"
+                   th:href="@{/admin/catalogs(tab='amenities')}">
+                    Tiện nghi chuẩn <span class="badge bg-light text-dark ms-1" th:text="${amenityTotalCount}">0</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link btn-sm" th:classappend="${activeTab == 'categories'} ? 'active'"
+                   th:href="@{/admin/catalogs(tab='categories')}">
+                    Nhóm dịch vụ mẫu <span class="badge bg-light text-dark ms-1" th:text="${categoryTotalCount}">0</span>
+                </a>
+            </li>
+        </ul>
+
+        <!-- ============ TAB TIỆN NGHI ============ -->
+        <th:block th:if="${activeTab == 'amenities'}">
+            <form th:action="@{/admin/catalogs}" method="get" class="bg-white border p-3 mb-4"
+                  style="border-color: var(--ute-border) !important;">
+                <input type="hidden" name="tab" value="amenities">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold text-muted small mb-1">Từ khóa</label>
+                        <input type="text" name="keyword" class="form-control form-control-sm" th:value="${keyword}"
+                               placeholder="Mã, tên hoặc mô tả tiện nghi">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold text-muted small mb-1">Trạng thái</label>
+                        <select name="active" class="form-select form-select-sm">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="true" th:selected="${selectedActive != null and selectedActive}">Đang kích hoạt</option>
+                            <option value="false" th:selected="${selectedActive != null and !selectedActive}">Đang tạm ẩn</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-ute-forest btn-sm w-100"><i class="bi bi-funnel me-1"></i>Lọc</button>
+                        <a th:href="@{/admin/catalogs(tab='amenities')}" class="btn btn-ute-outline btn-sm w-100">Xóa lọc</a>
+                    </div>
+                </div>
+            </form>
+
+            <div class="bg-white border" style="border-color: var(--ute-border) !important;">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead style="background-color: var(--ute-ivory);">
+                        <tr>
+                            <th class="ps-3">Icon</th>
+                            <th>Mã</th>
+                            <th>Tên tiện nghi</th>
+                            <th>Mô tả</th>
+                            <th>Sử dụng</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end pe-3">Thao tác</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="a : ${amenities}">
+                            <td class="ps-3">
+                                <i th:class="|bi ${a.iconClass} fs-5|"></i>
+                                <div class="text-muted" style="font-size: 0.7rem;" th:text="${a.iconClass}">bi-wifi</div>
+                            </td>
+                            <td><code th:text="${a.amenityCode}">WIFI</code></td>
+                            <td class="fw-semibold text-dark" th:text="${a.amenityName}">Tên</td>
+                            <td class="text-muted" th:text="${a.description}">Mô tả</td>
+                            <td><span class="badge bg-info-subtle text-info-emphasis" th:text="|${a.roomTypeUsageCount} hạng phòng|">0</span></td>
+                            <td>
+                                <span th:if="${a.active}" class="badge bg-success-subtle text-success-emphasis">Đang kích hoạt</span>
+                                <span th:if="${!a.active}" class="badge bg-secondary-subtle text-secondary-emphasis">Đang tạm ẩn</span>
+                            </td>
+                            <td class="text-end pe-3">
+                                <div class="d-inline-flex gap-1">
+                                    <a th:href="@{/admin/catalogs/amenities/{id}/edit(id=${a.id})}"
+                                       class="btn btn-outline-secondary btn-sm" title="Chỉnh sửa"><i class="bi bi-pencil-square"></i></a>
+                                    <form th:action="@{/admin/catalogs/amenities/{id}/toggle-active(id=${a.id})}" method="post" class="m-0">
+                                        <button type="submit" class="btn btn-sm"
+                                                th:classappend="${a.active} ? 'btn-outline-danger' : 'btn-outline-success'"
+                                                th:title="${a.active} ? 'Tạm ẩn' : 'Kích hoạt lại'">
+                                            <i class="bi" th:classappend="${a.active} ? 'bi-eye-slash' : 'bi-eye'"></i>
+                                        </button>
+                                    </form>
+                                    <form th:action="@{/admin/catalogs/amenities/{id}/delete(id=${a.id})}" method="post" class="m-0"
+                                          onsubmit="return confirm('Xóa tiện nghi này?');">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm"
+                                                th:disabled="${a.roomTypeUsageCount > 0}"
+                                                th:title="${a.roomTypeUsageCount > 0} ? 'Đang được hạng phòng sử dụng, hãy tạm ẩn thay vì xóa' : 'Xóa'">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(amenities)}">
+                            <td colspan="7" class="text-center text-muted py-4">Không có tiện nghi nào phù hợp.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </th:block>
+
+        <!-- ============ TAB NHÓM DỊCH VỤ ============ -->
+        <th:block th:if="${activeTab == 'categories'}">
+            <form th:action="@{/admin/catalogs}" method="get" class="bg-white border p-3 mb-4"
+                  style="border-color: var(--ute-border) !important;">
+                <input type="hidden" name="tab" value="categories">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold text-muted small mb-1">Từ khóa</label>
+                        <input type="text" name="keyword" class="form-control form-control-sm" th:value="${keyword}"
+                               placeholder="Tên hoặc mô tả nhóm dịch vụ">
+                    </div>
+                    <div class="col-md-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-ute-forest btn-sm w-100"><i class="bi bi-funnel me-1"></i>Lọc</button>
+                        <a th:href="@{/admin/catalogs(tab='categories')}" class="btn btn-ute-outline btn-sm w-100">Xóa lọc</a>
+                    </div>
+                </div>
+            </form>
+
+            <div class="bg-white border" style="border-color: var(--ute-border) !important;">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead style="background-color: var(--ute-ivory);">
+                        <tr>
+                            <th class="ps-3">Tên nhóm</th>
+                            <th>Mô tả</th>
+                            <th>Sử dụng</th>
+                            <th class="text-end pe-3">Thao tác</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="c : ${categories}">
+                            <td class="ps-3 fw-semibold text-dark" th:text="${c.categoryName}">Nhóm</td>
+                            <td class="text-muted" th:text="${c.description}">Mô tả</td>
+                            <td><span class="badge bg-info-subtle text-info-emphasis" th:text="|${c.serviceCount} dịch vụ|">0</span></td>
+                            <td class="text-end pe-3">
+                                <div class="d-inline-flex gap-1">
+                                    <a th:href="@{/admin/catalogs/categories/{id}/edit(id=${c.id})}"
+                                       class="btn btn-outline-secondary btn-sm" title="Chỉnh sửa"><i class="bi bi-pencil-square"></i></a>
+                                    <form th:action="@{/admin/catalogs/categories/{id}/delete(id=${c.id})}" method="post" class="m-0"
+                                          onsubmit="return confirm('Xóa nhóm dịch vụ này?');">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm"
+                                                th:disabled="${c.serviceCount > 0}"
+                                                th:title="${c.serviceCount > 0} ? 'Đang có dịch vụ tham chiếu, không thể xóa' : 'Xóa'">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(categories)}">
+                            <td colspan="4" class="text-center text-muted py-4">Không có nhóm dịch vụ nào phù hợp.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </th:block>
+    </div>
+</div>
+</body>
+</html>
