@@ -15,4 +15,8 @@ public class AmenityAdminRowDTO {
     private String description;
     private boolean active;
     private long roomTypeUsageCount;
+
+    public boolean getIsActive() {
+        return active;
+    }
 }

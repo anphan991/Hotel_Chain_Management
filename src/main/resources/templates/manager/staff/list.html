@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/main}">
+<head>
+  <title>Nhân viên chi nhánh - UTEHotel</title>
+</head>
+<body>
+<main layout:fragment="content" class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <p class="text-muted mb-1" th:text="${branchName}">Chi nhánh</p>
+      <h1 class="h2 font-serif fw-bold mb-0">Nhân viên chi nhánh</h1>
+    </div>
+    <a th:href="@{/manager/staff/new}" class="btn btn-ute-forest">
+      <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Thêm nhân viên
+    </a>
+  </div>
+
+  <div th:if="${successMessage}" class="alert alert-success" role="status" th:text="${successMessage}"></div>
+  <p th:if="${#lists.isEmpty(staff)}" class="card border-0 shadow-sm p-4">Chi nhánh chưa có nhân viên.</p>
+  <div th:unless="${#lists.isEmpty(staff)}" class="card border-0 shadow-sm">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <caption class="visually-hidden">Danh sách nhân viên chi nhánh</caption>
+        <thead class="table-light">
+        <tr>
+          <th scope="col">Nhân viên</th>
+          <th scope="col">Liên hệ</th>
+          <th scope="col">Vai trò</th>
+          <th scope="col">Trạng thái</th>
+          <th scope="col">Thao tác</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="person : ${staff}">
+          <th scope="row">
+            <span th:text="${person.fullName}"></span>
+            <small class="d-block fw-normal text-muted" th:text="${person.username}"></small>
+          </th>
+          <td>
+            <span th:text="${person.email}"></span>
+            <small th:if="${person.phone}" class="d-block text-muted" th:text="${person.phone}"></small>
+          </td>
+          <td th:text="${person.role.displayName}"></td>
+          <td>
+            <span class="badge" th:classappend="${person.active ? 'bg-success' : 'bg-secondary'}"
+                  th:text="${person.active ? 'Đang hoạt động' : 'Đã khóa'}"></span>
+          </td>
+          <td>
+            <div class="d-flex flex-wrap gap-2">
+              <a th:href="@{/manager/staff/{id}/edit(id=${person.id})}" class="btn btn-outline-secondary"
+                 th:aria-label="|Sửa thông tin của ${person.fullName}|">Sửa</a>
+              <form th:action="@{/manager/staff/{id}/toggle-active(id=${person.id})}" method="post">
+                <button type="submit" th:class="${person.active ? 'btn btn-outline-danger' : 'btn btn-outline-success'}"
+                        th:text="${person.active ? 'Khóa' : 'Mở khóa'}"
+                        th:aria-label="|${person.active ? 'Khóa' : 'Mở khóa'} tài khoản của ${person.fullName}|"></button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+</body>
+</html>

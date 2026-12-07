@@ -18,13 +18,16 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
  * UC27 - Quản lý danh mục dùng chung: Amenity & ServiceCategory.
+ * Hỗ trợ cả giao diện 1 trang (/admin/catalog) và giao diện tách tab (/admin/catalogs, /admin/amenities).
  */
 @Controller
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminCatalogController {
 
+    private static final String REDIRECT_SINGLE_PAGE = "redirect:/admin/catalog";
     private static final String REDIRECT_AMENITIES = "redirect:/admin/catalogs?tab=amenities";
     private static final String REDIRECT_CATEGORIES = "redirect:/admin/catalogs?tab=categories";
+    private static final String SINGLE_PAGE_VIEW = "admin/catalog";
     private static final String AMENITY_FORM_VIEW = "admin/amenity/form";
     private static final String CATEGORY_FORM_VIEW = "admin/amenity/category-form";
 
@@ -35,6 +38,92 @@ public class AdminCatalogController {
         this.catalogService = catalogService;
         this.mapper = mapper;
     }
+
+    // ===================== Single-Page (/admin/catalog) =====================
+
+    @GetMapping("/admin/catalog")
+    public String showCatalogPage(Model model) {
+        if (!model.containsAttribute("amenityForm")) {
+            model.addAttribute("amenityForm", AmenityFormRequest.builder()
+                .iconClass("bi-check2-circle")
+                .isActive(true)
+                .build());
+        }
+        if (!model.containsAttribute("categoryForm")) {
+            model.addAttribute("categoryForm", new ServiceCategoryFormRequest());
+        }
+        populateSinglePageModel(model);
+        return SINGLE_PAGE_VIEW;
+    }
+
+    @PostMapping("/admin/catalog/amenities/save")
+    public String saveAmenity(
+        @Valid @ModelAttribute("amenityForm") AmenityFormRequest form,
+        BindingResult bindingResult,
+        Model model,
+        RedirectAttributes redirectAttributes
+    ) {
+        if (!bindingResult.hasErrors()) {
+            try {
+                AmenityAdminRowDTO saved = catalogService.saveAmenity(form);
+                redirectAttributes.addFlashAttribute("successMessage",
+                    "Đã lưu tiện nghi chuẩn '" + saved.getAmenityName() + "' (" + saved.getAmenityCode() + ").");
+                return REDIRECT_SINGLE_PAGE;
+            } catch (DuplicateResourceException ex) {
+                bindingResult.rejectValue(ex.getField(), "duplicate", ex.getMessage());
+            } catch (ResourceNotFoundException | IllegalArgumentException ex) {
+                model.addAttribute("errorMessage", ex.getMessage());
+            }
+        }
+        model.addAttribute("categoryForm", new ServiceCategoryFormRequest());
+        populateSinglePageModel(model);
+        return SINGLE_PAGE_VIEW;
+    }
+
+    @PostMapping("/admin/catalog/amenities/{id}/toggle")
+    public String toggleAmenitySinglePage(
+        @PathVariable("id") Long amenityId,
+        RedirectAttributes redirectAttributes
+    ) {
+        try {
+            AmenityAdminRowDTO updated = catalogService.toggleAmenityActive(amenityId);
+            String state = updated.isActive() ? "kích hoạt" : "tạm ẩn";
+            redirectAttributes.addFlashAttribute("successMessage",
+                "Đã " + state + " tiện nghi '" + updated.getAmenityName() + "'.");
+        } catch (ResourceNotFoundException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return REDIRECT_SINGLE_PAGE;
+    }
+
+    @PostMapping("/admin/catalog/categories/save")
+    public String saveServiceCategory(
+        @Valid @ModelAttribute("categoryForm") ServiceCategoryFormRequest form,
+        BindingResult bindingResult,
+        Model model,
+        RedirectAttributes redirectAttributes
+    ) {
+        if (!bindingResult.hasErrors()) {
+            try {
+                ServiceCategoryAdminRowDTO saved = catalogService.saveServiceCategory(form);
+                redirectAttributes.addFlashAttribute("successMessage",
+                    "Đã lưu nhóm dịch vụ chung '" + saved.getCategoryName() + "'.");
+                return REDIRECT_SINGLE_PAGE;
+            } catch (DuplicateResourceException ex) {
+                bindingResult.rejectValue(ex.getField(), "duplicate", ex.getMessage());
+            } catch (ResourceNotFoundException | IllegalArgumentException ex) {
+                model.addAttribute("errorMessage", ex.getMessage());
+            }
+        }
+        model.addAttribute("amenityForm", AmenityFormRequest.builder()
+            .iconClass("bi-check2-circle")
+            .isActive(true)
+            .build());
+        populateSinglePageModel(model);
+        return SINGLE_PAGE_VIEW;
+    }
+
+    // ===================== Tabbed (/admin/catalogs & /admin/amenities) =====================
 
     @GetMapping({"/admin/catalogs", "/admin/amenities"})
     public String list(
@@ -241,6 +330,12 @@ public class AdminCatalogController {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }
         return REDIRECT_CATEGORIES;
+    }
+
+    private void populateSinglePageModel(Model model) {
+        model.addAttribute("amenities", catalogService.listAmenities(null, null));
+        model.addAttribute("categories", catalogService.listCategories(null));
+        model.addAttribute("pageTitle", "Quản lý danh mục dùng chung toàn chuỗi");
     }
 
     private void prepareAmenityForm(Model model, Long id) {

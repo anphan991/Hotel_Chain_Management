@@ -1,5 +1,6 @@
 package com.hotel.chain.controller.web.pub;
 
+import com.hotel.chain.service.BranchExperienceCatalog;
 import com.hotel.chain.service.I18nTextService;
 
 import com.hotel.chain.dto.response.BranchDetailDTO;
@@ -24,15 +25,21 @@ import java.util.stream.Collectors;
 public class BranchPublicController {
 
     private final RoomSearchService roomSearchService;
+    private final BranchExperienceCatalog experienceCatalog;
 
-    public BranchPublicController(RoomSearchService roomSearchService) {
+    public BranchPublicController(
+        RoomSearchService roomSearchService,
+        BranchExperienceCatalog experienceCatalog
+    ) {
         this.roomSearchService = roomSearchService;
+        this.experienceCatalog = experienceCatalog;
     }
 
     @GetMapping
     public String listBranches(
         @RequestParam(required = false) String city,
         @RequestParam(required = false) String collection,
+        @RequestParam(required = false) String experience,
         Model model
     ) {
         List<BranchSummaryDTO> allBranches = roomSearchService.getActiveBranches(null);
@@ -47,6 +54,13 @@ public class BranchPublicController {
                 .collect(Collectors.toList());
         }
 
+        BranchExperienceCatalog.ExperienceDefinition activeExperience =
+            experienceCatalog.findByKey(experience).orElse(null);
+        String selectedExperience = activeExperience != null ? activeExperience.key() : null;
+        if (activeExperience != null) {
+            filteredBranches = experienceCatalog.filterBranches(activeExperience.key(), filteredBranches);
+        }
+
         List<String> availableCities = allBranches.stream()
             .map(BranchSummaryDTO::getCity)
             .filter(Objects::nonNull)
@@ -57,8 +71,11 @@ public class BranchPublicController {
             I18nTextService.isCurrentLocaleEn() ? "UTEHotel Collection Destinations" : "Hệ Thống Điểm Đến UTEHotel Toàn Quốc");
         model.addAttribute("branches", filteredBranches);
         model.addAttribute("availableCities", availableCities);
+        model.addAttribute("allExperiences", experienceCatalog.getAllExperiences());
+        model.addAttribute("activeExperience", activeExperience);
         model.addAttribute("selectedCity", city);
         model.addAttribute("selectedCollection", collection);
+        model.addAttribute("selectedExperience", selectedExperience);
 
         return "public/branches/list";
     }
@@ -68,6 +85,7 @@ public class BranchPublicController {
         @PathVariable("id") Long branchId,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkIn,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOut,
+        @RequestParam(required = false) String experience,
         Model model
     ) {
         LocalDate effCheckIn = checkIn != null ? checkIn : LocalDate.now().plusDays(1);
@@ -89,10 +107,19 @@ public class BranchPublicController {
             .filter(b -> !b.getId().equals(branchId))
             .collect(Collectors.toList());
 
+        List<BranchExperienceCatalog.ExperienceDefinition> branchExperiences =
+            experienceCatalog.experiencesForCollection(branch.getCollectionSlug());
+        String selectedExperience = experienceCatalog.findByKey(experience)
+            .filter(def -> experienceCatalog.supportsCollection(def.key(), branch.getCollectionSlug()))
+            .map(BranchExperienceCatalog.ExperienceDefinition::key)
+            .orElse(null);
+
         model.addAttribute("pageTitle",
             I18nTextService.localizeBranchName(branch.getBranchName(), I18nTextService.isCurrentLocaleEn()));
         model.addAttribute("branch", branch);
         model.addAttribute("otherBranches", otherBranches);
+        model.addAttribute("branchExperiences", branchExperiences);
+        model.addAttribute("selectedExperience", selectedExperience);
         model.addAttribute("checkIn", effCheckIn);
         model.addAttribute("checkOut", effCheckOut);
         model.addAttribute("minDate", LocalDate.now());

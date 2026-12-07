@@ -3,7 +3,9 @@ package com.hotel.chain.controller.web.manager;
 import com.hotel.chain.dto.request.RoomFormRequest;
 import com.hotel.chain.dto.request.RoomTypeFormRequest;
 import com.hotel.chain.entity.enums.RoomStatus;
+import com.hotel.chain.exception.FrontOfficeOperationException;
 import com.hotel.chain.security.CustomUserDetails;
+import com.hotel.chain.service.RoomGridService;
 import com.hotel.chain.service.RoomTypeService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +25,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class ManagerRoomController {
 
     private final RoomTypeService roomTypeService;
+    private final RoomGridService roomGridService;
 
     // Helper giải quyết branchId an toàn
     private Long resolveBranchId(CustomUserDetails userDetails) {
@@ -139,6 +142,21 @@ public class ManagerRoomController {
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         }
-        return "redirect:/manager/rooms";
+        return "redirect:/manager/rooms?tab=rooms";
+    }
+
+    @PostMapping("/rooms/{id}/dirty")
+    public String markRoomDirty(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable("id") Long roomId,
+            RedirectAttributes redirectAttributes) {
+        Long branchId = resolveBranchId(userDetails);
+        try {
+            roomGridService.markDirty(branchId, roomId);
+            redirectAttributes.addFlashAttribute("successMessage", "Đã báo phòng cần dọn tới bộ phận Buồng phòng!");
+        } catch (FrontOfficeOperationException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        return "redirect:/manager/rooms?tab=rooms";
     }
 }

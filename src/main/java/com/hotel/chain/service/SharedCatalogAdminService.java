@@ -20,6 +20,8 @@ public interface SharedCatalogAdminService {
 
     AmenityAdminRowDTO updateAmenity(Long id, AmenityFormRequest form);
 
+    AmenityAdminRowDTO saveAmenity(AmenityFormRequest form);
+
     AmenityAdminRowDTO toggleAmenityActive(Long id);
 
     void deleteAmenity(Long id);
@@ -31,6 +33,8 @@ public interface SharedCatalogAdminService {
     ServiceCategoryAdminRowDTO createCategory(ServiceCategoryFormRequest form);
 
     ServiceCategoryAdminRowDTO updateCategory(Long id, ServiceCategoryFormRequest form);
+
+    ServiceCategoryAdminRowDTO saveServiceCategory(ServiceCategoryFormRequest form);
 
     void deleteCategory(Long id);
 }

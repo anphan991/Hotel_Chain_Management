@@ -83,9 +83,8 @@
                         <div class="col-lg-6">
                             <div class="ute-kicker-sage mb-2" th:text="#{branches.filterCity}">Lọc theo thành phố</div>
                             <div class="d-flex flex-wrap gap-2">
-                                <a th:href="@{/branches(collection=${selectedCollection})}"
-                                   hx-get="/branches"
-                                   th:attr="hx-vals=${selectedCollection != null ? '{&quot;collection&quot;:&quot;' + selectedCollection + '&quot;}' : '{}'}"
+                                <a th:href="@{/branches(collection=${selectedCollection}, experience=${selectedExperience})}"
+                                   th:attr="hx-get=@{/branches(collection=${selectedCollection}, experience=${selectedExperience})}"
                                    hx-target="#branchDirectoryContainer"
                                    hx-select="#branchDirectoryContainer"
                                    hx-swap="outerHTML"
@@ -96,8 +95,8 @@
                                     Tất cả thành phố
                                 </a>
                                 <a th:each="c : ${availableCities}"
-                                   th:href="@{/branches(city=${c}, collection=${selectedCollection})}"
-                                   th:attr="hx-get=@{/branches(city=${c}, collection=${selectedCollection})}"
+                                   th:href="@{/branches(city=${c}, collection=${selectedCollection}, experience=${selectedExperience})}"
+                                   th:attr="hx-get=@{/branches(city=${c}, collection=${selectedCollection}, experience=${selectedExperience})}"
                                    hx-target="#branchDirectoryContainer"
                                    hx-select="#branchDirectoryContainer"
                                    hx-swap="outerHTML"
@@ -112,8 +111,8 @@
                         <div class="col-lg-6">
                             <div class="ute-kicker-sage mb-2" th:text="#{branches.filterCollection}">Lọc theo bộ sưu tập</div>
                             <div class="d-flex flex-wrap gap-2">
-                                <a th:href="@{/branches(city=${selectedCity})}"
-                                   th:attr="hx-get=@{/branches(city=${selectedCity})}"
+                                <a th:href="@{/branches(city=${selectedCity}, experience=${selectedExperience})}"
+                                   th:attr="hx-get=@{/branches(city=${selectedCity}, experience=${selectedExperience})}"
                                    hx-target="#branchDirectoryContainer"
                                    hx-select="#branchDirectoryContainer"
                                    hx-swap="outerHTML"
@@ -123,8 +122,8 @@
                                    th:text="#{branches.allCollections}">
                                     Tất cả bộ sưu tập
                                 </a>
-                                <a th:href="@{/branches(city=${selectedCity}, collection='sanctuary')}"
-                                   th:attr="hx-get=@{/branches(city=${selectedCity}, collection='sanctuary')}"
+                                <a th:href="@{/branches(city=${selectedCity}, collection='sanctuary', experience=${selectedExperience})}"
+                                   th:attr="hx-get=@{/branches(city=${selectedCity}, collection='sanctuary', experience=${selectedExperience})}"
                                    hx-target="#branchDirectoryContainer"
                                    hx-select="#branchDirectoryContainer"
                                    hx-swap="outerHTML"
@@ -133,8 +132,8 @@
                                    th:classappend="${selectedCollection == 'sanctuary' ? 'btn-ute-forest' : 'btn-ute-outline'}">
                                     Sanctuary Resorts
                                 </a>
-                                <a th:href="@{/branches(city=${selectedCity}, collection='heritage')}"
-                                   th:attr="hx-get=@{/branches(city=${selectedCity}, collection='heritage')}"
+                                <a th:href="@{/branches(city=${selectedCity}, collection='heritage', experience=${selectedExperience})}"
+                                   th:attr="hx-get=@{/branches(city=${selectedCity}, collection='heritage', experience=${selectedExperience})}"
                                    hx-target="#branchDirectoryContainer"
                                    hx-select="#branchDirectoryContainer"
                                    hx-swap="outerHTML"
@@ -143,8 +142,8 @@
                                    th:classappend="${selectedCollection == 'heritage' ? 'btn-ute-forest' : 'btn-ute-outline'}">
                                     Heritage Collection
                                 </a>
-                                <a th:href="@{/branches(city=${selectedCity}, collection='residence')}"
-                                   th:attr="hx-get=@{/branches(city=${selectedCity}, collection='residence')}"
+                                <a th:href="@{/branches(city=${selectedCity}, collection='residence', experience=${selectedExperience})}"
+                                   th:attr="hx-get=@{/branches(city=${selectedCity}, collection='residence', experience=${selectedExperience})}"
                                    hx-target="#branchDirectoryContainer"
                                    hx-select="#branchDirectoryContainer"
                                    hx-swap="outerHTML"
@@ -155,7 +154,56 @@
                                 </a>
                             </div>
                         </div>
+                        <div class="col-12 pt-3 border-top" style="border-color: var(--ute-border) !important;">
+                            <div class="ute-kicker-sage mb-2" th:text="#{branches.filterExperience}">Lọc theo trải nghiệm đặc trưng</div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <a th:href="@{/branches(city=${selectedCity}, collection=${selectedCollection})}"
+                                   th:attr="hx-get=@{/branches(city=${selectedCity}, collection=${selectedCollection})}"
+                                   hx-target="#branchDirectoryContainer"
+                                   hx-select="#branchDirectoryContainer"
+                                   hx-swap="outerHTML"
+                                   hx-push-url="true"
+                                   class="btn btn-sm"
+                                   th:classappend="${selectedExperience == null ? 'btn-ute-forest' : 'btn-ute-outline'}"
+                                   th:text="#{branches.allExperiences}">
+                                    Tất cả trải nghiệm
+                                </a>
+                                <a th:each="exp : ${allExperiences}"
+                                   th:href="@{/branches(city=${selectedCity}, collection=${selectedCollection}, experience=${exp.key()})}"
+                                   th:attr="hx-get=@{/branches(city=${selectedCity}, collection=${selectedCollection}, experience=${exp.key()})}"
+                                   hx-target="#branchDirectoryContainer"
+                                   hx-select="#branchDirectoryContainer"
+                                   hx-swap="outerHTML"
+                                   hx-push-url="true"
+                                   class="btn btn-sm"
+                                   th:classappend="${selectedExperience == exp.key() ? 'btn-ute-forest' : 'btn-ute-outline'}"
+                                   th:text="${#messages.msg(exp.tagKey())}">
+                                    01 - Wellness Spa
+                                </a>
+                            </div>
+                        </div>
                     </div>
+                </div>
+
+                <!-- BANNER NGỮ CẢNH KHI LỌC THEO TRẢI NGHIỆM -->
+                <div th:if="${activeExperience != null}"
+                     class="p-3 px-4 mb-4 bg-white border d-flex flex-wrap justify-content-between align-items-center gap-3"
+                     style="border-left: 4px solid var(--ute-forest) !important; border-color: var(--ute-border) !important;">
+                    <div>
+                        <div class="ute-kicker-sage mb-1" th:text="#{branches.activeExpPrefix}">Đang lọc theo trải nghiệm:</div>
+                        <div class="font-serif fs-5 text-dark" th:text="${#messages.msg(activeExperience.fullTitleKey())}">Chèo kayak đón bình minh</div>
+                        <div class="small text-muted mt-1" th:text="${#messages.msg(activeExperience.descKey())}">Mô tả trải nghiệm...</div>
+                    </div>
+                    <a th:href="@{/branches(city=${selectedCity}, collection=${selectedCollection})}"
+                       th:attr="hx-get=@{/branches(city=${selectedCity}, collection=${selectedCollection})}"
+                       hx-target="#branchDirectoryContainer"
+                       hx-select="#branchDirectoryContainer"
+                       hx-swap="outerHTML"
+                       hx-push-url="true"
+                       class="btn btn-ute-outline btn-sm"
+                       th:text="#{branches.clearExpFilter}">
+                        Xem tất cả chi nhánh
+                    </a>
                 </div>
 
                 <!-- KHI KHÔNG TÌM THẤY CHI NHÁNH -->
@@ -191,9 +239,19 @@
                                 <p class="text-secondary small mb-3">
                                     <i class="bi bi-telephone me-1"></i>Hotline: <strong th:text="${branch.phone}">024-38221133</strong>
                                 </p>
-                                <p class="text-muted small flex-grow-1 mb-3" style="line-height: 1.65;" th:text="${@i18n.branchDesc(branch.branchCode, branch.description)}">Mô tả chi nhánh...</p>
+                                <p class="text-muted small mb-3" style="line-height: 1.65;" th:text="${@i18n.branchDesc(branch.branchCode, branch.description)}">Mô tả chi nhánh...</p>
 
-                                <div class="p-3 mb-3 d-flex justify-content-between align-items-center small" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
+                                <div class="d-flex flex-wrap gap-1 mb-3">
+                                    <a th:each="exp : ${@experienceCatalog.experiencesForCollection(branch.collectionSlug)}"
+                                       th:href="@{/branches/{id}(id=${branch.id}, experience=${exp.key()})} + '#branch-experiences'"
+                                       class="badge text-decoration-none fw-normal px-2 py-1"
+                                       th:style="${selectedExperience == exp.key() ? 'background-color: var(--ute-forest); color: #fff;' : 'background-color: var(--ute-ivory); color: var(--ute-forest); border: 1px solid var(--ute-border);'}"
+                                       th:text="${#messages.msg(exp.tagKey())}">
+                                        01 - Wellness Spa
+                                    </a>
+                                </div>
+
+                                <div class="p-3 mb-3 mt-auto d-flex justify-content-between align-items-center small" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
                                     <span>
                                         <strong th:text="${branch.roomTypeCount}">3</strong> <span th:text="#{home.branches.roomTypes}">hạng phòng</span> -
                                         <span th:text="${branch.totalPhysicalRooms}">5</span> <span th:text="${branch.totalPhysicalRooms == 1 ? #messages.msg('common.room') : #messages.msg('common.rooms')}">phòng</span>
@@ -203,14 +261,14 @@
                                     </span>
                                 </div>
 
-                                <div class="d-flex gap-2 mt-auto">
+                                <div class="d-flex gap-2">
                                     <button type="button"
                                             class="btn btn-ute-outline btn-sm px-2"
                                             th:title="#{branches.locateMap}"
                                             th:attr="onclick=${'window.focusBranchOnMap(' + branch.latitude + ',' + branch.longitude + ',' + iter.index + ')'}">
                                         <i class="bi bi-crosshair"></i>
                                     </button>
-                                    <a th:href="@{/branches/{id}(id=${branch.id})}" class="btn btn-ute-outline btn-sm flex-grow-1 text-center" th:text="#{common.detail}">
+                                    <a th:href="@{/branches/{id}(id=${branch.id}, experience=${selectedExperience})}" class="btn btn-ute-outline btn-sm flex-grow-1 text-center" th:text="#{common.detail}">
                                         Chi tiết
                                     </a>
                                     <a th:href="@{/rooms(branchId=${branch.id})}" class="btn btn-ute-primary btn-sm flex-grow-1 text-center" th:text="#{home.branches.viewRooms}">
@@ -221,6 +279,7 @@
                         </div>
                     </div>
                 </div>
+                <script id="branchDirectoryJson" type="application/json" th:inline="javascript">/*[[${branches}]]*/ []</script>
             </div>
 
         </div>
@@ -458,44 +517,62 @@
                 .replace('Lê Duẩn', 'Le Duan Blvd.');
         }
 
-        // 3. Branch Hotel Markers
+        // 3. Branch Hotel Markers (re-rendered cleanly on initial load & HTMX filter swaps)
         const markers = [];
-        branchesData.forEach(function (b, idx) {
-            if (!b.latitude || !b.longitude) return;
+        function renderBranchMarkers(list) {
+            while (markers.length > 0) {
+                map.removeLayer(markers.pop());
+            }
+            if (!Array.isArray(list)) return;
+            list.forEach(function (b, idx) {
+                if (!b.latitude || !b.longitude) return;
 
-            const shortCity = b.city
-                ? (isEnBranchesMap
-                    ? String(b.city).replace('TP. Hồ Chí Minh', 'Saigon').replace('Hà Nội', 'Ha Noi').replace('Đà Nẵng', 'Da Nang')
-                    : b.city.replace('TP. Hồ Chí Minh', 'Sài Gòn'))
-                : ((isEnBranchesMap ? 'Branch ' : 'Chi nhánh ') + (idx + 1));
-            const icon = L.divIcon({
-                className: 'custom-pin-wrap',
-                html:
-                    '<div class="ute-map-pin-pill">' +
-                        '<span class="ute-map-pin-num">' + (idx + 1) + '</span>' +
-                        '<span>' + shortCity + '</span>' +
-                    '</div>',
-                iconSize: [110, 32],
-                iconAnchor: [55, 16]
-            });
+                const shortCity = b.city
+                    ? (isEnBranchesMap
+                        ? String(b.city).replace('TP. Hồ Chí Minh', 'Saigon').replace('Hà Nội', 'Ha Noi').replace('Đà Nẵng', 'Da Nang')
+                        : b.city.replace('TP. Hồ Chí Minh', 'Sài Gòn'))
+                    : ((isEnBranchesMap ? 'Branch ' : 'Chi nhánh ') + (idx + 1));
+                const icon = L.divIcon({
+                    className: 'custom-pin-wrap',
+                    html:
+                        '<div class="ute-map-pin-pill">' +
+                            '<span class="ute-map-pin-num">' + (idx + 1) + '</span>' +
+                            '<span>' + shortCity + '</span>' +
+                        '</div>',
+                    iconSize: [110, 32],
+                    iconAnchor: [55, 16]
+                });
 
-            const displayBranchName = txBranchNameJs(b.branchName);
-            const popupHtml =
-                '<div>' +
-                    '<img src="' + b.imageUrl + '" style="width:100%;height:115px;object-fit:cover;" alt="' + displayBranchName + '">' +
-                    '<div style="padding:12px;">' +
-                        '<div style="font-size:10px;text-transform:uppercase;letter-spacing:1.4px;color:#556658;font-weight:700;">' + (b.collectionName || '') + '</div>' +
-                        '<div style="font-family:Playfair Display,serif;font-size:15px;font-weight:600;margin:2px 0 4px;color:#191816;">' + displayBranchName + '</div>' +
-                        '<div style="font-size:12px;color:#5D5850;margin-bottom:10px;">' + txBranchAddrJs(b.address) + ', ' + txBranchCityJs(b.city) + '</div>' +
-                        '<div style="display:flex;gap:6px;">' +
-                            '<a href="/branches/' + b.id + '" style="flex:1;text-align:center;padding:6px 8px;background:#191816;color:#fff;text-decoration:none;font-size:11px;font-weight:600;text-transform:uppercase;">' + branchDetailLabel + '</a>' +
-                            '<a href="/rooms?branchId=' + b.id + '" style="flex:1;text-align:center;padding:6px 8px;background:#24382C;color:#fff;text-decoration:none;font-size:11px;font-weight:600;text-transform:uppercase;">' + branchViewRoomsLabel + '</a>' +
+                const displayBranchName = txBranchNameJs(b.branchName);
+                const popupHtml =
+                    '<div>' +
+                        '<img src="' + b.imageUrl + '" style="width:100%;height:115px;object-fit:cover;" alt="' + displayBranchName + '">' +
+                        '<div style="padding:12px;">' +
+                            '<div style="font-size:10px;text-transform:uppercase;letter-spacing:1.4px;color:#556658;font-weight:700;">' + (b.collectionName || '') + '</div>' +
+                            '<div style="font-family:Playfair Display,serif;font-size:15px;font-weight:600;margin:2px 0 4px;color:#191816;">' + displayBranchName + '</div>' +
+                            '<div style="font-size:12px;color:#5D5850;margin-bottom:10px;">' + txBranchAddrJs(b.address) + ', ' + txBranchCityJs(b.city) + '</div>' +
+                            '<div style="display:flex;gap:6px;">' +
+                                '<a href="/branches/' + b.id + '" style="flex:1;text-align:center;padding:6px 8px;background:#191816;color:#fff;text-decoration:none;font-size:11px;font-weight:600;text-transform:uppercase;">' + branchDetailLabel + '</a>' +
+                                '<a href="/rooms?branchId=' + b.id + '" style="flex:1;text-align:center;padding:6px 8px;background:#24382C;color:#fff;text-decoration:none;font-size:11px;font-weight:600;text-transform:uppercase;">' + branchViewRoomsLabel + '</a>' +
+                            '</div>' +
                         '</div>' +
-                    '</div>' +
-                '</div>';
+                    '</div>';
 
-            const marker = L.marker([b.latitude, b.longitude], { icon: icon }).addTo(map).bindPopup(popupHtml);
-            markers.push(marker);
+                const marker = L.marker([b.latitude, b.longitude], { icon: icon }).addTo(map).bindPopup(popupHtml);
+                markers.push(marker);
+            });
+        }
+        renderBranchMarkers(branchesData);
+
+        document.body.addEventListener('htmx:afterSettle', function () {
+            const jsonEl = document.getElementById('branchDirectoryJson');
+            if (!jsonEl) return;
+            try {
+                const updatedBranches = JSON.parse(jsonEl.textContent || '[]');
+                renderBranchMarkers(updatedBranches);
+            } catch (ignored) {
+                // Keep existing markers if payload cannot be parsed
+            }
         });
 
         window.focusBranchOnMap = function (lat, lng, idx) {

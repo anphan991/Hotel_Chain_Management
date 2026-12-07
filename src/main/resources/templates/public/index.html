@@ -201,8 +201,10 @@
             <div class="row g-4 align-items-stretch ute-reveal">
                 <div class="col-lg-5 d-flex flex-column gap-2">
                     <button type="button" class="experience-tab-btn active"
+                            data-exp-key="wellness"
                             data-img="https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1200&q=85"
-                            th:attr="data-kicker=#{home.exp.tab1.kicker},
+                            th:attr="data-cta-href=@{/branches(experience='wellness')},
+                                     data-kicker=#{home.exp.tab1.kicker},
                                      data-title=#{home.exp.tab1.fullTitle},
                                      data-desc=#{home.exp.tab1.desc},
                                      data-highlight=#{home.exp.tab1.highlight}">
@@ -212,8 +214,10 @@
                     </button>
 
                     <button type="button" class="experience-tab-btn"
+                            data-exp-key="dining"
                             data-img="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1200&q=85"
-                            th:attr="data-kicker=#{home.exp.tab2.kicker},
+                            th:attr="data-cta-href=@{/branches(experience='dining')},
+                                     data-kicker=#{home.exp.tab2.kicker},
                                      data-title=#{home.exp.tab2.fullTitle},
                                      data-desc=#{home.exp.tab2.desc},
                                      data-highlight=#{home.exp.tab2.highlight}">
@@ -223,8 +227,10 @@
                     </button>
 
                     <button type="button" class="experience-tab-btn"
+                            data-exp-key="coastal"
                             data-img="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=85"
-                            th:attr="data-kicker=#{home.exp.tab3.kicker},
+                            th:attr="data-cta-href=@{/branches(experience='coastal')},
+                                     data-kicker=#{home.exp.tab3.kicker},
                                      data-title=#{home.exp.tab3.fullTitle},
                                      data-desc=#{home.exp.tab3.desc},
                                      data-highlight=#{home.exp.tab3.highlight}">
@@ -234,8 +240,10 @@
                     </button>
 
                     <button type="button" class="experience-tab-btn"
+                            data-exp-key="earthlab"
                             data-img="https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=1200&q=85"
-                            th:attr="data-kicker=#{home.exp.tab4.kicker},
+                            th:attr="data-cta-href=@{/branches(experience='earthlab')},
+                                     data-kicker=#{home.exp.tab4.kicker},
                                      data-title=#{home.exp.tab4.fullTitle},
                                      data-desc=#{home.exp.tab4.desc},
                                      data-highlight=#{home.exp.tab4.highlight}">
@@ -262,12 +270,31 @@
                                     Phục hồi sự cân bằng thân tâm qua các bài trị liệu bằng tinh dầu thảo mộc tự nhiên, phòng Yoga ngoài trời hướng vịnh cùng liệu trình chăm sóc giấc ngủ chuyên sâu.
                                 </p>
                             </div>
-                            <div class="d-flex flex-wrap justify-content-between align-items-center pt-3 border-top" style="border-color: var(--ute-border) !important;">
-                                <span id="expDisplayHighlight" class="ute-member-badge" th:text="#{home.exp.tab1.highlight}">Spa Pavilion riêng tư - Liệu trình 60 đến 90 phút</span>
-                                <a th:href="@{/branches}" class="small fw-semibold text-decoration-none text-dark">
-                                    <span th:text="#{home.exp.viewBranches}">Xem chi nhánh áp dụng</span> <i class="bi bi-arrow-right ms-1"></i>
-                                </a>
+                            <div class="pt-3 border-top" style="border-color: var(--ute-border) !important;">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                    <span id="expDisplayHighlight" class="ute-member-badge" th:text="#{home.exp.tab1.highlight}">Spa Pavilion riêng tư - Liệu trình 60 đến 90 phút</span>
+                                    <a id="expDisplayBranchesLink"
+                                       th:href="@{/branches(experience='wellness')}"
+                                       class="small fw-semibold text-decoration-none text-dark">
+                                        <span th:text="#{home.exp.viewBranches}">Xem chi nhánh áp dụng</span> <i class="bi bi-arrow-right ms-1"></i>
+                                    </a>
+                                </div>
+                                <div class="d-flex flex-wrap align-items-center gap-2 mt-3"
+                                     th:if="${not #lists.isEmpty(defaultExperienceLinks)}">
+                                    <span class="small text-muted" th:text="#{home.exp.branchesLabel}">Áp dụng tại:</span>
+                                    <div id="expParticipatingBranches" class="d-inline-flex flex-wrap gap-2">
+                                        <a th:each="bLink : ${defaultExperienceLinks}"
+                                           th:href="${bLink.url}"
+                                           class="badge text-decoration-none fw-normal px-2 py-1"
+                                           style="background-color: var(--ute-ivory); color: var(--ute-forest); border: 1px solid var(--ute-border);">
+                                            <i class="bi bi-geo-alt me-1"></i><span th:text="${bLink.branchName}">UTEHotel Sanctuary Đà Nẵng</span> <i class="bi bi-arrow-up-right ms-1"></i>
+                                        </a>
+                                    </div>
+                                </div>
                             </div>
+                            <script th:inline="javascript">
+                                window.__UTE_EXPERIENCE_BRANCHES__ = /*[[${experienceBranches}]]*/ {};
+                            </script>
                         </div>
                     </div>
                 </div>

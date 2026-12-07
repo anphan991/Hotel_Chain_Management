@@ -100,6 +100,15 @@ public class SharedCatalogAdminServiceImpl implements SharedCatalogAdminService 
     @Override
     @Transactional
     @CacheEvict(value = ACTIVE_AMENITIES_CACHE, allEntries = true)
+    public AmenityAdminRowDTO saveAmenity(AmenityFormRequest form) {
+        return form.getId() != null
+            ? updateAmenity(form.getId(), form)
+            : createAmenity(form);
+    }
+
+    @Override
+    @Transactional
+    @CacheEvict(value = ACTIVE_AMENITIES_CACHE, allEntries = true)
     public AmenityAdminRowDTO toggleAmenityActive(Long id) {
         Amenity amenity = findAmenity(id);
         amenity.setIsActive(!Boolean.TRUE.equals(amenity.getIsActive()));
@@ -160,6 +169,14 @@ public class SharedCatalogAdminServiceImpl implements SharedCatalogAdminService 
         mapper.updateCategory(category, form);
         ServiceCategory saved = categoryRepository.save(category);
         return mapper.toCategoryRowDto(saved, hotelServiceRepository.countByCategoryId(id));
+    }
+
+    @Override
+    @Transactional
+    public ServiceCategoryAdminRowDTO saveServiceCategory(ServiceCategoryFormRequest form) {
+        return form.getId() != null
+            ? updateCategory(form.getId(), form)
+            : createCategory(form);
     }
 
     @Override

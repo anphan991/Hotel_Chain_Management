@@ -73,8 +73,8 @@ Base Path: `/api/auth`
   "username": "tuannv",
   "email": "tuan.nguyen@gmail.com",
   "phone": "0912345678",
-  "password": "Password@123",
-  "confirmPassword": "Password@123"
+  "password": "123456",
+  "confirmPassword": "123456"
 }
 ```
 - **Responses:**
@@ -90,8 +90,8 @@ Base Path: `/api/auth`
 - **Request Body:**
 ```json
 {
-  "usernameOrEmail": "tuannv",
-  "password": "Password@123",
+  "usernameOrEmail": "customer1",
+  "password": "123456",
   "rememberMe": true
 }
 ```
@@ -123,7 +123,7 @@ Base Path: `/api/auth`
 
 #### 1.3 `POST /api/auth/logout` - Đăng xuất
 - **Quyền truy cập:** Authenticated
-- **Nguồn truy vết:** `UC03`, `REQ-002`
+- **Nguồn truy vết:** `UC03`, `REQ-003`
 - **Responses:**
   - `200 OK`: Xóa cookie `ACCESS_TOKEN` và thu hồi phiên.
 
@@ -131,16 +131,16 @@ Base Path: `/api/auth`
 
 #### 1.4 `GET /api/auth/me` - Lấy thông tin tài khoản đang đăng nhập
 - **Quyền truy cập:** Authenticated
-- **Nguồn truy vết:** `UC04`, `AUTH04`, `REQ-003`
+- **Nguồn truy vết:** `UC11`, `AUTH04`, `REQ-012`
 - **Responses:**
   - `200 OK`: Trả về chi tiết Account + thông tin Customer/Nhân sự đi kèm.
 
 ---
 
-#### 1.5 `PUT /api/auth/profile` - Cập nhật hồ sơ cá nhân
+#### 1.5 `PUT /api/auth/profile` & `POST /api/auth/avatar` - Cập nhật hồ sơ cá nhân & Ảnh đại diện
 - **Quyền truy cập:** Authenticated
-- **Nguồn truy vết:** `UC04`, `AUTH04`, `REQ-003`
-- **Request Body:**
+- **Nguồn truy vết:** `UC11`, `UC30`, `AUTH04`, `REQ-012`
+- **Request Body (`PUT /api/auth/profile`):**
 ```json
 {
   "fullName": "Nguyễn Văn Tuấn",
@@ -151,18 +151,18 @@ Base Path: `/api/auth`
 }
 ```
 - **Responses:**
-  - `200 OK`: Cập nhật thành công.
-  - `400 Bad Request`: CCCD không đúng định dạng 12 chữ số.
+  - `200 OK`: Cập nhật thành công (`POST /api/auth/avatar` nhận `multipart/form-data` tải ảnh lên Cloudinary / `/uploads/**`).
+  - `400 Bad Request`: Dữ liệu hoặc CCCD không đúng định dạng.
 
 ---
 
 #### 1.6 `PUT /api/auth/change-password` - Đổi mật khẩu
 - **Quyền truy cập:** Authenticated
-- **Nguồn truy vết:** `UC04`, `REQ-004`
+- **Nguồn truy vết:** `UC12`, `AUTH04`, `REQ-013`
 - **Request Body:**
 ```json
 {
-  "currentPassword": "Password@123",
+  "currentPassword": "123456",
   "newPassword": "NewPassword@456",
   "confirmNewPassword": "NewPassword@456"
 }
@@ -170,6 +170,16 @@ Base Path: `/api/auth`
 - **Responses:**
   - `200 OK`: Đổi mật khẩu thành công.
   - `400 Bad Request`: Mật khẩu hiện tại không đúng.
+
+---
+
+#### 1.7 `GET /api/auth/confirm`, `POST /api/auth/forgot-password` & `POST /api/auth/reset-password` - Xác nhận tài khoản & Khôi phục mật khẩu OTP
+- **Quyền truy cập:** Public (`PermitAll`)
+- **Nguồn truy vết:** `UC01`, `UC04`, `UC31`, `AUTH03`, `REQ-001`, `REQ-004`
+- **Mô tả:**
+  - `GET /api/auth/confirm?token=...`: Kích hoạt tài khoản qua token email đăng ký.
+  - `POST /api/auth/forgot-password`: Gửi mã OTP đặt lại mật khẩu có hiệu lực 15 phút về email.
+  - `POST /api/auth/reset-password`: Xác thực OTP và cập nhật mật khẩu mới đã mã hóa BCrypt.
 
 ---
 
@@ -229,10 +239,10 @@ Base Path: `/api/public`
 
 #### 2.6 `POST /api/public/newsletter/subscribe` - Đăng ký nhận tin khuyến mãi
 - **Quyền truy cập:** Public
-- **Nguồn truy vết:** `UC14`, `PUB06`, `REQ-019`
+- **Nguồn truy vết:** `UC06`, `PUB06`, `REQ-044`
 - **Request Body:** `{ "email": "khachhang@gmail.com" }`
 - **Responses:**
-  - `200 OK`: Ghi nhận thành công.
+  - `200 OK`: Ghi nhận thành công vào bảng `newsletter_subscribers`.
 
 ---
 
@@ -333,13 +343,19 @@ Base Path: `/api/bookings` & `/api/payments`
 
 ---
 
-#### 3.5 `GET /api/bookings/lookup` - Tra cứu đơn đặt bằng mã công khai
+#### 3.5 `GET /api/bookings/lookup` & Các endpoint bổ trợ Booking/PayOS
 - **Quyền truy cập:** Public
-- **Nguồn truy vết:** `UC13`, `BK04`, `REQ-013`
-- **Query Params:** `bookingCode` (string), `phone` (string)
+- **Nguồn truy vết:** `UC09`, `UC10`, `UC13`, `BK04`, `REQ-010`, `REQ-011`, `REQ-014`
+- **Query Params (`GET /api/bookings/lookup`):** `bookingCode` (string), `phone` (string)
 - **Responses:**
   - `200 OK`: Thông tin tóm tắt đơn đặt, trạng thái thanh toán, chi tiết các phòng.
   - `404 Not Found`: Không tìm thấy đơn khớp với mã và SĐT.
+- **Các endpoint bổ trợ đã cài đặt trong `BookingApiController` & `PaymentApiController`:**
+  - `POST /api/bookings/quote`: Báo giá động (giá mùa vụ + ưu đãi hạng VIP + điểm quy đổi + dịch vụ bổ sung).
+  - `GET /api/bookings/hold/{holdSessionId}`: Kiểm tra thời hạn còn lại của phiên giữ phòng 15 phút.
+  - `GET /api/bookings/session-items` & `DELETE /api/bookings/{bookingCode}/items/{detailId}`: Xem/xóa phòng trong phiên checkout hiện tại.
+  - `GET /api/bookings/{bookingCode}/status` & `POST /api/bookings/{bookingCode}/cancel`: Tra cứu trạng thái/hủy đơn theo mã.
+  - `GET /api/payments/status`, `GET /api/payments/vietqr-image`, `POST /api/payments/sandbox-confirm`, `POST /api/payments/release-lock`: Polling trạng thái cọc PayOS, render ảnh VietQR, xác nhận sandbox và nhả khóa phòng.
 
 ---
 
@@ -348,7 +364,7 @@ Base Path: `/api/customer`
 
 #### 4.1 `GET /api/customer/bookings` - Lịch sử đặt phòng của tôi
 - **Quyền truy cập:** `ROLE_CUSTOMER`
-- **Nguồn truy vết:** `UC11`, `CUST01`, `REQ-012`
+- **Nguồn truy vết:** `UC13`, `CUST01`, `REQ-014`
 - **Query Params:** `status` (PENDING / CONFIRMED / CHECKED_IN / CHECKED_OUT / CANCELLED), `page`, `size`
 - **Responses:**
   - `200 OK`: Danh sách các đơn đặt phòng của tài khoản đang đăng nhập có phân trang.
@@ -357,7 +373,7 @@ Base Path: `/api/customer`
 
 #### 4.2 `POST /api/customer/bookings/{id}/cancel` - Khách hàng yêu cầu hủy đơn đặt
 - **Quyền truy cập:** `ROLE_CUSTOMER`
-- **Nguồn truy vết:** `UC12`, `CUST02`, `REQ-014`
+- **Nguồn truy vết:** `UC14`, `CUST02`, `REQ-015`
 - **Request Body:** `{ "reason": "Có việc đột xuất không thể đi" }`
 - **Responses:**
   - `200 OK`:
@@ -385,10 +401,10 @@ Base Path: `/api/customer`
 
 ---
 
-#### 4.4 `POST /api/customer/wishlist/toggle` - Thêm / Bỏ lưu phòng yêu thích
+#### 4.4 `POST /api/customer/wishlist/toggle` & `POST /api/customer/wishlist/sync` - Thêm / Bỏ lưu / Đồng bộ phòng yêu thích
 - **Quyền truy cập:** `ROLE_CUSTOMER`
 - **Nguồn truy vết:** `UC16`, `CUST03`, `REQ-018`
-- **Request Body:** `{ "roomTypeId": 2 }`
+- **Request Body (`toggle`):** `{ "roomTypeId": 2 }`
 - **Responses:**
   - `200 OK`: `{ "inWishlist": true, "message": "Đã thêm vào danh sách yêu thích" }`
 
@@ -396,8 +412,9 @@ Base Path: `/api/customer`
 
 #### 4.5 `POST /api/customer/bookings/{id}/review` - Viết đánh giá sau lưu trú
 - **Quyền truy cập:** `ROLE_CUSTOMER`
-- **Nguồn truy vết:** `UC15`, `CUST04`, `REQ-016`
-- **Request Body:**
+- **Nguồn truy vết:** `UC15`, `UC30`, `CUST04`, `REQ-016`
+- **Content-Type:** Hỗ trợ cả `application/json` lẫn `multipart/form-data` (kèm ảnh tải lên).
+- **Request Body (JSON):**
 ```json
 {
   "ratingStars": 5,
@@ -406,17 +423,18 @@ Base Path: `/api/customer`
 }
 ```
 - **Responses:**
-  - `201 Created`: Tạo bài đánh giá thành công (trạng thái `PENDING` chờ duyệt).
+  - `201 Created`: Tạo bài đánh giá thành công (trạng thái `PENDING` hoặc `APPROVED` tùy cấu hình `app.reviews.auto-approve`).
   - `400 Bad Request`: Chưa hoàn tất lưu trú (`CHECKED_OUT`) hoặc đã từng đánh giá rồi.
 
 ---
 
 ### Group 5: Vận Hành Lễ Tân & Buồng Phòng (Front Office Operations - `FO`)
-Base Path: `/api/branch/{branchId}/operations`
 
-#### 5.1 `GET /api/branch/{branchId}/rooms/grid` - Ma trận sơ đồ phòng Realtime
+> **Ghi chú kiến trúc triển khai:** Các nghiệp vụ trong Group 5, 6, 7 hiện được triển khai chính bằng **Server-Side Rendered Spring MVC (Thymeleaf)** dưới các route `/reception/**`, `/housekeeping/**`, `/manager/**` và `/admin/**` (riêng sơ đồ phòng có endpoint JSON `GET /reception/room-grid/data`). Các đường dẫn `/api/branch/**` và `/api/admin/**` dưới đây mô tả hợp đồng REST API mở rộng dự kiến nếu tách client SPA/Mobile.
+
+#### 5.1 `GET /reception/room-grid/data` *(REST dự kiến: `GET /api/branch/{branchId}/rooms/grid`)* - Ma trận sơ đồ phòng Realtime
 - **Quyền truy cập:** `ROLE_RECEPTIONIST`, `ROLE_MANAGER`, `ROLE_ADMIN`
-- **Nguồn truy vết:** `UC17`, `FO01`, `REQ-020`, `REQ-038`
+- **Nguồn truy vết:** `UC17`, `FO01`, `REQ-020`, `REQ-037`
 - **Responses:**
   - `200 OK`:
 ```json
@@ -450,11 +468,11 @@ Base Path: `/api/branch/{branchId}/operations`
 
 ---
 
-#### 5.2 `PUT /api/branch/{branchId}/rooms/{roomId}/status` - Đổi trạng thái phòng
+#### 5.2 `POST /housekeeping/rooms/{roomId}/clean` & `POST /reception/room-grid/{roomId}/clean` *(REST dự kiến: `PUT /api/branch/{branchId}/rooms/{roomId}/status`)* - Đổi trạng thái phòng & dọn phòng
 - **Quyền truy cập:** `ROLE_RECEPTIONIST`, `ROLE_HOUSEKEEPER`, `ROLE_MANAGER`, `ROLE_ADMIN`
-- **Nguồn truy vết:** `UC17`, `FO01`, `REQ-020`
-- **Mô tả:** Cập nhật trạng thái và tự động phát sóng (broadcast) sự kiện WebSocket đến toàn bộ lễ tân đang trực.
-- **Request Body:**
+- **Nguồn truy vết:** `UC17`, `FO01`, `FO07`, `REQ-020`
+- **Mô tả:** Cập nhật trạng thái phòng / xác nhận dọn sạch và tự động phát sóng (broadcast) sự kiện WebSocket tới `/topic/branch/{branchId}/rooms`.
+- **Request Body (REST dự kiến):**
 ```json
 {
   "status": "MAINTENANCE",
@@ -463,13 +481,13 @@ Base Path: `/api/branch/{branchId}/operations`
 }
 ```
 - **Responses:**
-  - `200 OK`: Cập nhật thành công.
+  - `200 OK` (hoặc `302 Redirect` với form MVC): Cập nhật thành công.
 
 ---
 
-#### 5.3 `POST /api/branch/{branchId}/bookings/walk-in` - Đặt phòng trực tiếp tại quầy
+#### 5.3 `POST /reception/walk-in` *(REST dự kiến: `POST /api/branch/{branchId}/bookings/walk-in`)* - Đặt phòng trực tiếp tại quầy
 - **Quyền truy cập:** `ROLE_RECEPTIONIST`, `ROLE_MANAGER`
-- **Nguồn truy vết:** `UC21`, `FO02`, `REQ-021`, `REQ-027`
+- **Nguồn truy vết:** `UC32`, `FO02`, `REQ-042`
 - **Request Body:**
 ```json
 {
@@ -541,17 +559,17 @@ Base Path: `/api/branch/{branchId}/operations`
 ---
 
 ### Group 6: Quản Lý Chi Nhánh (Branch Management - `MGR`)
-Base Path: `/api/branch/{branchId}/management`
+> **Triển khai thực tế (Spring MVC):** `/manager/rooms`, `/manager/pricing`, `/manager/services`, `/manager/reports/revenue`, `/manager/vip-policy`. *(Các route `/api/branch/**` bên dưới là hợp đồng REST mở rộng dự kiến.)*
 
 #### 6.1 `GET /api/branch/{branchId}/dashboard` - Số liệu KPI chi nhánh
 - **Quyền truy cập:** `ROLE_MANAGER`, `ROLE_ADMIN`
-- **Nguồn truy vết:** `UC26`, `MGR01`, `REQ-024`
+- **Nguồn truy vết:** `UC22`, `MGR01`, `REQ-027`
 - **Responses:**
   - `200 OK`: Tỷ lệ lấp đầy hôm nay (%), doanh thu tháng, số lượt khách check-in hôm nay, cảnh báo phòng dọn dẹp.
 
 ---
 
-#### 6.2 `POST /api/branch/{branchId}/room-types` - Thêm mới hạng phòng
+#### 6.2 `POST /manager/room-types/save` *(REST dự kiến: `POST /api/branch/{branchId}/room-types`)* - Thêm mới hạng phòng
 - **Quyền truy cập:** `ROLE_MANAGER`, `ROLE_ADMIN`
 - **Nguồn truy vết:** `UC18`, `MGR02`, `REQ-021`, `REQ-022`
 - **Request Body:**
@@ -571,13 +589,13 @@ Base Path: `/api/branch/{branchId}/management`
 }
 ```
 - **Responses:**
-  - `201 Created`: Tạo mới thành công.
+  - `201 Created` (hoặc `302 Redirect` với form MVC): Tạo mới thành công.
 
 ---
 
-#### 6.3 `POST /api/branch/{branchId}/price-lists` - Thiết lập bảng giá mùa vụ
+#### 6.3 `POST /manager/pricing/save` *(REST dự kiến: `POST /api/branch/{branchId}/price-lists`)* - Thiết lập bảng giá mùa vụ
 - **Quyền truy cập:** `ROLE_MANAGER`, `ROLE_ADMIN`
-- **Nguồn truy vết:** `UC19`, `MGR03`, `REQ-020`
+- **Nguồn truy vết:** `UC19`, `MGR03`, `REQ-024`
 - **Request Body:**
 ```json
 {
@@ -589,33 +607,33 @@ Base Path: `/api/branch/{branchId}/management`
 }
 ```
 - **Responses:**
-  - `201 Created`: Lưu bảng giá có hiệu lực.
+  - `201 Created` (hoặc `302 Redirect` với form MVC): Lưu bảng giá có hiệu lực.
 
 ---
 
-#### 6.4 `GET /api/branch/{branchId}/reports` - Báo cáo doanh thu & Công suất
+#### 6.4 `GET /manager/reports/revenue` *(REST dự kiến: `GET /api/branch/{branchId}/reports`)* - Báo cáo doanh thu & Công suất
 - **Quyền truy cập:** `ROLE_MANAGER`, `ROLE_ADMIN`
-- **Nguồn truy vết:** `UC26`, `MGR06`, `REQ-024`
-- **Query Params:** `month` (1-12), `year` (YYYY)
+- **Nguồn truy vết:** `UC22`, `MGR06`, `REQ-027`
+- **Query Params:** `from`, `to` (hoặc `month`, `year`), `branchId` (cho Admin)
 - **Responses:**
   - `200 OK`: Dữ liệu phân rã theo ngày: doanh thu phòng, doanh thu dịch vụ, công suất sử dụng (%).
 
 ---
 
 ### Group 7: Quản Trị Toàn Chuỗi (Chain Administration - `ADM`)
-Base Path: `/api/admin`
+> **Triển khai thực tế (Spring MVC):** `/admin/branches/**`, `/admin/accounts/**`, `/admin/vip-policy/**`, `/admin/reviews/**`. *(Các route `/api/admin/**` bên dưới là hợp đồng REST mở rộng dự kiến.)*
 
-#### 7.1 `GET /api/admin/dashboard` - KPI toàn chuỗi
+#### 7.1 `GET /api/admin/dashboard` *(dự kiến)* - KPI toàn chuỗi
 - **Quyền truy cập:** `ROLE_ADMIN`
-- **Nguồn truy vết:** `UC29`, `ADM01`, `REQ-029`, `REQ-031`
+- **Nguồn truy vết:** `UC23`, `ADM01`, `REQ-028`
 - **Responses:**
   - `200 OK`: Tổng doanh thu toàn chuỗi, tổng số chi nhánh, tổng lượng khách lưu trú, biểu đồ tăng trưởng theo quý.
 
 ---
 
-#### 7.2 `POST /api/admin/branches` - Thêm chi nhánh mới
+#### 7.2 `POST /admin/branches` *(REST dự kiến: `POST /api/admin/branches`)* - Thêm chi nhánh mới
 - **Quyền truy cập:** `ROLE_ADMIN`
-- **Nguồn truy vết:** `UC27`, `ADM02`, `REQ-029`
+- **Nguồn truy vết:** `UC24`, `UC30`, `ADM02`, `REQ-029`
 - **Request Body:**
 ```json
 {
@@ -631,13 +649,13 @@ Base Path: `/api/admin`
 }
 ```
 - **Responses:**
-  - `201 Created`: Tạo chi nhánh thành công.
+  - `201 Created` (hoặc `302 Redirect` với `AdminBranchController`): Tạo chi nhánh thành công.
 
 ---
 
-#### 7.3 `PUT /api/admin/accounts/{id}/role` - Phân quyền tài khoản
+#### 7.3 `POST /admin/accounts/**` *(REST dự kiến: `PUT /api/admin/accounts/{id}/role`)* - Quản trị tài khoản & Phân quyền
 - **Quyền truy cập:** `ROLE_ADMIN`
-- **Nguồn truy vết:** `UC28`, `ADM03`, `REQ-030`
+- **Nguồn truy vết:** `UC25`, `ADM03`, `REQ-030`
 - **Request Body:**
 ```json
 {
@@ -646,29 +664,30 @@ Base Path: `/api/admin`
 }
 ```
 - **Responses:**
-  - `200 OK`: Cập nhật vai trò và chi nhánh công tác của nhân sự.
+  - `200 OK` (hoặc `302 Redirect` với `AdminAccountController`): Cập nhật vai trò, chi nhánh công tác (đối với `ROLE_MANAGER`) và trạng thái tài khoản.
 
 ---
 
-#### 7.4 `PUT /api/admin/reviews/{id}/status` - Duyệt / Ẩn đánh giá của khách
+#### 7.4 `POST /admin/reviews/{id}/status` *(REST dự kiến: `PUT /api/admin/reviews/{id}/status`)* - Duyệt / Ẩn đánh giá của khách
 - **Quyền truy cập:** `ROLE_ADMIN`
-- **Nguồn truy vết:** `UC08`, `ADM06`, `REQ-033`
-- **Request Body:** `{ "status": "APPROVED" }` (hoặc `"HIDDEN"`)
+- **Nguồn truy vết:** `UC28`, `ADM06`, `REQ-033`
+- **Request Body:** `{ "status": "APPROVED" }` (hoặc `"HIDDEN"`, `"PENDING"`)
 - **Responses:**
-  - `200 OK`: Đánh giá được cập nhật trạng thái hiển thị trên website.
+  - `200 OK` (hoặc `302 Redirect` với `AdminReviewController`): Đánh giá được cập nhật trạng thái hiển thị trên website.
 
 ---
 
-### Group 8: Tải Lên Đa Phương Tiện (Cloudinary Media Storage - `UPLOAD`)
+### Group 8: Tải Lên Đa Phương Tiện (Cloudinary / Local Media Storage - `UPLOAD`)
 Base Path: `/api/upload`
 
 #### 8.1 `POST /api/upload/image` - Tải lên hình ảnh đơn lẻ
 - **Quyền truy cập:** Authenticated (`ROLE_ADMIN`, `ROLE_MANAGER`, `ROLE_CUSTOMER`)
-- **Nguồn truy vết:** `UC30`, `REQ-041`
+- **Nguồn truy vết:** `UC30`, `REQ-039`
 - **Content-Type:** `multipart/form-data`
 - **Request Form:**
   - `file`: Binary file (JPEG/PNG/WebP, dung lượng ≤ 5MB)
   - `folder`: Tên thư mục trên Cloudinary (`rooms`, `avatars`, `reviews`, `branches`)
+- **Ghi chú fallback cục bộ:** Khi các biến môi trường `CLOUDINARY_*` bỏ trống (môi trường dev/test), `CloudinaryStorageService` tự động lưu tệp vào thư mục đĩa cục bộ (`app.upload.local-dir`, mặc định `uploads`) và trả về đường dẫn `/uploads/...`.
 - **Responses:**
   - `200 OK`:
 ```json
@@ -683,7 +702,49 @@ Base Path: `/api/upload`
   }
 }
 ```
-  - `400 Bad Request`: Định dạng tệp không được hỗ trợ hoặc vượt quá kích thước 5MB.
+  - `400 Bad Request` / `413 Payload Too Large` / `415 Unsupported Media Type`: Định dạng tệp không được hỗ trợ hoặc vượt quá kích thước 5MB.
+
+---
+
+### Group 9: Trợ Lý Ảo Chatbot AI (AI Assistant - `CHATBOT`)
+Base Path: `/api/chatbot`
+
+#### 9.1 `POST /api/chatbot/chat` - Hỏi đáp & Gợi ý đặt phòng qua Chatbot AI
+- **Quyền truy cập:** Public (`PermitAll`)
+- **Nguồn truy vết:** `UC35`, `PUB07`, `REQ-043`
+- **Mô tả:** Tiếp nhận câu hỏi tiếng Việt/Anh của khách, kiểm tra qua `ChatbotGuardrail`, nạp ngữ cảnh hạng phòng & chính sách UTEHotel và gọi Gemini API (`gemini-2.5-flash`) để phản hồi kèm danh sách phòng gợi ý.
+- **Request Body:**
+```json
+{
+  "message": "Tìm giúp mình phòng đôi ở Đà Nẵng dưới 2 triệu và cho biết giờ nhận phòng?"
+}
+```
+- **Responses:**
+  - `200 OK`:
+```json
+{
+  "success": true,
+  "data": {
+    "reply": "Giờ nhận phòng tiêu chuẩn của UTEHotel là 14:00 và trả phòng trước 12:00...",
+    "suggestedRooms": [
+      {
+        "roomTypeId": 4,
+        "branchName": "UTEHotel Đà Nẵng",
+        "typeName": "Deluxe Hướng Biển",
+        "basePrice": 1800000.00,
+        "detailUrl": "/rooms/4"
+      }
+    ]
+  }
+}
+```
+  - `400 Bad Request`: Câu hỏi trống hoặc vượt giới hạn độ dài.
+
+#### 9.2 `GET /api/chatbot/test` - Kiểm tra trạng thái dịch vụ Chatbot AI
+- **Quyền truy cập:** Public (`PermitAll`)
+- **Nguồn truy vết:** `UC35`
+- **Responses:**
+  - `200 OK`: Xác nhận trạng thái sẵn sàng của dịch vụ Chatbot/Gemini.
 
 ---
 

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Danh mục dùng chung toàn chuỗi - UTEHotel</title>
+</head>
+<body>
+<div layout:fragment="content" class="py-5">
+    <div class="container">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+            <div>
+                <div class="ute-kicker-sage mb-1">Quản trị toàn chuỗi (UC27)</div>
+                <h2 class="font-serif fw-normal mb-1">Danh mục dùng chung toàn chuỗi</h2>
+                <p class="text-muted small mb-0">
+                    Quản lý tiện nghi phòng chuẩn và nhóm dịch vụ dùng chung cho toàn bộ các chi nhánh.
+                </p>
+            </div>
+            <div class="d-flex gap-2">
+                <a th:href="@{/admin/vip-policy}" class="btn btn-ute-outline btn-sm">
+                    <i class="bi bi-award me-1"></i>Chính sách VIP
+                </a>
+                <a th:href="@{/admin/branches}" class="btn btn-ute-outline btn-sm">
+                    <i class="bi bi-buildings me-1"></i>Quản lý chi nhánh
+                </a>
+            </div>
+        </div>
+
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show rounded-1 small">
+            <i class="bi bi-check-circle-fill me-2"></i><span th:text="${successMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show rounded-1 small">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${errorMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <div class="row g-4">
+            <!-- TIỆN NGHI PHÒNG CHUẨN -->
+            <div class="col-lg-7">
+                <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <div class="ute-kicker-sage mb-0">Tiêu chuẩn hạng phòng</div>
+                            <h4 class="font-serif fw-normal mb-0">Danh mục tiện nghi chuẩn</h4>
+                        </div>
+                        <span class="badge bg-light text-dark border" th:text="${#lists.size(amenities) + ' mục'}">0 mục</span>
+                    </div>
+
+                    <form th:action="@{/admin/catalog/amenities/save}" th:object="${amenityForm}" method="post"
+                          id="amenityFormBox" class="p-3 mb-4 border" style="background-color: var(--ute-ivory); border-color: var(--ute-border) !important;">
+                        <input type="hidden" th:field="*{id}" id="amenityIdInput">
+                        <div class="row g-2 small">
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold text-muted mb-1">Mã tiện nghi</label>
+                                <input type="text" class="form-control form-control-sm text-uppercase"
+                                       th:field="*{amenityCode}" id="amenityCodeInput" placeholder="VD: SAFE_BOX" required>
+                                <div class="text-danger small mt-1" th:if="${#fields.hasErrors('amenityCode')}" th:errors="*{amenityCode}"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold text-muted mb-1">Tên tiện nghi</label>
+                                <input type="text" class="form-control form-control-sm"
+                                       th:field="*{amenityName}" id="amenityNameInput" placeholder="VD: Két sắt an toàn" required>
+                                <div class="text-danger small mt-1" th:if="${#fields.hasErrors('amenityName')}" th:errors="*{amenityName}"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold text-muted mb-1">Icon Bootstrap</label>
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text"><i id="amenityIconPreview" class="bi bi-check2-circle"></i></span>
+                                    <input type="text" class="form-control"
+                                           th:field="*{iconClass}" id="amenityIconInput" placeholder="bi-wifi">
+                                </div>
+                                <div class="text-danger small mt-1" th:if="${#fields.hasErrors('iconClass')}" th:errors="*{iconClass}"></div>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label fw-semibold text-muted mb-1">Mô tả ngắn</label>
+                                <input type="text" class="form-control form-control-sm"
+                                       th:field="*{description}" id="amenityDescInput" placeholder="Mô tả cho chi nhánh và khách hàng">
+                            </div>
+                            <div class="col-md-4 d-flex align-items-end justify-content-between gap-2">
+                                <div class="form-check mb-1">
+                                    <input class="form-check-input" type="checkbox" th:field="*{isActive}" id="amenityActiveInput">
+                                    <label class="form-check-label" for="amenityActiveInput">Kích hoạt</label>
+                                </div>
+                                <div class="d-flex gap-1">
+                                    <button type="button" id="amenityResetBtn" class="btn btn-ute-outline btn-sm">Mới</button>
+                                    <button type="submit" class="btn btn-ute-forest btn-sm">
+                                        <i class="bi bi-save me-1"></i>Lưu
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-12 d-flex flex-wrap gap-1 pt-1">
+                                <span class="text-muted me-1">Gợi ý icon:</span>
+                                <button type="button" class="btn btn-light border btn-sm py-0 px-2 amenity-icon-pick" data-icon="bi-wifi"><i class="bi bi-wifi"></i></button>
+                                <button type="button" class="btn btn-light border btn-sm py-0 px-2 amenity-icon-pick" data-icon="bi-tv"><i class="bi bi-tv"></i></button>
+                                <button type="button" class="btn btn-light border btn-sm py-0 px-2 amenity-icon-pick" data-icon="bi-snow"><i class="bi bi-snow"></i></button>
+                                <button type="button" class="btn btn-light border btn-sm py-0 px-2 amenity-icon-pick" data-icon="bi-water"><i class="bi bi-water"></i></button>
+                                <button type="button" class="btn btn-light border btn-sm py-0 px-2 amenity-icon-pick" data-icon="bi-cup-hot"><i class="bi bi-cup-hot"></i></button>
+                                <button type="button" class="btn btn-light border btn-sm py-0 px-2 amenity-icon-pick" data-icon="bi-sun"><i class="bi bi-sun"></i></button>
+                                <button type="button" class="btn btn-light border btn-sm py-0 px-2 amenity-icon-pick" data-icon="bi-safe"><i class="bi bi-safe"></i></button>
+                                <button type="button" class="btn btn-light border btn-sm py-0 px-2 amenity-icon-pick" data-icon="bi-car-front"><i class="bi bi-car-front"></i></button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 small">
+                            <thead style="background-color: var(--ute-ivory);">
+                            <tr>
+                                <th class="ps-2">Mã</th>
+                                <th>Tiện nghi</th>
+                                <th>Trạng thái</th>
+                                <th class="text-end pe-2">Thao tác</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="am : ${amenities}">
+                                <td class="ps-2 fw-semibold" th:text="${am.amenityCode}">WIFI</td>
+                                <td>
+                                    <div>
+                                        <i th:class="${'bi ' + (am.iconClass != null ? am.iconClass : 'bi-check2-circle') + ' me-1'}" style="color: var(--ute-forest);"></i>
+                                        <strong th:text="${am.amenityName}">Wifi tốc độ cao</strong>
+                                    </div>
+                                    <div class="text-muted" style="font-size: 0.76rem;" th:text="${am.description}">Mô tả</div>
+                                </td>
+                                <td>
+                                    <span th:if="${am.isActive}" class="badge bg-success-subtle text-success-emphasis">Đang dùng</span>
+                                    <span th:unless="${am.isActive}" class="badge bg-secondary-subtle text-secondary-emphasis">Tạm ẩn</span>
+                                </td>
+                                <td class="text-end pe-2">
+                                    <div class="d-inline-flex gap-1">
+                                        <button type="button"
+                                                class="btn btn-outline-secondary btn-sm edit-amenity-btn"
+                                                title="Chỉnh sửa"
+                                                th:attr="data-id=${am.id},
+                                                         data-code=${am.amenityCode},
+                                                         data-name=${am.amenityName},
+                                                         data-icon=${am.iconClass != null ? am.iconClass : 'bi-check2-circle'},
+                                                         data-desc=${am.description != null ? am.description : ''},
+                                                         data-active=${am.isActive}">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </button>
+                                        <form th:action="@{/admin/catalog/amenities/{id}/toggle(id=${am.id})}" method="post" class="m-0">
+                                            <button type="submit" class="btn btn-sm"
+                                                    th:classappend="${am.isActive} ? 'btn-outline-danger' : 'btn-outline-success'"
+                                                    th:title="${am.isActive} ? 'Tạm ẩn tiện nghi' : 'Kích hoạt tiện nghi'">
+                                                <i class="bi" th:classappend="${am.isActive} ? 'bi-eye-slash' : 'bi-eye'"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(amenities)}">
+                                <td colspan="4" class="text-center text-muted py-4">Chưa có tiện nghi nào trong danh mục.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NHÓM DỊCH VỤ CHUNG TOÀN CHUỖI -->
+            <div class="col-lg-5">
+                <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <div class="ute-kicker-sage mb-0">Chuẩn hóa dịch vụ chi nhánh</div>
+                            <h4 class="font-serif fw-normal mb-0">Nhóm dịch vụ chung</h4>
+                        </div>
+                        <span class="badge bg-light text-dark border" th:text="${#lists.size(categories) + ' nhóm'}">0 nhóm</span>
+                    </div>
+
+                    <form th:action="@{/admin/catalog/categories/save}" th:object="${categoryForm}" method="post"
+                          class="p-3 mb-4 border" style="background-color: var(--ute-ivory); border-color: var(--ute-border) !important;">
+                        <input type="hidden" th:field="*{id}" id="categoryIdInput">
+                        <div class="row g-2 small">
+                            <div class="col-12">
+                                <label class="form-label fw-semibold text-muted mb-1">Tên nhóm dịch vụ</label>
+                                <input type="text" class="form-control form-control-sm"
+                                       th:field="*{categoryName}" id="categoryNameInput" placeholder="VD: Trải nghiệm Văn hóa" required>
+                                <div class="text-danger small mt-1" th:if="${#fields.hasErrors('categoryName')}" th:errors="*{categoryName}"></div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold text-muted mb-1">Mô tả</label>
+                                <input type="text" class="form-control form-control-sm"
+                                       th:field="*{description}" id="categoryDescInput" placeholder="Mô tả phạm vi nhóm dịch vụ">
+                            </div>
+                            <div class="col-12 d-flex justify-content-end gap-2 pt-1">
+                                <button type="button" id="categoryResetBtn" class="btn btn-ute-outline btn-sm">Tạo mới</button>
+                                <button type="submit" class="btn btn-ute-forest btn-sm">
+                                    <i class="bi bi-save me-1"></i>Lưu nhóm
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 small">
+                            <thead style="background-color: var(--ute-ivory);">
+                            <tr>
+                                <th class="ps-2">Nhóm dịch vụ</th>
+                                <th class="text-end pe-2">Sửa</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="cat : ${categories}">
+                                <td class="ps-2">
+                                    <strong class="text-dark" th:text="${cat.categoryName}">Giặt ủi</strong>
+                                    <div class="text-muted" style="font-size: 0.76rem;" th:text="${cat.description}">Mô tả</div>
+                                </td>
+                                <td class="text-end pe-2">
+                                    <button type="button"
+                                            class="btn btn-outline-secondary btn-sm edit-category-btn"
+                                            title="Chỉnh sửa nhóm"
+                                            th:attr="data-id=${cat.id},
+                                                     data-name=${cat.categoryName},
+                                                     data-desc=${cat.description != null ? cat.description : ''}">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(categories)}">
+                                <td colspan="2" class="text-center text-muted py-4">Chưa có nhóm dịch vụ nào.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script layout:fragment="custom-js">
+    document.addEventListener('DOMContentLoaded', function () {
+        const iconInput = document.getElementById('amenityIconInput');
+        const iconPreview = document.getElementById('amenityIconPreview');
+        function syncIconPreview() {
+            if (!iconInput || !iconPreview) return;
+            const cls = (iconInput.value || 'bi-check2-circle').trim();
+            iconPreview.className = 'bi ' + cls;
+        }
+        if (iconInput) {
+            iconInput.addEventListener('input', syncIconPreview);
+            syncIconPreview();
+        }
+        document.querySelectorAll('.amenity-icon-pick').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                if (iconInput) {
+                    iconInput.value = btn.getAttribute('data-icon') || 'bi-check2-circle';
+                    syncIconPreview();
+                }
+            });
+        });
+
+        document.querySelectorAll('.edit-amenity-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                document.getElementById('amenityIdInput').value = btn.getAttribute('data-id') || '';
+                document.getElementById('amenityCodeInput').value = btn.getAttribute('data-code') || '';
+                document.getElementById('amenityNameInput').value = btn.getAttribute('data-name') || '';
+                document.getElementById('amenityIconInput').value = btn.getAttribute('data-icon') || 'bi-check2-circle';
+                document.getElementById('amenityDescInput').value = btn.getAttribute('data-desc') || '';
+                document.getElementById('amenityActiveInput').checked = btn.getAttribute('data-active') !== 'false';
+                syncIconPreview();
+            });
+        });
+        const amenityReset = document.getElementById('amenityResetBtn');
+        if (amenityReset) {
+            amenityReset.addEventListener('click', function () {
+                document.getElementById('amenityIdInput').value = '';
+                document.getElementById('amenityCodeInput').value = '';
+                document.getElementById('amenityNameInput').value = '';
+                document.getElementById('amenityIconInput').value = 'bi-check2-circle';
+                document.getElementById('amenityDescInput').value = '';
+                document.getElementById('amenityActiveInput').checked = true;
+                syncIconPreview();
+            });
+        }
+
+        document.querySelectorAll('.edit-category-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                document.getElementById('categoryIdInput').value = btn.getAttribute('data-id') || '';
+                document.getElementById('categoryNameInput').value = btn.getAttribute('data-name') || '';
+                document.getElementById('categoryDescInput').value = btn.getAttribute('data-desc') || '';
+            });
+        });
+        const catReset = document.getElementById('categoryResetBtn');
+        if (catReset) {
+            catReset.addEventListener('click', function () {
+                document.getElementById('categoryIdInput').value = '';
+                document.getElementById('categoryNameInput').value = '';
+                document.getElementById('categoryDescInput').value = '';
+            });
+        }
+    });
+</script>
+</body>
+</html>

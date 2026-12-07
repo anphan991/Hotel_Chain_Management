@@ -140,9 +140,17 @@
                   <span th:if="${#strings.equals(r.status, 'MAINTENANCE')}" class="badge bg-warning text-dark">Bảo Trì</span>
                 </td>
                 <td>
-                  <span th:text="${#strings.equals(r.cleaningStatus, 'CLEAN') ? 'Đã Dọn' : 'Cần Dọn'}" class="badge bg-info text-dark"></span>
+                  <span th:if="${#strings.equals(r.cleaningStatus, 'CLEAN')}" class="badge bg-info text-dark">Đã Dọn</span>
+                  <span th:if="${#strings.equals(r.cleaningStatus, 'CLEANING')}" class="badge bg-warning text-dark">Đang Dọn</span>
+                  <span th:if="${#strings.equals(r.cleaningStatus, 'DIRTY')}" class="badge bg-danger">Cần Dọn</span>
                 </td>
-                <td>
+                <td class="text-nowrap">
+                  <form th:if="${#strings.equals(r.status, 'AVAILABLE') and #strings.equals(r.cleaningStatus, 'CLEAN')}"
+                        th:action="@{/manager/rooms/{id}/dirty(id=${r.id})}" method="post" class="d-inline me-1">
+                    <button type="submit" class="btn btn-sm btn-outline-warning text-dark">
+                      <i class="bi bi-brush me-1"></i>Báo cần dọn
+                    </button>
+                  </form>
                   <form th:action="@{/manager/rooms/{id}/status(id=${r.id})}" method="post" class="d-inline">
                     <input type="hidden" name="status" th:value="${#strings.equals(r.status, 'AVAILABLE') ? 'MAINTENANCE' : 'AVAILABLE'}">
                     <button type="submit" class="btn btn-sm btn-outline-secondary">
@@ -298,6 +306,16 @@
     document.getElementById('uploadRoomTypeName').textContent = btn.dataset.rtName;
     bootstrap.Modal.getOrCreateInstance(document.getElementById('uploadImageModal')).show();
   }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var params = new URLSearchParams(window.location.search);
+    if (params.get('tab') === 'rooms') {
+      var roomsTabBtn = document.getElementById('pills-rooms-tab');
+      if (roomsTabBtn && typeof bootstrap !== 'undefined') {
+        bootstrap.Tab.getOrCreateInstance(roomsTabBtn).show();
+      }
+    }
+  });
 </script>
 </th:block>
 </body>

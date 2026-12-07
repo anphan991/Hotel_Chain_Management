@@ -11,6 +11,7 @@ import com.hotel.chain.repository.BookingRepository;
 import com.hotel.chain.repository.RoomRepository;
 import com.hotel.chain.service.RoomGridService;
 import com.hotel.chain.service.RoomRealtimeService;
+import com.hotel.chain.service.UserNotificationService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,11 +26,18 @@ public class RoomGridServiceImpl implements RoomGridService {
     private final RoomRepository rooms;
     private final BookingRepository bookings;
     private final RoomRealtimeService realtime;
+    private final UserNotificationService userNotificationService;
 
-    public RoomGridServiceImpl(RoomRepository rooms, BookingRepository bookings, RoomRealtimeService realtime) {
+    public RoomGridServiceImpl(
+        RoomRepository rooms,
+        BookingRepository bookings,
+        RoomRealtimeService realtime,
+        UserNotificationService userNotificationService
+    ) {
         this.rooms = rooms;
         this.bookings = bookings;
         this.realtime = realtime;
+        this.userNotificationService = userNotificationService;
     }
 
     @Transactional(readOnly = true)
@@ -84,7 +92,7 @@ public class RoomGridServiceImpl implements RoomGridService {
         return rooms.findByBranchIdWithRoomType(branchId).stream()
             .filter(RoomGridServiceImpl::isAwaitingCleaning)
             .map(room -> new CleaningRoom(room.getId(), room.getRoomNumber(),
-                room.getFloorNum(), room.getRoomType().getTypeName()))
+                room.getFloorNum(), room.getRoomType().getTypeName(), room.getCleaningStatus().name()))
             .toList();
     }
 
@@ -99,6 +107,29 @@ public class RoomGridServiceImpl implements RoomGridService {
         room.setCleaningStatus(CleaningStatus.CLEAN);
         rooms.save(room);
         realtime.roomChanged(room, null);
+    }
+
+    @Transactional
+    @Override
+    public void markDirty(Long branchId, Long roomId) {
+        if (branchId == null) {
+            throw new FrontOfficeOperationException("Tài khoản chưa được gán chi nhánh.");
+        }
+        Room room = rooms.findByIdAndBranchIdForUpdate(roomId, branchId)
+            .orElseThrow(() -> new FrontOfficeOperationException("Không tìm thấy phòng tại chi nhánh hiện tại."));
+        if (room.getStatus() == RoomStatus.OCCUPIED) {
+            throw new FrontOfficeOperationException("Phòng đang có khách lưu trú, không thể báo dọn trả phòng.");
+        }
+        if (room.getStatus() != RoomStatus.AVAILABLE) {
+            throw new FrontOfficeOperationException("Chỉ có thể báo cần dọn cho phòng đang ở trạng thái sẵn sàng.");
+        }
+        if (room.getCleaningStatus() != CleaningStatus.CLEAN) {
+            throw new FrontOfficeOperationException("Phòng đã nằm trong danh sách chờ dọn.");
+        }
+        room.setCleaningStatus(CleaningStatus.DIRTY);
+        rooms.save(room);
+        realtime.roomChanged(room, null);
+        userNotificationService.notifyHousekeepersRoomNeedsCleaning(room);
     }
 
     private static boolean isAwaitingCleaning(Room room) {
