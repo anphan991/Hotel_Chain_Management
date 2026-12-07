@@ -7,6 +7,7 @@ import com.hotel.chain.entity.HotelBranch;
 import com.hotel.chain.entity.enums.Role;
 import com.hotel.chain.exception.DuplicateResourceException;
 import com.hotel.chain.exception.ResourceNotFoundException;
+import com.hotel.chain.mapper.AccountMapper;
 import com.hotel.chain.repository.AccountRepository;
 import com.hotel.chain.repository.HotelBranchRepository;
 import com.hotel.chain.service.AccountAdminService;
@@ -32,17 +33,20 @@ public class AccountAdminServiceImpl implements AccountAdminService {
     private final HotelBranchRepository branchRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
+    private final AccountMapper accountMapper;
 
     public AccountAdminServiceImpl(
         AccountRepository accountRepository,
         HotelBranchRepository branchRepository,
         PasswordEncoder passwordEncoder,
-        EmailService emailService
+        EmailService emailService,
+        AccountMapper accountMapper
     ) {
         this.accountRepository = accountRepository;
         this.branchRepository = branchRepository;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
+        this.accountMapper = accountMapper;
     }
 
     @Override
@@ -57,7 +61,7 @@ public class AccountAdminServiceImpl implements AccountAdminService {
             .sorted((a, b) -> Long.compare(
                 b.getId() != null ? b.getId() : 0L,
                 a.getId() != null ? a.getId() : 0L))
-            .map(this::toRow)
+            .map(accountMapper::toAdminRow)
             .toList();
 
         int fromIndex = Math.min((int) pageable.getOffset(), filtered.size());
@@ -68,7 +72,7 @@ public class AccountAdminServiceImpl implements AccountAdminService {
     @Override
     @Transactional(readOnly = true)
     public AccountAdminRowDTO getAccountRow(Long accountId) {
-        return toRow(findAccount(accountId));
+        return accountMapper.toAdminRow(findAccount(accountId));
     }
 
     @Override
@@ -203,24 +207,5 @@ public class AccountAdminServiceImpl implements AccountAdminService {
 
     private boolean contains(String value, String keyword) {
         return value != null && value.toLowerCase().contains(keyword);
-    }
-
-    private AccountAdminRowDTO toRow(Account account) {
-        boolean branchEditable = account.getRole() == Role.ROLE_MANAGER;
-        return AccountAdminRowDTO.builder()
-            .id(account.getId())
-            .username(account.getUsername())
-            .fullName(account.getFullName())
-            .email(account.getEmail())
-            .phone(account.getPhone())
-            .role(account.getRole())
-            .roleLabel(account.getRole().getDisplayName())
-            .branchId(account.getBranch() != null ? account.getBranch().getId() : null)
-            .branchName(account.getBranch() != null ? account.getBranch().getBranchName() : null)
-            .branchEditable(branchEditable)
-            .active(Boolean.TRUE.equals(account.getIsActive()))
-            .passwordResetPending(account.getPasswordResetToken() != null)
-            .createdAt(account.getCreatedAt())
-            .build();
     }
 }

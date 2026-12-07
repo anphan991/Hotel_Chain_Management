@@ -11,11 +11,11 @@ import com.hotel.chain.entity.Review;
 import com.hotel.chain.entity.RoomType;
 import com.hotel.chain.entity.enums.BookingStatus;
 import com.hotel.chain.entity.enums.ReviewStatus;
-import com.hotel.chain.entity.enums.VipRank;
 import com.hotel.chain.exception.FileTooLargeException;
 import com.hotel.chain.exception.ImageStorageException;
 import com.hotel.chain.exception.ResourceNotFoundException;
 import com.hotel.chain.exception.UnsupportedImageFormatException;
+import com.hotel.chain.mapper.ReviewMapper;
 import com.hotel.chain.repository.BookingRepository;
 import com.hotel.chain.repository.ReviewRepository;
 import com.hotel.chain.service.ReviewService;
@@ -28,9 +28,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 
 @Service
 public class ReviewServiceImpl implements ReviewService {
@@ -41,6 +39,7 @@ public class ReviewServiceImpl implements ReviewService {
     private final BookingRepository bookingRepository;
     private final ReviewRepository reviewRepository;
     private final CloudinaryStorageService cloudinaryStorageService;
+    private final ReviewMapper reviewMapper;
 
     @Value("${app.reviews.auto-approve:false}")
     private boolean autoApproveReviews;
@@ -48,11 +47,13 @@ public class ReviewServiceImpl implements ReviewService {
     public ReviewServiceImpl(
         BookingRepository bookingRepository,
         ReviewRepository reviewRepository,
-        CloudinaryStorageService cloudinaryStorageService
+        CloudinaryStorageService cloudinaryStorageService,
+        ReviewMapper reviewMapper
     ) {
         this.bookingRepository = bookingRepository;
         this.reviewRepository = reviewRepository;
         this.cloudinaryStorageService = cloudinaryStorageService;
+        this.reviewMapper = reviewMapper;
     }
 
     @Override
@@ -60,7 +61,7 @@ public class ReviewServiceImpl implements ReviewService {
     public ReviewDTO getReviewByBookingForCustomer(Long bookingId, Long authenticatedAccountId) {
         Booking booking = requireOwnedBooking(bookingId, authenticatedAccountId);
         return reviewRepository.findByBookingId(booking.getId())
-            .map(this::mapReviewToDto)
+            .map(reviewMapper::toReviewDto)
             .orElse(null);
     }
 
@@ -179,7 +180,7 @@ public class ReviewServiceImpl implements ReviewService {
             .status(initialStatus)
             .build());
 
-        return mapReviewToDto(saved);
+        return reviewMapper.toReviewDto(saved);
     }
 
     private RoomType resolvePrimaryRoomType(Booking booking) {
@@ -199,59 +200,5 @@ public class ReviewServiceImpl implements ReviewService {
             }
         }
         throw new IllegalStateException("Không xác định được hạng phòng cho đơn đặt phòng này.");
-    }
-
-    private ReviewDTO mapReviewToDto(Review review) {
-        Customer customer = review.getCustomer();
-        String fullName = customer != null && StringUtils.hasText(customer.getFullName())
-            ? customer.getFullName().trim()
-            : "Khách lưu trú";
-        VipRank rank = customer != null && customer.getVipRank() != null ? customer.getVipRank() : VipRank.STANDARD;
-        List<String> urls = new ArrayList<>();
-        if (StringUtils.hasText(review.getImageUrls())) {
-            Arrays.stream(review.getImageUrls().split(","))
-                .filter(StringUtils::hasText)
-                .map(String::trim)
-                .forEach(urls::add);
-        }
-
-        return ReviewDTO.builder()
-            .id(review.getId())
-            .bookingId(review.getBooking() != null ? review.getBooking().getId() : null)
-            .bookingCode(review.getBooking() != null ? review.getBooking().getBookingCode() : null)
-            .roomTypeId(review.getRoomType() != null ? review.getRoomType().getId() : null)
-            .roomTypeName(review.getRoomType() != null ? review.getRoomType().getTypeName() : null)
-            .customerName(fullName)
-            .customerInitials(extractInitials(fullName))
-            .customerVipRank(rank.name())
-            .customerVipLabel(rank.getDisplayName())
-            .ratingStars(review.getRatingStars())
-            .commentText(review.getCommentText())
-            .status(review.getStatus())
-            .statusLabel(resolveStatusLabel(review.getStatus()))
-            .imageUrls(urls)
-            .createdAt(review.getCreatedAt())
-            .build();
-    }
-
-    private String resolveStatusLabel(String status) {
-        if ("APPROVED".equalsIgnoreCase(status)) {
-            return "Đã hiển thị công khai";
-        }
-        if ("HIDDEN".equalsIgnoreCase(status)) {
-            return "Đã ẩn";
-        }
-        return "Đang chờ Admin duyệt";
-    }
-
-    private String extractInitials(String fullName) {
-        String[] parts = fullName.trim().split("\\s+");
-        if (parts.length == 0) {
-            return "KH";
-        }
-        if (parts.length == 1) {
-            return parts[0].substring(0, Math.min(2, parts[0].length())).toUpperCase(Locale.ROOT);
-        }
-        return (parts[0].substring(0, 1) + parts[parts.length - 1].substring(0, 1)).toUpperCase(Locale.ROOT);
     }
 }

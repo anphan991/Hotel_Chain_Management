@@ -2,9 +2,10 @@ package com.hotel.chain.service.impl;
 
 import com.hotel.chain.dto.response.BranchReportResponseDTO;
 import com.hotel.chain.dto.response.ChainDashBoardResponseDTO;
+import com.hotel.chain.entity.Booking;
 import com.hotel.chain.entity.HotelBranch;
 import com.hotel.chain.entity.enums.BookingStatus;
-import com.hotel.chain.mapper.ChainDashboardMapper;
+import com.hotel.chain.service.I18nTextService;
 import com.hotel.chain.repository.BookingRepository;
 import com.hotel.chain.repository.HotelBranchRepository;
 import com.hotel.chain.repository.RoomRepository;
@@ -34,7 +35,7 @@ public class ChainDashBoardServiceImpl implements ChainDashBoardService {
     private final RoomRepository roomRepository;
     private final BookingRepository bookingRepository;
     private final BranchReportService branchReportService;
-    private final ChainDashboardMapper chainDashboardMapper;
+    private final I18nTextService i18nTextService;
 
     @Override
     public ChainDashBoardResponseDTO getChainOverview(int month, int year) {
@@ -73,7 +74,7 @@ public class ChainDashBoardServiceImpl implements ChainDashBoardService {
             weightedOccupiedNights += report.getRoomNightsOccupied();
             totalAvailableNights += report.getRoomNightsAvailable();
 
-            branches.add(chainDashboardMapper.toBranchPerformance(branch, report));
+            branches.add(toBranchPerformance(branch, report));
         }
         branches.sort(Comparator.comparing(
             ChainDashBoardResponseDTO.BranchPerformance::getRevenue,
@@ -81,7 +82,7 @@ public class ChainDashBoardServiceImpl implements ChainDashBoardService {
 
         List<ChainDashBoardResponseDTO.RecentBooking> recentBookings = bookingRepository
             .findRecentChainBookings(PageRequest.of(0, RECENT_BOOKING_LIMIT)).stream()
-            .map(chainDashboardMapper::toRecentBooking)
+            .map(this::toRecentBooking)
             .toList();
 
         return ChainDashBoardResponseDTO.builder()
@@ -99,6 +100,42 @@ public class ChainDashBoardServiceImpl implements ChainDashBoardService {
             .averageOccupancyRate(percentage(weightedOccupiedNights, totalAvailableNights))
             .branches(branches)
             .recentBookings(recentBookings)
+            .build();
+    }
+
+    private ChainDashBoardResponseDTO.BranchPerformance toBranchPerformance(
+        HotelBranch branch,
+        BranchReportResponseDTO report
+    ) {
+        return ChainDashBoardResponseDTO.BranchPerformance.builder()
+            .branchId(branch.getId())
+            .branchCode(branch.getBranchCode())
+            .branchName(i18nTextService.branchName(branch.getBranchName()))
+            .city(i18nTextService.city(branch.getCity()))
+            .starRating(branch.getStarRating())
+            .revenue(amount(report.getTotalRevenue()))
+            .occupancyRate(report.getOccupancyRate())
+            .paidInvoiceCount(report.getPaidInvoiceCount())
+            .build();
+    }
+
+    private ChainDashBoardResponseDTO.RecentBooking toRecentBooking(Booking booking) {
+        String customerName = booking.getCustomer() != null
+            ? booking.getCustomer().getFullName()
+            : null;
+        return ChainDashBoardResponseDTO.RecentBooking.builder()
+            .bookingId(booking.getId())
+            .bookingCode(booking.getBookingCode())
+            .branchName(booking.getBranch() != null
+                ? i18nTextService.branchName(booking.getBranch().getBranchName())
+                : null)
+            .customerName(customerName)
+            .checkInDate(booking.getCheckInDate())
+            .checkOutDate(booking.getCheckOutDate())
+            .status(booking.getStatus())
+            .statusLabel(i18nTextService.bookingStatus(booking.getStatus(), null))
+            .totalAmount(amount(booking.getTotalAmount()))
+            .createdAt(booking.getCreatedAt())
             .build();
     }
 

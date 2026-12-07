@@ -10,6 +10,7 @@ import com.hotel.chain.entity.enums.Role;
 import com.hotel.chain.entity.enums.VipRank;
 import com.hotel.chain.exception.DuplicateResourceException;
 import com.hotel.chain.exception.ResourceNotFoundException;
+import com.hotel.chain.mapper.AccountMapper;
 import com.hotel.chain.repository.AccountRepository;
 import com.hotel.chain.repository.CustomerRepository;
 import com.hotel.chain.security.CustomUserDetails;
@@ -38,17 +39,20 @@ public class AccountProfileServiceImpl implements AccountProfileService {
     private final CustomerRepository customerRepository;
     private final PasswordEncoder passwordEncoder;
     private final CloudinaryStorageService cloudinaryStorageService;
+    private final AccountMapper accountMapper;
 
     public AccountProfileServiceImpl(
         AccountRepository accountRepository,
         CustomerRepository customerRepository,
         PasswordEncoder passwordEncoder,
-        CloudinaryStorageService cloudinaryStorageService
+        CloudinaryStorageService cloudinaryStorageService,
+        AccountMapper accountMapper
     ) {
         this.accountRepository = accountRepository;
         this.customerRepository = customerRepository;
         this.passwordEncoder = passwordEncoder;
         this.cloudinaryStorageService = cloudinaryStorageService;
+        this.accountMapper = accountMapper;
     }
 
     @Override
@@ -56,7 +60,7 @@ public class AccountProfileServiceImpl implements AccountProfileService {
     public UserProfileDTO getProfile(Long accountId) {
         Account account = loadAccount(accountId);
         Customer customer = customerRepository.findByAccountId(accountId).orElse(null);
-        return buildProfileDto(account, customer);
+        return accountMapper.toProfileDto(account, customer, I18nTextService.isCurrentLocaleEn());
     }
 
     @Override
@@ -112,7 +116,7 @@ public class AccountProfileServiceImpl implements AccountProfileService {
         }
 
         refreshSecurityPrincipal(savedAccount);
-        return buildProfileDto(savedAccount, customer);
+        return accountMapper.toProfileDto(savedAccount, customer, I18nTextService.isCurrentLocaleEn());
     }
 
     @Override
@@ -125,7 +129,7 @@ public class AccountProfileServiceImpl implements AccountProfileService {
 
         refreshSecurityPrincipal(savedAccount);
         Customer customer = customerRepository.findByAccountId(accountId).orElse(null);
-        return buildProfileDto(savedAccount, customer);
+        return accountMapper.toProfileDto(savedAccount, customer, I18nTextService.isCurrentLocaleEn());
     }
 
     @Override
@@ -189,31 +193,6 @@ public class AccountProfileServiceImpl implements AccountProfileService {
                 .build();
         }
         return null;
-    }
-
-    private UserProfileDTO buildProfileDto(Account account, Customer customer) {
-        boolean en = I18nTextService.isCurrentLocaleEn();
-        Long branchId = account.getBranch() != null ? account.getBranch().getId() : null;
-        String branchName = account.getBranch() != null
-            ? I18nTextService.localizeBranchName(account.getBranch().getBranchName(), en)
-            : null;
-        VipRank rank = customer != null && customer.getVipRank() != null ? customer.getVipRank() : null;
-
-        return UserProfileDTO.builder()
-            .id(account.getId())
-            .username(account.getUsername())
-            .fullName(customer != null && StringUtils.hasText(customer.getFullName()) ? customer.getFullName() : account.getFullName())
-            .email(account.getEmail())
-            .phone(customer != null && StringUtils.hasText(customer.getPhone()) ? customer.getPhone() : account.getPhone())
-            .role(account.getRole())
-            .branchId(branchId)
-            .branchName(branchName)
-            .avatarUrl(account.getAvatarUrl())
-            .identityCard(customer != null ? customer.getIdentityCard() : null)
-            .address(customer != null ? customer.getAddress() : null)
-            .vipRank(rank)
-            .vipRankName(rank != null ? rank.getDisplayName() : null)
-            .build();
     }
 
     private void refreshSecurityPrincipal(Account savedAccount) {
