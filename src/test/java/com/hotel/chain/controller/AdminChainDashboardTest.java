@@ -58,4 +58,15 @@ class AdminChainDashboardTest {
             .andExpect(content().string(Matchers.containsString("CN-DANANG")))
             .andExpect(content().string(Matchers.containsString("chainRevenueBarChart")));
     }
+
+    @Test
+    @DisplayName("Shared navbar: Admin thấy liên kết tới các màn hình UC23, UC27, UC29")
+    @WithUserDetails(value = "admin", userDetailsServiceBeanName = "customUserDetailsService")
+    void adminNavbarLinksUcScreens() throws Exception {
+        mockMvc.perform(get("/admin/dashboard"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(Matchers.containsString("href=\"/admin/dashboard\"")))
+            .andExpect(content().string(Matchers.containsString("href=\"/admin/catalog\"")))
+            .andExpect(content().string(Matchers.containsString("href=\"/admin/reports\"")));
+    }
 }

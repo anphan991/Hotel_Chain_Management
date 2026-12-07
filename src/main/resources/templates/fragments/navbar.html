@@ -172,6 +172,7 @@
                         <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item" th:href="@{/admin/vip-policy}"><i class="bi bi-award me-2"></i><span th:text="#{nav.menu.adminVipPolicy}">Chính sách thành viên VIP</span></a></li>
                         <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item" th:href="@{/admin/catalog}"><i class="bi bi-grid me-2"></i><span th:text="#{nav.menu.adminCatalog}">Danh mục dùng chung</span></a></li>
                         <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item" th:href="@{/admin/reviews}"><i class="bi bi-chat-square-text me-2"></i><span th:text="#{nav.menu.adminReviews}">Kiểm duyệt đánh giá</span></a></li>
+                        <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item" th:href="@{/admin/reports}"><i class="bi bi-file-earmark-bar-graph me-2"></i><span th:text="#{nav.menu.adminReports}">Báo cáo tài chính toàn chuỗi</span></a></li>
 
                         <li sec:authorize="hasRole('ADMIN')"><hr class="dropdown-divider my-1"></li>
                         <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')" class="dropdown-header" th:text="#{nav.group.manager}">Quản lý chi nhánh</li>
