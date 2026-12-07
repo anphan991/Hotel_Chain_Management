@@ -8,6 +8,7 @@ import com.hotel.chain.exception.FileTooLargeException;
 import com.hotel.chain.exception.ImageStorageException;
 import com.hotel.chain.exception.ResourceNotFoundException;
 import com.hotel.chain.exception.UnsupportedImageFormatException;
+import com.hotel.chain.mapper.BranchMapper;
 import com.hotel.chain.service.BranchAdminService;
 import com.hotel.chain.storage.CloudinaryStorageService;
 import jakarta.validation.Valid;
@@ -32,13 +33,16 @@ public class AdminBranchController {
 
     private final BranchAdminService branchAdminService;
     private final CloudinaryStorageService storageService;
+    private final BranchMapper branchMapper;
 
     public AdminBranchController(
         BranchAdminService branchAdminService,
-        CloudinaryStorageService storageService
+        CloudinaryStorageService storageService,
+        BranchMapper branchMapper
     ) {
         this.branchAdminService = branchAdminService;
         this.storageService = storageService;
+        this.branchMapper = branchMapper;
     }
 
     @GetMapping
@@ -103,18 +107,7 @@ public class AdminBranchController {
     public String showEditForm(@PathVariable("id") Long branchId, Model model) {
         if (!model.containsAttribute("branchForm")) {
             BranchAdminRowDTO row = branchAdminService.getBranchRow(branchId);
-            model.addAttribute("branchForm", BranchFormRequest.builder()
-                .branchCode(row.getBranchCode())
-                .branchName(row.getBranchName())
-                .address(row.getAddress())
-                .city(row.getCity())
-                .phone(row.getPhone())
-                .email(row.getEmail())
-                .starRating(row.getStarRating())
-                .description(row.getDescription())
-                .imageUrl(row.getImageUrl())
-                .isActive(row.isActive())
-                .build());
+            model.addAttribute("branchForm", branchMapper.toFormRequest(row));
         }
         prepareFormModel(model, branchId);
         model.addAttribute("pageTitle", "Chỉnh sửa chi nhánh");

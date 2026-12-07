@@ -5,6 +5,7 @@ import com.hotel.chain.dto.response.BranchAdminRowDTO;
 import com.hotel.chain.entity.HotelBranch;
 import com.hotel.chain.exception.DuplicateResourceException;
 import com.hotel.chain.exception.ResourceNotFoundException;
+import com.hotel.chain.mapper.BranchMapper;
 import com.hotel.chain.repository.HotelBranchRepository;
 import com.hotel.chain.service.BranchAdminService;
 import org.springframework.data.domain.Page;
@@ -20,9 +21,11 @@ import java.util.List;
 public class BranchAdminServiceImpl implements BranchAdminService {
 
     private final HotelBranchRepository branchRepository;
+    private final BranchMapper branchMapper;
 
-    public BranchAdminServiceImpl(HotelBranchRepository branchRepository) {
+    public BranchAdminServiceImpl(HotelBranchRepository branchRepository, BranchMapper branchMapper) {
         this.branchRepository = branchRepository;
+        this.branchMapper = branchMapper;
     }
 
     @Override
@@ -36,7 +39,7 @@ public class BranchAdminServiceImpl implements BranchAdminService {
             .sorted((a, b) -> Long.compare(
                 a.getId() != null ? a.getId() : 0L,
                 b.getId() != null ? b.getId() : 0L))
-            .map(this::toRow)
+            .map(branchMapper::toAdminRow)
             .toList();
 
         int fromIndex = Math.min((int) pageable.getOffset(), filtered.size());
@@ -47,7 +50,7 @@ public class BranchAdminServiceImpl implements BranchAdminService {
     @Override
     @Transactional(readOnly = true)
     public BranchAdminRowDTO getBranchRow(Long branchId) {
-        return toRow(findBranch(branchId));
+        return branchMapper.toAdminRow(findBranch(branchId));
     }
 
     @Override
@@ -126,22 +129,5 @@ public class BranchAdminServiceImpl implements BranchAdminService {
 
     private boolean contains(String value, String keyword) {
         return value != null && value.toLowerCase().contains(keyword);
-    }
-
-    private BranchAdminRowDTO toRow(HotelBranch branch) {
-        return BranchAdminRowDTO.builder()
-            .id(branch.getId())
-            .branchCode(branch.getBranchCode())
-            .branchName(branch.getBranchName())
-            .address(branch.getAddress())
-            .city(branch.getCity())
-            .phone(branch.getPhone())
-            .email(branch.getEmail())
-            .starRating(branch.getStarRating())
-            .imageUrl(branch.getImageUrl())
-            .description(branch.getDescription())
-            .active(Boolean.TRUE.equals(branch.getIsActive()))
-            .createdAt(branch.getCreatedAt())
-            .build();
     }
 }

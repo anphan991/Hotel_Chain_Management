@@ -6,6 +6,7 @@ import com.hotel.chain.dto.response.AccountAdminRowDTO;
 import com.hotel.chain.entity.enums.Role;
 import com.hotel.chain.exception.DuplicateResourceException;
 import com.hotel.chain.exception.ResourceNotFoundException;
+import com.hotel.chain.mapper.AccountMapper;
 import com.hotel.chain.repository.HotelBranchRepository;
 import com.hotel.chain.security.CustomUserDetails;
 import com.hotel.chain.service.AccountAdminService;
@@ -27,13 +28,16 @@ public class AdminAccountController {
 
     private final AccountAdminService accountAdminService;
     private final HotelBranchRepository branchRepository;
+    private final AccountMapper accountMapper;
 
     public AdminAccountController(
         AccountAdminService accountAdminService,
-        HotelBranchRepository branchRepository
+        HotelBranchRepository branchRepository,
+        AccountMapper accountMapper
     ) {
         this.accountAdminService = accountAdminService;
         this.branchRepository = branchRepository;
+        this.accountMapper = accountMapper;
     }
 
     @GetMapping
@@ -100,15 +104,7 @@ public class AdminAccountController {
     public String showEditForm(@PathVariable("id") Long accountId, Model model) {
         if (!model.containsAttribute("accountForm")) {
             AccountAdminRowDTO row = accountAdminService.getAccountRow(accountId);
-            model.addAttribute("accountForm", AccountFormRequest.builder()
-                .username(row.getUsername())
-                .fullName(row.getFullName())
-                .email(row.getEmail())
-                .phone(row.getPhone())
-                .role(row.getRole())
-                .branchId(row.getBranchId())
-                .isActive(row.isActive())
-                .build());
+            model.addAttribute("accountForm", accountMapper.toFormRequest(row));
         }
         prepareFormModel(model, accountId);
         model.addAttribute("pageTitle", "Chỉnh sửa tài khoản");

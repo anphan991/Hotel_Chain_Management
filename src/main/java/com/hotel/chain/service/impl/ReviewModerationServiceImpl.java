@@ -1,13 +1,10 @@
 package com.hotel.chain.service.impl;
 
 import com.hotel.chain.dto.response.AdminReviewRowDTO;
-import com.hotel.chain.entity.Booking;
-import com.hotel.chain.entity.Customer;
-import com.hotel.chain.entity.HotelBranch;
 import com.hotel.chain.entity.Review;
-import com.hotel.chain.entity.RoomType;
 import com.hotel.chain.entity.enums.ReviewStatus;
 import com.hotel.chain.exception.ResourceNotFoundException;
+import com.hotel.chain.mapper.ReviewMapper;
 import com.hotel.chain.repository.ReviewRepository;
 import com.hotel.chain.service.ReviewModerationService;
 import org.springframework.data.domain.Page;
@@ -17,7 +14,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -25,9 +21,11 @@ import java.util.Locale;
 public class ReviewModerationServiceImpl implements ReviewModerationService {
 
     private final ReviewRepository reviewRepository;
+    private final ReviewMapper reviewMapper;
 
-    public ReviewModerationServiceImpl(ReviewRepository reviewRepository) {
+    public ReviewModerationServiceImpl(ReviewRepository reviewRepository, ReviewMapper reviewMapper) {
         this.reviewRepository = reviewRepository;
+        this.reviewMapper = reviewMapper;
     }
 
     @Override
@@ -45,7 +43,7 @@ public class ReviewModerationServiceImpl implements ReviewModerationService {
         List<AdminReviewRowDTO> filtered = reviewRepository
             .searchForModeration(normalizedStatus, branchId, rating, normalizedKeyword)
             .stream()
-            .map(this::toRow)
+            .map(reviewMapper::toModerationRow)
             .toList();
 
         int fromIndex = Math.min((int) pageable.getOffset(), filtered.size());
@@ -65,7 +63,7 @@ public class ReviewModerationServiceImpl implements ReviewModerationService {
             review.setStatus(parsed.name());
             reviewRepository.save(review);
         }
-        return toRow(review);
+        return reviewMapper.toModerationRow(review);
     }
 
     @Override
@@ -98,51 +96,5 @@ public class ReviewModerationServiceImpl implements ReviewModerationService {
         } catch (IllegalArgumentException ex) {
             throw new IllegalArgumentException("Trạng thái kiểm duyệt không hợp lệ: " + status);
         }
-    }
-
-    private AdminReviewRowDTO toRow(Review review) {
-        Customer customer = review.getCustomer();
-        RoomType roomType = review.getRoomType();
-        HotelBranch branch = roomType != null ? roomType.getBranch() : null;
-        Booking booking = review.getBooking();
-
-        List<String> imageUrls = new ArrayList<>();
-        if (StringUtils.hasText(review.getImageUrls())) {
-            for (String url : review.getImageUrls().split(",")) {
-                if (StringUtils.hasText(url)) {
-                    imageUrls.add(url.trim());
-                }
-            }
-        }
-
-        return AdminReviewRowDTO.builder()
-            .id(review.getId())
-            .bookingId(booking != null ? booking.getId() : null)
-            .bookingCode(booking != null ? booking.getBookingCode() : null)
-            .customerName(customer != null && StringUtils.hasText(customer.getFullName())
-                ? customer.getFullName().trim()
-                : "Khách lưu trú")
-            .customerEmail(customer != null ? customer.getEmail() : null)
-            .branchId(branch != null ? branch.getId() : null)
-            .branchName(branch != null ? branch.getBranchName() : null)
-            .roomTypeId(roomType != null ? roomType.getId() : null)
-            .roomTypeName(roomType != null ? roomType.getTypeName() : null)
-            .ratingStars(review.getRatingStars())
-            .commentText(review.getCommentText())
-            .imageUrls(imageUrls)
-            .status(review.getStatus())
-            .statusLabel(resolveStatusLabel(review.getStatus()))
-            .createdAt(review.getCreatedAt())
-            .build();
-    }
-
-    private String resolveStatusLabel(String status) {
-        if ("APPROVED".equalsIgnoreCase(status)) {
-            return "Đã hiển thị công khai";
-        }
-        if ("HIDDEN".equalsIgnoreCase(status)) {
-            return "Đã ẩn";
-        }
-        return "Đang chờ Admin duyệt";
     }
 }

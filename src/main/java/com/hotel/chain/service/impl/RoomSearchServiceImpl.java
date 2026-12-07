@@ -5,9 +5,9 @@ import com.hotel.chain.dto.response.*;
 import com.hotel.chain.entity.*;
 import com.hotel.chain.entity.enums.BookingStatus;
 import com.hotel.chain.entity.enums.RoomStatus;
-import com.hotel.chain.entity.enums.VipRank;
 import com.hotel.chain.exception.InvalidDateRangeException;
 import com.hotel.chain.exception.ResourceNotFoundException;
+import com.hotel.chain.mapper.ReviewMapper;
 import com.hotel.chain.repository.*;
 import com.hotel.chain.service.PriceListService;
 import com.hotel.chain.service.RoomSearchService;
@@ -42,6 +42,7 @@ public class RoomSearchServiceImpl implements RoomSearchService {
     private final RoomImageRepository roomImageRepository;
     private final PriceListService priceListService;
     private final ReviewRepository reviewRepository;
+    private final ReviewMapper reviewMapper;
 
     public RoomSearchServiceImpl(
         HotelBranchRepository branchRepository,
@@ -50,7 +51,8 @@ public class RoomSearchServiceImpl implements RoomSearchService {
         AmenityRepository amenityRepository,
         RoomImageRepository roomImageRepository,
         PriceListService priceListService,
-        ReviewRepository reviewRepository
+        ReviewRepository reviewRepository,
+        ReviewMapper reviewMapper
     ) {
         this.branchRepository = branchRepository;
         this.roomTypeRepository = roomTypeRepository;
@@ -59,6 +61,7 @@ public class RoomSearchServiceImpl implements RoomSearchService {
         this.roomImageRepository = roomImageRepository;
         this.priceListService = priceListService;
         this.reviewRepository = reviewRepository;
+        this.reviewMapper = reviewMapper;
     }
 
     @Override
@@ -336,7 +339,7 @@ public class RoomSearchServiceImpl implements RoomSearchService {
 
         List<ReviewDTO> filtered = allApproved.stream()
             .filter(r -> ratingFilter == null || (r.getRatingStars() != null && r.getRatingStars().equals(ratingFilter)))
-            .map(this::mapReviewToDTO)
+            .map(reviewMapper::toReviewDto)
             .filter(dto -> !Boolean.TRUE.equals(hasImages) || (dto.getImageUrls() != null && !dto.getImageUrls().isEmpty()))
             .collect(Collectors.toList());
 
@@ -624,42 +627,6 @@ public class RoomSearchServiceImpl implements RoomSearchService {
                 .displayOrder(3)
                 .build()
         );
-    }
-
-    private ReviewDTO mapReviewToDTO(Review review) {
-        Customer cust = review.getCustomer();
-        String custName = cust != null && cust.getFullName() != null ? cust.getFullName() : "Khách lưu trú";
-        String initials = Arrays.stream(custName.trim().split("\\s+"))
-            .filter(s -> !s.isEmpty())
-            .reduce((first, second) -> String.valueOf(first.charAt(0)) + second.charAt(0))
-            .map(String::toUpperCase)
-            .orElse("KH");
-        if (initials.length() > 2) {
-            initials = initials.substring(0, 2);
-        }
-
-        VipRank rank = (cust != null && cust.getVipRank() != null) ? cust.getVipRank() : VipRank.STANDARD;
-        List<String> parsedImages = new ArrayList<>();
-        if (review.getImageUrls() != null && !review.getImageUrls().isBlank()) {
-            for (String url : review.getImageUrls().split(",")) {
-                if (!url.trim().isEmpty()) {
-                    parsedImages.add(url.trim());
-                }
-            }
-        }
-
-        return ReviewDTO.builder()
-            .id(review.getId())
-            .roomTypeId(review.getRoomType().getId())
-            .customerName(custName)
-            .customerInitials(initials)
-            .customerVipRank(rank.name())
-            .customerVipLabel(rank.getDisplayName())
-            .ratingStars(review.getRatingStars())
-            .commentText(review.getCommentText())
-            .imageUrls(parsedImages)
-            .createdAt(review.getCreatedAt())
-            .build();
     }
 
     private BigDecimal calculateMemberRate(BigDecimal effectivePrice) {
