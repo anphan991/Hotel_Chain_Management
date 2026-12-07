@@ -2,6 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layout/main}">
+<!--/*@thymesVar id="chainOverview" type="com.hotel.chain.dto.response.ChainDashBoardResponseDTO"*/-->
 <head>
     <title>Quản trị hệ thống (Admin) - UTEHotel</title>
 </head>
@@ -37,9 +38,10 @@
                 <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
                     <div class="small text-muted text-uppercase mb-1">Doanh thu toàn chuỗi</div>
                     <div class="h4 font-serif fw-semibold mb-1" style="color: var(--ute-forest);"
-                         th:text="${#numbers.formatDecimal(chainTotalRevenue, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</div>
+                         th:text="${#numbers.formatDecimal(chainOverview.totalRevenue, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</div>
                     <div class="small text-muted">
-                        <span th:text="${chainPaidInvoices}">0</span> hóa đơn đã thanh toán
+                        <span th:text="${chainOverview.paidInvoiceCount}">0</span> hóa đơn đã thanh toán
+                        &middot; <span th:text="${#numbers.formatDecimal(chainOverview.serviceRevenue, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</span> dịch vụ
                     </div>
                 </div>
             </div>
@@ -48,32 +50,38 @@
                 <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
                     <div class="small text-muted text-uppercase mb-1">Chi nhánh - Phòng vật lý</div>
                     <div class="h4 font-serif fw-semibold mb-1"
-                         th:text="${activeBranchesCount + ' / ' + totalBranches + ' chi nhánh'}">3 / 3 chi nhánh</div>
+                         th:text="${chainOverview.activeBranches + ' / ' + chainOverview.totalBranches + ' chi nhánh'}">3 / 3 chi nhánh</div>
                     <div class="small text-muted">
-                        Tổng <strong th:text="${totalRooms}">0</strong> phòng đang quản lý
+                        Tổng <strong th:text="${chainOverview.totalRooms}">0</strong> phòng đang quản lý
                     </div>
                 </div>
             </div>
 
             <div class="col-md-6 col-xl-3">
                 <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
-                    <div class="small text-muted text-uppercase mb-1">Tài khoản - Kiểm duyệt</div>
+                    <div class="small text-muted text-uppercase mb-1">Đơn đặt phòng &amp; Công suất</div>
+                    <div class="h4 font-serif fw-semibold mb-1"
+                         th:text="${#numbers.formatDecimal(chainOverview.averageOccupancyRate, 1, 'COMMA', 1, 'POINT') + '% công suất'}">0.0% công suất</div>
+                    <div class="small text-muted">
+                        <span th:text="${chainOverview.newBookingsThisMonth}">0</span> đơn mới trong kỳ
+                        &middot; <span th:text="${chainOverview.inHouseBookings}">0</span> khách đang lưu trú
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
+                    <div class="small text-muted text-uppercase mb-1">Tài khoản - Danh mục chuẩn</div>
                     <div class="h4 font-serif fw-semibold mb-1" th:text="${totalAccounts + ' tài khoản'}">0 tài khoản</div>
                     <div class="small">
                         <a th:href="@{/admin/reviews(status='PENDING')}" class="text-decoration-none"
                            th:classappend="${pendingReviewsCount > 0 ? 'text-warning fw-semibold' : 'text-muted'}">
                             <span th:text="${pendingReviewsCount}">0</span> đánh giá chờ duyệt
                         </a>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-md-6 col-xl-3">
-                <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
-                    <div class="small text-muted text-uppercase mb-1">Danh mục chuẩn toàn chuỗi</div>
-                    <div class="h4 font-serif fw-semibold mb-1" th:text="${totalAmenities + ' tiện nghi'}">0 tiện nghi</div>
-                    <div class="small text-muted">
-                        <span th:text="${totalCategories}">0</span> nhóm dịch vụ dùng chung
+                        <span class="text-muted"> &middot;
+                            <span th:text="${totalAmenities}">0</span> tiện nghi,
+                            <span th:text="${totalCategories}">0</span> nhóm dịch vụ
+                        </span>
                     </div>
                 </div>
             </div>
@@ -123,8 +131,21 @@
             </div>
         </div>
 
+        <!-- BIỂU ĐỒ SO SÁNH DOANH THU CÁC CHI NHÁNH -->
+        <div class="bg-white border p-4 mb-4" style="border-color: var(--ute-border) !important;">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <div class="ute-kicker-sage mb-0">So sánh doanh thu chi nhánh</div>
+                    <h4 class="font-serif fw-normal mb-0">Xếp hạng doanh thu toàn chuỗi</h4>
+                </div>
+            </div>
+            <div style="height: 320px;">
+                <canvas id="chainRevenueBarChart"></canvas>
+            </div>
+        </div>
+
         <!-- BẢNG TỔNG HỢP HIỆU SUẤT TỪNG CHI NHÁNH -->
-        <div class="bg-white border p-4" style="border-color: var(--ute-border) !important;">
+        <div class="bg-white border p-4 mb-4" style="border-color: var(--ute-border) !important;">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <div>
                     <div class="ute-kicker-sage mb-0">Hiệu suất theo chi nhánh</div>
@@ -144,14 +165,14 @@
                     </tr>
                     </thead>
                     <tbody>
-                    <tr th:each="row : ${branchSummaries}">
+                    <tr th:each="row : ${chainOverview.branches}">
                         <td>
                             <div class="fw-semibold text-dark" th:text="${row.branchName}">UTEHotel Hà Nội</div>
                             <div class="text-muted" style="font-size: 0.78rem;" th:text="${row.branchCode}">CN-HANOI</div>
                         </td>
                         <td th:text="${row.city}">Hà Nội</td>
                         <td class="text-end fw-semibold" style="color: var(--ute-forest);"
-                            th:text="${#numbers.formatDecimal(row.totalRevenue, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</td>
+                            th:text="${#numbers.formatDecimal(row.revenue, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</td>
                         <td class="text-end"
                             th:text="${#numbers.formatDecimal(row.occupancyRate, 1, 'COMMA', 1, 'POINT') + '%'}">0.0%</td>
                         <td class="text-end" th:text="${row.paidInvoiceCount}">0</td>
@@ -166,8 +187,46 @@
                             </a>
                         </td>
                     </tr>
-                    <tr th:if="${#lists.isEmpty(branchSummaries)}">
+                    <tr th:if="${#lists.isEmpty(chainOverview.branches)}">
                         <td colspan="6" class="text-center py-4 text-muted">Chưa có chi nhánh đang hoạt động.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ĐƠN ĐẶT PHÒNG MỚI PHÁT SINH TOÀN CHUỖI -->
+        <div class="bg-white border p-4" style="border-color: var(--ute-border) !important;">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <div class="ute-kicker-sage mb-0">Đơn đặt phòng mới</div>
+                    <h4 class="font-serif fw-normal mb-0">Phát sinh gần nhất trên toàn chuỗi</h4>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead style="background-color: var(--ute-ivory);">
+                    <tr>
+                        <th>Mã đơn</th>
+                        <th>Chi nhánh</th>
+                        <th>Khách hàng</th>
+                        <th>Lưu trú</th>
+                        <th class="text-end">Giá trị</th>
+                        <th>Trạng thái</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="bk : ${chainOverview.recentBookings}">
+                        <td class="fw-semibold" th:text="${bk.bookingCode}">BK-202611-001</td>
+                        <td th:text="${bk.branchName}">UTEHotel Hà Nội</td>
+                        <td th:text="${bk.customerName}">Hoàng Văn Khách</td>
+                        <td th:text="${#temporals.format(bk.checkInDate, 'dd/MM/yyyy') + ' → ' + #temporals.format(bk.checkOutDate, 'dd/MM/yyyy')}">
+                            13/11/2026 → 15/11/2026</td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(bk.totalAmount, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</td>
+                        <td><span class="badge bg-secondary" th:text="${bk.statusLabel}">Đã xác nhận</span></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(chainOverview.recentBookings)}">
+                        <td colspan="6" class="text-center py-4 text-muted">Chưa có đơn đặt phòng nào.</td>
                     </tr>
                     </tbody>
                 </table>
@@ -175,5 +234,44 @@
         </div>
     </div>
 </div>
+
+<th:block layout:fragment="custom-js">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script th:inline="javascript">
+        const branchLabels = /*[[${chainOverview.branches.![branchName]}]]*/ [];
+        const branchRevenue = /*[[${chainOverview.branches.![revenue]}]]*/ [];
+        const formatVnd = (value) => new Intl.NumberFormat('vi-VN').format(value || 0) + ' đ';
+
+        new Chart(document.getElementById('chainRevenueBarChart'), {
+            type: 'bar',
+            data: {
+                labels: branchLabels,
+                datasets: [{
+                    label: 'Doanh thu tháng',
+                    data: branchRevenue,
+                    backgroundColor: '#24382C',
+                    borderRadius: 6,
+                    maxBarThickness: 64
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: { label: (ctx) => formatVnd(ctx.parsed.y) }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { callback: (value) => formatVnd(value) }
+                    }
+                }
+            }
+        });
+    </script>
+</th:block>
 </body>
 </html>
