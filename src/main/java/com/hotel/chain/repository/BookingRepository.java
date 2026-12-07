@@ -28,6 +28,23 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     long countByBranchIdAndStatus(Long branchId, BookingStatus status);
 
+    long countByStatus(BookingStatus status);
+
+    long countByCreatedAtBetween(LocalDateTime from, LocalDateTime to);
+
+    /**
+     * UC23 / ADM01 - Các đơn đặt phòng mới phát sinh gần nhất trên toàn chuỗi,
+     * nạp sẵn chi nhánh và khách hàng để render dashboard không phát sinh N+1.
+     */
+    @Query("""
+        SELECT b
+        FROM Booking b
+        JOIN FETCH b.branch
+        LEFT JOIN FETCH b.customer
+        ORDER BY b.createdAt DESC, b.id DESC
+        """)
+    List<Booking> findRecentChainBookings(org.springframework.data.domain.Pageable pageable);
+
     long countByBranchIdAndCheckInDateAndStatusIn(
         Long branchId,
         LocalDate checkInDate,
