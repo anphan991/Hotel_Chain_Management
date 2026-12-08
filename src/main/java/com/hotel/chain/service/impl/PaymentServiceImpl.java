@@ -24,6 +24,8 @@ import com.hotel.chain.entity.enums.RoomStatus;
 import com.hotel.chain.entity.enums.TransactionType;
 import com.hotel.chain.exception.ResourceNotFoundException;
 import com.hotel.chain.exception.RoomUnavailableException;
+import com.hotel.chain.mapper.BookingMapper;
+import com.hotel.chain.mapper.PaymentMapper;
 import com.hotel.chain.repository.BookingDetailRepository;
 import com.hotel.chain.repository.BookingRepository;
 import com.hotel.chain.repository.InvoiceRepository;
@@ -48,7 +50,6 @@ import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
@@ -62,10 +63,7 @@ public class PaymentServiceImpl implements PaymentService {
         BookingStatus.CONFIRMED,
         BookingStatus.CHECKED_IN
     );
-    private static final BigDecimal ONLINE_DEPOSIT_RATE = new BigDecimal("0.50");
     private static final long REMOTE_SYNC_COOLDOWN_SECONDS = 4L;
-    private static final String DEFAULT_ROOM_IMAGE =
-        "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=400&q=80";
 
     private final Object paymentLock = new Object();
     private final Map<Long, LocalDateTime> lastRemoteSyncAt = new ConcurrentHashMap<>();
@@ -83,6 +81,8 @@ public class PaymentServiceImpl implements PaymentService {
     private final OnlineBookingService onlineBookingService;
     private final UserNotificationService userNotificationService;
     private final RoomRealtimeService roomRealtime;
+    private final BookingMapper bookingMapper;
+    private final PaymentMapper paymentMapper;
     private final String defaultBaseUrl;
     private final long payosHoldMinutes;
 
@@ -100,6 +100,8 @@ public class PaymentServiceImpl implements PaymentService {
         OnlineBookingService onlineBookingService,
         UserNotificationService userNotificationService,
         RoomRealtimeService roomRealtime,
+        BookingMapper bookingMapper,
+        PaymentMapper paymentMapper,
         @Value("${app.base-url:http://localhost:8080}") String defaultBaseUrl,
         @Value("${app.payos.hold-minutes:15}") long payosHoldMinutes
     ) {
@@ -116,6 +118,8 @@ public class PaymentServiceImpl implements PaymentService {
         this.onlineBookingService = onlineBookingService;
         this.userNotificationService = userNotificationService;
         this.roomRealtime = roomRealtime;
+        this.bookingMapper = bookingMapper;
+        this.paymentMapper = paymentMapper;
         this.defaultBaseUrl = defaultBaseUrl;
         this.payosHoldMinutes = payosHoldMinutes > 0 ? payosHoldMinutes : 15L;
     }
@@ -240,33 +244,26 @@ public class PaymentServiceImpl implements PaymentService {
                 paymentRepository.save(pendingPayment);
             }
 
-            List<BookedRoomItemDTO> items = mapBookingsToItems(pendingTargets);
-            long secondsRemaining = calcSecondsRemaining(lockExpiresAt, LocalDateTime.now());
-
-            return PayosPaymentResponseDTO.builder()
-                .orderCode(gatewayRes.orderCode())
-                .paymentLinkId(gatewayRes.paymentLinkId())
-                .checkoutUrl(gatewayRes.checkoutUrl())
-                .qrCode(gatewayRes.qrCode())
-                .amount(combinedDeposit.setScale(0, RoundingMode.HALF_UP))
-                .totalBookingAmount(combinedTotal.setScale(0, RoundingMode.HALF_UP))
-                .status("PENDING")
-                .sandboxMode(gatewayRes.sandboxMode())
-                .bankBin(gatewayRes.bankBin())
-                .accountNumber(gatewayRes.accountNumber())
-                .accountName(gatewayRes.accountName())
-                .transferDescription(gatewayRes.transferDescription())
-                .lockExpiresAt(lockExpiresAt)
-                .expiresInSeconds(secondsRemaining)
-                .primaryBookingCode(primaryCode)
-                .bookingCodes(allCodes)
-                .customerName(primaryBooking.getCustomer().getFullName())
-                .customerEmail(primaryBooking.getCustomer().getEmail())
-                .customerPhone(primaryBooking.getCustomer().getPhone())
-                .items(items)
-                .statusMessage("Phòng của quý khách đang được ưu tiên giữ riêng trong "
-                    + payosHoldMinutes + " phút để thuận tiện hoàn tất giao dịch.")
-                .build();
+            List<BookedRoomItemDTO> items = toBookedRoomItems(pendingTargets);
+            PaymentMapper.GatewayDetails gatewayDetails = new PaymentMapper.GatewayDetails(
+                gatewayRes.orderCode(),
+                gatewayRes.paymentLinkId(),
+                gatewayRes.checkoutUrl(),
+                gatewayRes.qrCode(),
+                gatewayRes.sandboxMode(),
+                gatewayRes.bankBin(),
+                gatewayRes.accountNumber(),
+                gatewayRes.accountName(),
+                gatewayRes.transferDescription()
+            );
+            return paymentMapper.toPendingPayosResponse(
+                pendingTargets,
+                items,
+                gatewayDetails,
+                lockExpiresAt,
+                payosHoldMinutes,
+                LocalDateTime.now()
+            );
         }
     }
 
@@ -713,30 +710,14 @@ public class PaymentServiceImpl implements PaymentService {
         });
 
         boolean en = com.hotel.chain.service.I18nTextService.isCurrentLocaleEn();
-        String responseMsg;
-        if (wasConfirmed) {
-            responseMsg = refundEligible
-                ? (en
-                    ? "Your cancellation request has been confirmed. Your advance deposit will be refunded to your account within 3 to 5 business days. We look forward to welcoming you on another journey."
-                    : "Yêu cầu hủy đơn của quý khách đã được xác nhận. Khoản phí trả trước sẽ được hoàn lại về tài khoản trong 3 đến 5 ngày làm việc. Rất mong sớm được đón tiếp quý khách trong các lịch trình khác.")
-                : (en
-                    ? "Your cancellation request has been recorded. Because it was submitted within 48 hours of check-in, the advance payment is non-refundable under our stay policy. Thank you for choosing UTEHotel."
-                    : "Yêu cầu hủy đơn của quý khách đã được ghi nhận. Do yêu cầu được gửi trong vòng 48 giờ trước giờ nhận phòng, khoản phí đã xác nhận trước chưa áp dụng hoàn lại theo chính sách. Cảm ơn quý khách đã sử dụng dịch vụ.");
-        } else {
-            responseMsg = en
-                ? "Your room selection has been cancelled. Any redeemed loyalty points have been restored."
-                : "Đã hủy lựa chọn đặt phòng của quý khách. Điểm thưởng đã áp dụng (nếu có) đã được hoàn lại.";
-        }
-
-        return CancelBookingResponseDTO.builder()
-            .bookingCode(booking.getBookingCode())
-            .status(BookingStatus.CANCELLED)
-            .statusLabel(en ? "Cancelled" : "Đã hủy")
-            .refundEligible(refundEligible)
-            .refundAmount(refundAmount)
-            .pointsRefunded(pointsRefunded)
-            .message(responseMsg)
-            .build();
+        return paymentMapper.toCancelBookingResponse(
+            booking,
+            wasConfirmed,
+            refundEligible,
+            refundAmount,
+            pointsRefunded,
+            en
+        );
     }
 
     private void markBookingsAsPaid(List<Booking> bookings, long orderCode, String reference) {
@@ -988,127 +969,42 @@ public class PaymentServiceImpl implements PaymentService {
 
     private PayosPaymentResponseDTO buildPayosResponseFromLockedBookings(List<Booking> pendingTargets, LocalDateTime now) {
         Booking primary = pendingTargets.get(0);
-        BigDecimal combinedDeposit = BigDecimal.ZERO;
-        BigDecimal combinedTotal = BigDecimal.ZERO;
-        for (Booking b : pendingTargets) {
-            combinedDeposit = combinedDeposit.add(safeAmount(b.getDepositAmount()));
-            combinedTotal = combinedTotal.add(safeAmount(b.getTotalAmount()));
-        }
-        List<String> allCodes = pendingTargets.stream().map(Booking::getBookingCode).toList();
-        return PayosPaymentResponseDTO.builder()
-            .orderCode(primary.getPayosOrderCode())
-            .paymentLinkId(primary.getPayosPaymentLinkId())
-            .checkoutUrl(primary.getPayosCheckoutUrl())
-            .qrCode(primary.getPayosQrCode())
-            .amount(combinedDeposit.setScale(0, RoundingMode.HALF_UP))
-            .totalBookingAmount(combinedTotal.setScale(0, RoundingMode.HALF_UP))
-            .status("PENDING")
-            .sandboxMode(!payosGatewayService.isLiveConfigured())
-            .bankBin("970407")
-            .accountNumber(payosGatewayService.isLiveConfigured() ? "" : "190368689999")
-            .accountName("UTEHOTEL COLLECTION")
-            .transferDescription("TT " + primary.getBookingCode().replace("-", ""))
-            .lockExpiresAt(primary.getHoldExpiresAt())
-            .expiresInSeconds(calcSecondsRemaining(primary.getHoldExpiresAt(), now))
-            .primaryBookingCode(primary.getBookingCode())
-            .bookingCodes(allCodes)
-            .customerName(primary.getCustomer().getFullName())
-            .customerEmail(primary.getCustomer().getEmail())
-            .customerPhone(primary.getCustomer().getPhone())
-            .items(mapBookingsToItems(pendingTargets))
-            .statusMessage("Phòng của quý khách đang được ưu tiên giữ riêng trong 15 phút để thuận tiện hoàn tất giao dịch.")
-            .build();
+        boolean liveConfigured = payosGatewayService.isLiveConfigured();
+        PaymentMapper.GatewayDetails gatewayDetails = new PaymentMapper.GatewayDetails(
+            primary.getPayosOrderCode(),
+            primary.getPayosPaymentLinkId(),
+            primary.getPayosCheckoutUrl(),
+            primary.getPayosQrCode(),
+            !liveConfigured,
+            "970407",
+            liveConfigured ? "" : "190368689999",
+            "UTEHOTEL COLLECTION",
+            "TT " + primary.getBookingCode().replace("-", "")
+        );
+        return paymentMapper.toPendingPayosResponse(
+            pendingTargets,
+            toBookedRoomItems(pendingTargets),
+            gatewayDetails,
+            primary.getHoldExpiresAt(),
+            payosHoldMinutes,
+            now
+        );
     }
 
     private PayosPaymentResponseDTO buildAlreadyPaidResponse(List<Booking> targets) {
-        Booking primary = targets.get(0);
-        BigDecimal combinedDeposit = targets.stream().map(b -> safeAmount(b.getDepositAmount())).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal combinedTotal = targets.stream().map(b -> safeAmount(b.getTotalAmount())).reduce(BigDecimal.ZERO, BigDecimal::add);
-        return PayosPaymentResponseDTO.builder()
-            .orderCode(primary.getPayosOrderCode())
-            .amount(combinedDeposit.setScale(0, RoundingMode.HALF_UP))
-            .totalBookingAmount(combinedTotal.setScale(0, RoundingMode.HALF_UP))
-            .status("PAID")
-            .sandboxMode(!payosGatewayService.isLiveConfigured())
-            .primaryBookingCode(primary.getBookingCode())
-            .bookingCodes(targets.stream().map(Booking::getBookingCode).toList())
-            .customerName(primary.getCustomer().getFullName())
-            .customerEmail(primary.getCustomer().getEmail())
-            .customerPhone(primary.getCustomer().getPhone())
-            .items(mapBookingsToItems(targets))
-            .statusMessage("Đơn đặt phòng của quý khách đã được xác nhận hoàn tất.")
-            .build();
+        return paymentMapper.toAlreadyPaidPayosResponse(
+            targets,
+            toBookedRoomItems(targets),
+            !payosGatewayService.isLiveConfigured()
+        );
     }
 
     private PayosPaymentResponseDTO buildExpiredOrUnavailableResponse(List<Booking> targets) {
-        Booking primary = targets.get(0);
-        return PayosPaymentResponseDTO.builder()
-            .status("EXPIRED")
-            .sandboxMode(!payosGatewayService.isLiveConfigured())
-            .primaryBookingCode(primary.getBookingCode())
-            .bookingCodes(targets.stream().map(Booking::getBookingCode).toList())
-            .customerName(primary.getCustomer() != null ? primary.getCustomer().getFullName() : "Quý khách")
-            .customerEmail(primary.getCustomer() != null ? primary.getCustomer().getEmail() : "")
-            .customerPhone(primary.getCustomer() != null ? primary.getCustomer().getPhone() : "")
-            .expiresInSeconds(0)
-            .statusMessage("Thời gian ưu tiên giữ phòng 15 phút vừa khép lại. "
-                + "Mọi điểm thưởng đã áp dụng (nếu có) đã được hoàn lại tự động, quý khách có thể chọn lại phòng bất cứ lúc nào.")
-            .build();
+        return paymentMapper.toExpiredPayosResponse(targets, !payosGatewayService.isLiveConfigured());
     }
 
     private BookingStatusResponseDTO buildStatusResponse(List<Booking> targets, Booking primary) {
-        LocalDateTime now = LocalDateTime.now();
-        boolean allConfirmed = targets.stream().allMatch(b -> b.getStatus() == BookingStatus.CONFIRMED);
-        boolean anyCancelled = targets.stream().anyMatch(b -> b.getStatus() == BookingStatus.CANCELLED);
-        List<String> allCodes = targets.stream().map(Booking::getBookingCode).toList();
-        BigDecimal combinedDeposit = targets.stream().map(b -> safeAmount(b.getDepositAmount())).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal combinedTotal = targets.stream().map(b -> safeAmount(b.getTotalAmount())).reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        if (allConfirmed) {
-            String joined = String.join(",", allCodes);
-            String redirect = "/booking/success?bookingCode=" + primary.getBookingCode()
-                + (allCodes.size() > 1 ? "&bookingCodes=" + joined : "");
-            return BookingStatusResponseDTO.builder()
-                .bookingCode(primary.getBookingCode())
-                .bookingCodes(allCodes)
-                .orderCode(primary.getPayosOrderCode())
-                .status("CONFIRMED")
-                .paid(true)
-                .paymentLocked(false)
-                .expiresInSeconds(0)
-                .depositAmount(combinedDeposit)
-                .totalAmount(combinedTotal)
-                .redirectUrl(redirect)
-                .message("Xác nhận dịch vụ hoàn tất. Đơn đặt phòng đã được ghi nhận.")
-                .build();
-        }
-        if (anyCancelled) {
-            return BookingStatusResponseDTO.builder()
-                .bookingCode(primary.getBookingCode())
-                .bookingCodes(allCodes)
-                .orderCode(primary.getPayosOrderCode())
-                .status("EXPIRED")
-                .paid(false)
-                .paymentLocked(false)
-                .expiresInSeconds(0)
-                .depositAmount(combinedDeposit)
-                .totalAmount(combinedTotal)
-                .message("Thời gian ưu tiên giữ phòng 15 phút vừa khép lại.")
-                .build();
-        }
-        return BookingStatusResponseDTO.builder()
-            .bookingCode(primary.getBookingCode())
-            .bookingCodes(allCodes)
-            .orderCode(primary.getPayosOrderCode())
-            .status("PENDING")
-            .paid(false)
-            .paymentLocked(Boolean.TRUE.equals(primary.getPaymentLocked()))
-            .lockExpiresAt(primary.getHoldExpiresAt())
-            .expiresInSeconds(calcSecondsRemaining(primary.getHoldExpiresAt(), now))
-            .depositAmount(combinedDeposit)
-            .totalAmount(combinedTotal)
-            .message("Đang chờ xác nhận giao dịch.")
-            .build();
+        return paymentMapper.toBookingStatusResponse(targets, primary, LocalDateTime.now());
     }
 
     private void validateBookingOwnership(Booking booking, Long authenticatedAccountId) {
@@ -1173,47 +1069,25 @@ public class PaymentServiceImpl implements PaymentService {
             .toList();
     }
 
-    private List<BookedRoomItemDTO> mapBookingsToItems(List<Booking> bookings) {
-        List<Long> rtIds = bookings.stream()
-            .flatMap(b -> activeDetailsOf(b).stream())
-            .map(d -> d.getRoom().getRoomType().getId())
-            .distinct()
-            .toList();
-        Map<Long, String> imageMap = new HashMap<>();
-        if (!rtIds.isEmpty()) {
-            roomImageRepository.findByRoomTypeIdInOrderByDisplayOrderAscIdAsc(rtIds)
-                .forEach(img -> imageMap.putIfAbsent(img.getRoomType().getId(), img.getImageUrl()));
+    private List<BookedRoomItemDTO> toBookedRoomItems(List<Booking> bookings) {
+        if (bookings == null || bookings.isEmpty()) {
+            return Collections.emptyList();
         }
-
-        List<BookedRoomItemDTO> items = new ArrayList<>();
+        Map<Long, List<BookingDetail>> detailsByBookingId = new LinkedHashMap<>();
+        Set<Long> rtIdSet = new LinkedHashSet<>();
         for (Booking booking : bookings) {
-            long nights = Math.max(1L, ChronoUnit.DAYS.between(booking.getCheckInDate(), booking.getCheckOutDate()));
-            for (BookingDetail d : activeDetailsOf(booking)) {
-                Room room = d.getRoom();
-                RoomType rt = room.getRoomType();
-                BigDecimal lineTotal = d.getPricePerNight().multiply(BigDecimal.valueOf(nights)).setScale(0, RoundingMode.HALF_UP);
-                BigDecimal lineDeposit = lineTotal.multiply(ONLINE_DEPOSIT_RATE).setScale(0, RoundingMode.HALF_UP);
-                items.add(BookedRoomItemDTO.builder()
-                    .detailId(d.getId())
-                    .bookingCode(booking.getBookingCode())
-                    .branchId(booking.getBranch().getId())
-                    .branchName(booking.getBranch().getBranchName())
-                    .roomId(room.getId())
-                    .roomNumber(room.getRoomNumber())
-                    .roomTypeId(rt.getId())
-                    .roomTypeName(rt.getTypeName())
-                    .imageUrl(imageMap.getOrDefault(rt.getId(), DEFAULT_ROOM_IMAGE))
-                    .checkInDate(booking.getCheckInDate())
-                    .checkOutDate(booking.getCheckOutDate())
-                    .totalNights(nights)
-                    .numGuests(d.getNumGuests() != null ? d.getNumGuests() : 2)
-                    .pricePerNight(d.getPricePerNight())
-                    .lineTotal(lineTotal)
-                    .lineDeposit(lineDeposit)
-                    .build());
+            List<BookingDetail> active = activeDetailsOf(booking);
+            detailsByBookingId.put(booking.getId(), active);
+            for (BookingDetail detail : active) {
+                rtIdSet.add(detail.getRoom().getRoomType().getId());
             }
         }
-        return items;
+        Map<Long, String> primaryImageByRoomType = new HashMap<>();
+        if (!rtIdSet.isEmpty()) {
+            roomImageRepository.findByRoomTypeIdInOrderByDisplayOrderAscIdAsc(new ArrayList<>(rtIdSet))
+                .forEach(img -> primaryImageByRoomType.putIfAbsent(img.getRoomType().getId(), img.getImageUrl()));
+        }
+        return bookingMapper.toBookedRoomItems(bookings, detailsByBookingId, primaryImageByRoomType);
     }
 
     private long generateUniqueOrderCode() {
@@ -1223,13 +1097,6 @@ public class PaymentServiceImpl implements PaymentService {
             candidate++;
         }
         return candidate;
-    }
-
-    private long calcSecondsRemaining(LocalDateTime expiresAt, LocalDateTime now) {
-        if (expiresAt == null) {
-            return 0L;
-        }
-        return Math.max(0L, Duration.between(now, expiresAt).getSeconds());
     }
 
     private BigDecimal safeAmount(BigDecimal value) {
