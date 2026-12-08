@@ -5,10 +5,9 @@ import com.hotel.chain.dto.common.ApiResponse;
 import com.hotel.chain.dto.request.NewsletterSubscribeRequest;
 import com.hotel.chain.dto.request.RoomSearchFilterRequest;
 import com.hotel.chain.dto.response.*;
-import com.hotel.chain.entity.NewsletterSubscriber;
 import com.hotel.chain.exception.InvalidDateRangeException;
 import com.hotel.chain.exception.ResourceNotFoundException;
-import com.hotel.chain.repository.NewsletterSubscriberRepository;
+import com.hotel.chain.service.NewsletterService;
 import com.hotel.chain.service.RoomSearchService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -17,7 +16,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 
@@ -32,14 +30,14 @@ import java.util.stream.Collectors;
 public class PublicCatalogApiController {
 
     private final RoomSearchService roomSearchService;
-    private final NewsletterSubscriberRepository newsletterSubscriberRepository;
+    private final NewsletterService newsletterService;
 
     public PublicCatalogApiController(
         RoomSearchService roomSearchService,
-        NewsletterSubscriberRepository newsletterSubscriberRepository
+        NewsletterService newsletterService
     ) {
         this.roomSearchService = roomSearchService;
-        this.newsletterSubscriberRepository = newsletterSubscriberRepository;
+        this.newsletterService = newsletterService;
     }
 
     /**
@@ -165,7 +163,6 @@ public class PublicCatalogApiController {
      * 2.6 POST /api/public/newsletter/subscribe : Đăng ký nhận tin khuyến mãi (PUB06)
      */
     @PostMapping("/newsletter/subscribe")
-    @Transactional
     @Operation(summary = "Đăng ký nhận bản tin ưu đãi (PUB06)")
     public ResponseEntity<?> subscribeNewsletter(
         @Valid @RequestBody NewsletterSubscribeRequest request,
@@ -183,30 +180,8 @@ public class PublicCatalogApiController {
                 .body(ApiErrorResponse.of("VALIDATION_FAILED", "Dữ liệu gửi lên không hợp lệ", errors));
         }
 
-        String normalizedEmail = request.getEmail().trim().toLowerCase(Locale.ROOT);
-        Optional<NewsletterSubscriber> existingOpt = newsletterSubscriberRepository.findByEmailIgnoreCase(normalizedEmail);
-
-        boolean alreadySubscribed = false;
-        if (existingOpt.isPresent()) {
-            NewsletterSubscriber existing = existingOpt.get();
-            if (Boolean.TRUE.equals(existing.getIsActive())) {
-                alreadySubscribed = true;
-            } else {
-                existing.setIsActive(true);
-                newsletterSubscriberRepository.save(existing);
-            }
-        } else {
-            newsletterSubscriberRepository.save(NewsletterSubscriber.builder()
-                .email(normalizedEmail)
-                .isActive(true)
-                .build());
-        }
-
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("email", normalizedEmail);
-        payload.put("subscribed", true);
-        payload.put("alreadySubscribed", alreadySubscribed);
-        String msg = alreadySubscribed
+        NewsletterSubscribeResponseDTO payload = newsletterService.subscribe(request);
+        String msg = payload.isAlreadySubscribed()
             ? "Email này đã được đăng ký nhận bản tin ưu đãi UTEHotel từ trước."
             : "Đăng ký nhận bản tin ưu đãi UTEHotel thành công!";
         return ResponseEntity.ok(ApiResponse.ok(msg, payload));
