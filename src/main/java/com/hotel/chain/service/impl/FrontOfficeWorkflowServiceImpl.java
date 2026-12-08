@@ -3,6 +3,7 @@ package com.hotel.chain.service.impl;
 import com.hotel.chain.entity.*;
 import com.hotel.chain.entity.enums.*;
 import com.hotel.chain.exception.FrontOfficeOperationException;
+import com.hotel.chain.mapper.FrontOfficeMapper;
 import com.hotel.chain.repository.*;
 import com.hotel.chain.service.FrontOfficeWorkflowService;
 import com.hotel.chain.service.I18nTextService;
@@ -41,6 +42,7 @@ public class FrontOfficeWorkflowServiceImpl implements FrontOfficeWorkflowServic
     private final MembershipService membership;
     private final UserNotificationService userNotificationService;
     private final RoomRealtimeService realtime;
+    private final FrontOfficeMapper mapper;
     private final BigDecimal vatPercent;
 
     public FrontOfficeWorkflowServiceImpl(
@@ -48,7 +50,7 @@ public class FrontOfficeWorkflowServiceImpl implements FrontOfficeWorkflowServic
         CustomerRepository customers, AccountRepository accounts, HotelServiceRepository services,
         ServiceUsageRepository usages, InvoiceRepository invoices, PaymentRepository payments,
         MembershipService membership, UserNotificationService userNotificationService,
-        RoomRealtimeService realtime,
+        RoomRealtimeService realtime, FrontOfficeMapper mapper,
         @Value("${app.invoice.vat-percent:8}") BigDecimal vatPercent
     ) {
         this.bookings = bookings;
@@ -63,6 +65,7 @@ public class FrontOfficeWorkflowServiceImpl implements FrontOfficeWorkflowServic
         this.membership = membership;
         this.userNotificationService = userNotificationService;
         this.realtime = realtime;
+        this.mapper = mapper;
         this.vatPercent = vatPercent;
     }
 
@@ -83,14 +86,10 @@ public class FrontOfficeWorkflowServiceImpl implements FrontOfficeWorkflowServic
                 .filter(r -> !otherBooked.contains(r.getId()))
                 .filter(r -> r.getStatus() == RoomStatus.AVAILABLE
                     || (r.getStatus() == RoomStatus.RESERVED && ownRoomIds.contains(r.getId())))
-                .map(r -> new RoomChoice(r.getId(), r.getRoomNumber(), r.getFloorNum())).toList();
-            return new CheckInLine(detail.getId(), detail.getRoom().getRoomType().getTypeName(),
-                detail.getRoom().getRoomNumber(), detail.getRoom().getId(), choices);
+                .map(mapper::toRoomChoice).toList();
+            return mapper.toCheckInLine(detail, choices);
         }).toList();
-        return new CheckInView(booking.getId(), booking.getBookingCode(),
-            booking.getCustomer().getFullName(), booking.getCustomer().getPhone(),
-            booking.getCustomer().getIdentityCard(), booking.getCheckInDate(), booking.getCheckOutDate(),
-            safe(booking.getDepositAmount()), lines);
+        return mapper.toCheckInView(booking, lines);
     }
 
     @Transactional
@@ -185,19 +184,18 @@ public class FrontOfficeWorkflowServiceImpl implements FrontOfficeWorkflowServic
         List<OccupiedRoom> occupied = bookings.findByBranchIdAndStatus(branchId, BookingStatus.CHECKED_IN)
             .stream().flatMap(b -> activeDetails(b).stream()
                 .filter(d -> "CHECKED_IN".equals(d.getStatus()))
-                .map(d -> new OccupiedRoom(d.getId(), b.getId(), b.getBookingCode(),
-                    d.getRoom().getRoomNumber(), b.getCustomer().getFullName())))
+                .map(d -> mapper.toOccupiedRoom(b, d)))
             .sorted(Comparator.comparing(OccupiedRoom::roomNumber)).toList();
         Long selected = selectedDetailId == null && !occupied.isEmpty() ? occupied.get(0).detailId() : selectedDetailId;
         if (selected != null && occupied.stream().noneMatch(r -> r.detailId().equals(selected))) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         List<ServiceChoice> choices = services.findByBranchIdAndIsActiveTrueOrderByServiceNameAsc(branchId)
-            .stream().map(s -> new ServiceChoice(s.getId(), s.getServiceName(), s.getUnit(), s.getUnitPrice())).toList();
+            .stream().map(mapper::toServiceChoice).toList();
         List<UsageLine> history = selected == null ? List.of() : usages.findByBookingDetailBookingIdOrderByUsedAtAscIdAsc(
             occupied.stream().filter(r -> r.detailId().equals(selected)).findFirst().orElseThrow().bookingId())
-            .stream().filter(u -> u.getBookingDetail().getId().equals(selected)).map(this::usageLine).toList();
-        return new ServiceRecordView(occupied, selected, choices, history);
+            .stream().filter(u -> u.getBookingDetail().getId().equals(selected)).map(mapper::toUsageLine).toList();
+        return mapper.toServiceRecordView(occupied, selected, choices, history);
     }
 
     @Transactional
@@ -324,8 +322,7 @@ public class FrontOfficeWorkflowServiceImpl implements FrontOfficeWorkflowServic
         String paymentMethod = payments.findByInvoiceIdOrderByPaymentTimeDesc(invoice.getId()).stream()
             .filter(p -> p.getTransactionType() == TransactionType.FINAL_PAYMENT && p.getPaymentStatus() == PaymentStatus.SUCCESS)
             .map(p -> p.getPaymentMethod().name()).findFirst().orElse("Đã cọc đủ");
-        return new PrintView(bill, invoice.getInvoiceNumber(), invoice.getClosedAt(),
-            safe(invoice.getVatPercent()), net, savedVat, paymentMethod);
+        return mapper.toPrintView(bill, invoice, net, savedVat, paymentMethod);
     }
 
     private SettlementView settlement(Booking booking) {
@@ -336,12 +333,11 @@ public class FrontOfficeWorkflowServiceImpl implements FrontOfficeWorkflowServic
             LocalDate end = d.getActualCheckOut() == null ? today : d.getActualCheckOut().toLocalDate();
             long nights = Math.max(1, ChronoUnit.DAYS.between(start, end));
             BigDecimal rate = safe(d.getPricePerNight());
-            return new ChargeLine(d.getId(), d.getRoom().getRoomNumber(), d.getRoom().getRoomType().getTypeName(),
-                nights, rate, rate.multiply(BigDecimal.valueOf(nights)));
+            return mapper.toChargeLine(d, nights, rate, rate.multiply(BigDecimal.valueOf(nights)));
         }).toList();
         BigDecimal roomCharge = roomLines.stream().map(ChargeLine::total).reduce(BigDecimal.ZERO, BigDecimal::add);
         List<UsageLine> usageLines = usages.findByBookingDetailBookingIdOrderByUsedAtAscIdAsc(booking.getId())
-            .stream().map(this::usageLine).toList();
+            .stream().map(mapper::toUsageLine).toList();
         BigDecimal serviceCharge = usageLines.stream().map(UsageLine::total).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal roomDiscount = safe(booking.getTierDiscountAmount()).add(safe(booking.getPointsDiscountAmount()))
             .min(roomCharge);
@@ -350,18 +346,9 @@ public class FrontOfficeWorkflowServiceImpl implements FrontOfficeWorkflowServic
         BigDecimal deposit = invoices.findByBookingId(booking.getId())
             .map(i -> safe(i.getDepositDeducted())).filter(v -> v.signum() > 0)
             .orElseGet(() -> safe(booking.getDepositAmount()));
-        return new SettlementView(booking.getId(), booking.getBookingCode(), booking.getCustomer().getFullName(),
-            booking.getCustomer().getPhone(), booking.getCustomer().getIdentityCard(),
-            booking.getBranch().getBranchName(), booking.getBranch().getAddress(),
-            booking.getCheckInDate(), booking.getCheckOutDate(), roomLines, usageLines,
-            roomCharge, serviceCharge, roomDiscount, serviceCredit, total, deposit,
-            total.subtract(deposit).max(BigDecimal.ZERO));
-    }
-
-    private UsageLine usageLine(ServiceUsage usage) {
-        return new UsageLine(usage.getBookingDetail().getRoom().getRoomNumber(),
-            usage.getService().getServiceName(), usage.getService().getUnit(), usage.getQuantity(),
-            usage.getUnitPrice(), usage.getTotalPrice(), usage.getUsedAt());
+        BigDecimal due = total.subtract(deposit).max(BigDecimal.ZERO);
+        return mapper.toSettlementView(booking, roomLines, usageLines,
+            roomCharge, serviceCharge, roomDiscount, serviceCredit, total, deposit, due);
     }
 
     private List<BookingDetail> activeDetails(Booking booking) {

@@ -3,6 +3,7 @@ package com.hotel.chain.service.impl;
 import com.hotel.chain.entity.Booking;
 import com.hotel.chain.entity.BookingDetail;
 import com.hotel.chain.entity.Room;
+import com.hotel.chain.mapper.FrontOfficeMapper;
 import com.hotel.chain.entity.enums.BookingStatus;
 import com.hotel.chain.entity.enums.CleaningStatus;
 import com.hotel.chain.entity.enums.RoomStatus;
@@ -27,17 +28,20 @@ public class RoomGridServiceImpl implements RoomGridService {
     private final BookingRepository bookings;
     private final RoomRealtimeService realtime;
     private final UserNotificationService userNotificationService;
+    private final FrontOfficeMapper mapper;
 
     public RoomGridServiceImpl(
         RoomRepository rooms,
         BookingRepository bookings,
         RoomRealtimeService realtime,
-        UserNotificationService userNotificationService
+        UserNotificationService userNotificationService,
+        FrontOfficeMapper mapper
     ) {
         this.rooms = rooms;
         this.bookings = bookings;
         this.realtime = realtime;
         this.userNotificationService = userNotificationService;
+        this.mapper = mapper;
     }
 
     @Transactional(readOnly = true)
@@ -59,31 +63,10 @@ public class RoomGridServiceImpl implements RoomGridService {
         Map<Integer, List<RoomCard>> floors = new LinkedHashMap<>();
         for (Room room : rooms.findByBranchIdWithRoomType(branchId)) {
             BookingDetail detail = activeDetails.get(room.getId());
-            boolean occupied = room.getStatus() == RoomStatus.OCCUPIED;
-            boolean reserved = room.getStatus() == RoomStatus.RESERVED;
-            boolean confirmed = detail != null && detail.getBooking().getStatus() == BookingStatus.CONFIRMED;
-            String displayedStatus = room.getStatus() == RoomStatus.AVAILABLE
-                && room.getCleaningStatus() == CleaningStatus.CLEAN && confirmed
-                ? RoomStatus.RESERVED.name() : room.getStatus().name();
-            String guest = detail != null && (occupied || reserved || displayedStatus.equals(RoomStatus.RESERVED.name()))
-                ? detail.getBooking().getCustomer().getFullName() : null;
-            String label = displayedStatus.equals(RoomStatus.RESERVED.name()) ? "Đã đặt" : label(room);
-            RoomCard card = new RoomCard(room.getId(), room.getRoomNumber(), room.getFloorNum(),
-                room.getRoomType().getTypeName(), displayedStatus, room.getCleaningStatus().name(),
-                label, guest, detail != null ? detail.getBooking().getId() : null,
-                detail != null ? detail.getId() : null);
+            RoomCard card = mapper.toRoomCard(room, detail);
             floors.computeIfAbsent(room.getFloorNum(), ignored -> new java.util.ArrayList<>()).add(card);
         }
         return floors;
-    }
-
-    private static String label(Room room) {
-        if (room.getStatus() == RoomStatus.MAINTENANCE) return "Bảo trì";
-        if (room.getStatus() == RoomStatus.OCCUPIED) return "Đang ở";
-        if (room.getCleaningStatus() == CleaningStatus.CLEANING) return "Đang dọn";
-        if (room.getCleaningStatus() == CleaningStatus.DIRTY) return "Cần dọn";
-        if (room.getStatus() == RoomStatus.RESERVED) return "Đã đặt";
-        return "Sẵn sàng";
     }
 
     @Transactional(readOnly = true)
@@ -91,8 +74,7 @@ public class RoomGridServiceImpl implements RoomGridService {
     public List<CleaningRoom> roomsAwaitingCleaning(Long branchId) {
         return rooms.findByBranchIdWithRoomType(branchId).stream()
             .filter(RoomGridServiceImpl::isAwaitingCleaning)
-            .map(room -> new CleaningRoom(room.getId(), room.getRoomNumber(),
-                room.getFloorNum(), room.getRoomType().getTypeName(), room.getCleaningStatus().name()))
+            .map(mapper::toCleaningRoom)
             .toList();
     }
 

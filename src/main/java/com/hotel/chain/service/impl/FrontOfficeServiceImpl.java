@@ -6,18 +6,15 @@ import com.hotel.chain.dto.response.ReceptionBookingDTO;
 import com.hotel.chain.dto.response.ReceptionDashboardDTO;
 import com.hotel.chain.entity.Account;
 import com.hotel.chain.entity.Booking;
-import com.hotel.chain.entity.BookingDetail;
 import com.hotel.chain.entity.Customer;
 import com.hotel.chain.entity.HotelBranch;
 import com.hotel.chain.entity.Invoice;
-import com.hotel.chain.entity.Payment;
 import com.hotel.chain.entity.Room;
+import com.hotel.chain.mapper.FrontOfficeMapper;
 import com.hotel.chain.entity.enums.BookingStatus;
 import com.hotel.chain.entity.enums.CleaningStatus;
 import com.hotel.chain.entity.enums.InvoiceStatus;
-import com.hotel.chain.entity.enums.PaymentStatus;
 import com.hotel.chain.entity.enums.RoomStatus;
-import com.hotel.chain.entity.enums.TransactionType;
 import com.hotel.chain.entity.enums.VipRank;
 import com.hotel.chain.exception.FrontOfficeOperationException;
 import com.hotel.chain.repository.AccountRepository;
@@ -71,6 +68,7 @@ public class FrontOfficeServiceImpl implements FrontOfficeService {
     private final MembershipService membershipService;
     private final UserNotificationService userNotificationService;
     private final RoomRealtimeService realtime;
+    private final FrontOfficeMapper mapper;
 
     public FrontOfficeServiceImpl(
         BookingRepository bookingRepository,
@@ -83,7 +81,8 @@ public class FrontOfficeServiceImpl implements FrontOfficeService {
         PaymentRepository paymentRepository,
         MembershipService membershipService,
         UserNotificationService userNotificationService,
-        RoomRealtimeService realtime
+        RoomRealtimeService realtime,
+        FrontOfficeMapper mapper
     ) {
         this.bookingRepository = bookingRepository;
         this.bookingDetailRepository = bookingDetailRepository;
@@ -96,6 +95,7 @@ public class FrontOfficeServiceImpl implements FrontOfficeService {
         this.membershipService = membershipService;
         this.userNotificationService = userNotificationService;
         this.realtime = realtime;
+        this.mapper = mapper;
     }
 
     @Transactional(readOnly = true)
@@ -115,7 +115,7 @@ public class FrontOfficeServiceImpl implements FrontOfficeService {
         );
         EnumSet<BookingStatus> expectedDepartures = EnumSet.of(BookingStatus.CHECKED_IN);
 
-        return new ReceptionDashboardDTO(
+        return mapper.toReceptionDashboardDto(
             today,
             bookingRepository.countByBranchIdAndCheckInDateAndStatusIn(branchId, today, expectedArrivals),
             bookingRepository.countByBranchIdAndCheckOutDateAndStatusIn(branchId, today, expectedDepartures),
@@ -150,7 +150,7 @@ public class FrontOfficeServiceImpl implements FrontOfficeService {
             status,
             normalizedKeyword,
             PageRequest.of(safePage, safeSize)
-        ).map(this::toReceptionBookingDTO);
+        ).map(mapper::toReceptionBookingDto);
     }
 
     @Transactional(readOnly = true)
@@ -172,14 +172,7 @@ public class FrontOfficeServiceImpl implements FrontOfficeService {
             .sorted(Comparator
                 .comparing(Room::getFloorNum)
                 .thenComparing(Room::getRoomNumber))
-            .map(room -> new AvailableRoomDTO(
-                room.getId(),
-                room.getRoomNumber(),
-                room.getFloorNum(),
-                room.getRoomType().getTypeName(),
-                room.getRoomType().getMaxCapacity(),
-                room.getRoomType().getBasePrice()
-            ))
+            .map(mapper::toAvailableRoomDto)
             .toList();
     }
 
@@ -227,47 +220,16 @@ public class FrontOfficeServiceImpl implements FrontOfficeService {
             ? paymentNote + System.lineSeparator() + request.getNotes().trim()
             : paymentNote;
 
-        Booking booking = bookingRepository.save(Booking.builder()
-            .bookingCode(generateBookingCode())
-            .branch(branch)
-            .customer(customer)
-            .createdByStaff(staff)
-            .bookingChannel("DIRECT")
-            .checkInDate(request.getCheckInDate())
-            .checkOutDate(request.getCheckOutDate())
-            .totalAmount(totalAmount)
-            .depositAmount(depositAmount)
-            .status(BookingStatus.CONFIRMED)
-            .notes(notes)
-            .build());
+        Booking booking = bookingRepository.save(mapper.toWalkInBooking(
+            request, generateBookingCode(), branch, customer, staff, totalAmount, depositAmount, notes));
+        bookingDetailRepository.save(mapper.toWalkInBookingDetail(booking, room));
 
-        bookingDetailRepository.save(BookingDetail.builder()
-            .booking(booking)
-            .room(room)
-            .pricePerNight(room.getRoomType().getBasePrice())
-            .numGuests(1)
-            .status("BOOKED")
-            .build());
-
-        Invoice invoice = invoiceRepository.save(Invoice.builder()
-            .invoiceNumber("INV-" + booking.getBookingCode())
-            .booking(booking)
-            .roomCharge(totalAmount)
-            .depositDeducted(depositAmount)
-            .totalAmount(totalAmount)
-            .remainingAmount(totalAmount.subtract(depositAmount))
-            .status(depositAmount.compareTo(totalAmount) == 0 ? InvoiceStatus.PAID
-                : (depositAmount.signum() > 0 ? InvoiceStatus.PARTIALLY_PAID : InvoiceStatus.UNPAID))
-            .build());
+        InvoiceStatus invoiceStatus = depositAmount.compareTo(totalAmount) == 0 ? InvoiceStatus.PAID
+            : (depositAmount.signum() > 0 ? InvoiceStatus.PARTIALLY_PAID : InvoiceStatus.UNPAID);
+        Invoice invoice = invoiceRepository.save(mapper.toWalkInInvoice(
+            booking, totalAmount, depositAmount, totalAmount.subtract(depositAmount), invoiceStatus));
         if (depositAmount.signum() > 0) {
-            paymentRepository.save(Payment.builder()
-                .invoice(invoice)
-                .amount(depositAmount)
-                .paymentMethod(request.getPaymentMethod())
-                .transactionType(TransactionType.DEPOSIT)
-                .paymentStatus(PaymentStatus.SUCCESS)
-                .receivedByStaff(staff)
-                .build());
+            paymentRepository.save(mapper.toWalkInDeposit(invoice, depositAmount, request.getPaymentMethod(), staff));
         }
 
         room.setStatus(RoomStatus.RESERVED);
@@ -278,7 +240,6 @@ public class FrontOfficeServiceImpl implements FrontOfficeService {
 
     private Customer resolveWalkInCustomer(WalkInBookingRequest request) {
         String identityCard = request.getIdentityCard().trim().toUpperCase(Locale.ROOT);
-        String phone = request.getPhone().trim();
         String suppliedEmail = StringUtils.hasText(request.getEmail())
             ? request.getEmail().trim().toLowerCase(Locale.ROOT)
             : null;
@@ -286,14 +247,11 @@ public class FrontOfficeServiceImpl implements FrontOfficeService {
         // Phone numbers are not unique: a guest may share one with another customer.
         // The verified identity document is the safe key for a walk-in profile.
         Customer customer = customerRepository.findByIdentityCard(identityCard).orElseGet(Customer::new);
-        customer.setFullName(request.getFullName().trim());
-        customer.setIdentityCard(identityCard);
-        customer.setPhone(phone);
-        if (suppliedEmail != null) {
-            customer.setEmail(suppliedEmail);
-        } else if (!StringUtils.hasText(customer.getEmail())) {
-            customer.setEmail("walkin-" + UUID.randomUUID().toString().substring(0, 12) + "@guest.utehotel.local");
+        String email = suppliedEmail != null ? suppliedEmail : customer.getEmail();
+        if (!StringUtils.hasText(email)) {
+            email = "walkin-" + UUID.randomUUID().toString().substring(0, 12) + "@guest.utehotel.local";
         }
+        mapper.updateWalkInCustomer(customer, request, identityCard, email);
         if (customer.getVipRank() == null) {
             customer.setVipRank(VipRank.STANDARD);
         }
@@ -380,39 +338,6 @@ public class FrontOfficeServiceImpl implements FrontOfficeService {
         return value != null ? value : BigDecimal.ZERO;
     }
 
-    private ReceptionBookingDTO toReceptionBookingDTO(Booking booking) {
-        BookingDetail detail = booking.getBookingDetails().stream().findFirst().orElse(null);
-        String roomNumber = detail != null ? detail.getRoom().getRoomNumber() : "Chưa gán";
-        String roomTypeName = detail != null ? detail.getRoom().getRoomType().getTypeName() : "Chưa xác định";
-        VipRank effectiveRank = booking.getAppliedVipRank() != null
-            ? booking.getAppliedVipRank()
-            : (booking.getCustomer().getVipRank() != null ? booking.getCustomer().getVipRank() : VipRank.STANDARD);
-        BigDecimal creditGranted = safeAmount(booking.getServiceCreditGranted());
-        int flexHours = booking.getFlexibleHoursGranted() != null ? booking.getFlexibleHoursGranted() : 0;
-        String requestedPerks = StringUtils.hasText(booking.getRequestedPerks())
-            ? booking.getRequestedPerks()
-            : "Tiêu chuẩn";
-
-        return new ReceptionBookingDTO(
-            booking.getId(),
-            booking.getBookingCode(),
-            booking.getCustomer().getFullName(),
-            booking.getCustomer().getPhone(),
-            roomNumber,
-            roomTypeName,
-            booking.getCheckInDate(),
-            booking.getCheckOutDate(),
-            booking.getDepositAmount(),
-            booking.getStatus(),
-            statusLabel(booking.getStatus()),
-            statusClass(booking.getStatus()),
-            effectiveRank.name(),
-            creditGranted,
-            flexHours,
-            requestedPerks
-        );
-    }
-
     private String generateBookingCode() {
         String code;
         do {
@@ -444,25 +369,5 @@ public class FrontOfficeServiceImpl implements FrontOfficeService {
         if (!checkOut.isAfter(checkIn)) {
             throw new FrontOfficeOperationException("Ngày trả phòng phải sau ngày nhận phòng.");
         }
-    }
-
-    private String statusLabel(BookingStatus status) {
-        return switch (status) {
-            case PENDING -> "Chờ xác nhận";
-            case CONFIRMED -> "Đã xác nhận";
-            case CHECKED_IN -> "Đã nhận phòng";
-            case CHECKED_OUT -> "Đã trả phòng";
-            case CANCELLED -> "Đã hủy";
-        };
-    }
-
-    private String statusClass(BookingStatus status) {
-        return switch (status) {
-            case PENDING -> "status-pending";
-            case CONFIRMED -> "status-confirmed";
-            case CHECKED_IN -> "status-checked-in";
-            case CHECKED_OUT -> "status-checked-out";
-            case CANCELLED -> "status-cancelled";
-        };
     }
 }

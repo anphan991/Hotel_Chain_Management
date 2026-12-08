@@ -1,6 +1,7 @@
 package com.hotel.chain.service.impl;
 
 import com.hotel.chain.entity.Room;
+import com.hotel.chain.mapper.FrontOfficeMapper;
 import com.hotel.chain.service.RoomRealtimeService;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
@@ -14,9 +15,11 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 public class RoomRealtimeServiceImpl implements RoomRealtimeService {
     private static final Logger log = LoggerFactory.getLogger(RoomRealtimeServiceImpl.class);
     private final SimpMessagingTemplate messaging;
+    private final FrontOfficeMapper mapper;
 
-    public RoomRealtimeServiceImpl(SimpMessagingTemplate messaging) {
+    public RoomRealtimeServiceImpl(SimpMessagingTemplate messaging, FrontOfficeMapper mapper) {
         this.messaging = messaging;
+        this.mapper = mapper;
     }
 
     @Override
@@ -27,8 +30,7 @@ public class RoomRealtimeServiceImpl implements RoomRealtimeService {
     @Override
     public void roomChanged(Room room, String displayedStatus, String guestName) {
         Long branchId = room.getBranch().getId();
-        RoomStatusMessage message = new RoomStatusMessage(room.getId(), room.getRoomNumber(),
-            displayedStatus, room.getCleaningStatus().name(), guestName);
+        RoomStatusMessage message = mapper.toRoomStatusMessage(room, displayedStatus, guestName);
         sendAfterCommit("/topic/branch/" + branchId + "/rooms", message);
     }
 
