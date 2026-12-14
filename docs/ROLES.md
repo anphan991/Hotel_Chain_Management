@@ -37,37 +37,37 @@
 
 ---
 
-### 👤 THÀNH VIÊN A — Tech Lead / Security, Core Backend & Quản Trị Chuỗi (Admin)
+### 👤 THÀNH VIÊN A - Tech Lead / Security, Core Backend & Quản Trị Chuỗi (Admin)
 
 #### 1. Trách nhiệm chính:
 - Thiết lập khung dự án, cấu hình kết nối đa Database (PostgreSQL / MySQL / SQL Server) qua Spring Profiles.
-- Khởi tạo toàn bộ **18 JPA Entities** kế thừa `BaseEntity` và các Enum chuẩn theo `docs/ERD.md`.
+- Khởi tạo toàn bộ **20 JPA Entities** kế thừa `BaseEntity` (tương ứng **21 bảng** trong `database/schema.sql`) và các Enum chuẩn theo `docs/ERD.md`.
 - Cài đặt **Spring Security 6 + JWT**: xác thực bằng Form Login Thymeleaf, ghi nhớ phiên qua Cookie HttpOnly `ACCESS_TOKEN` và cấp token Bearer cho `/api/**`.
-- Tích hợp **Cloudinary Storage Service** (`/api/upload/image`) phục vụ upload ảnh phòng và avatar.
-- Xây dựng phân hệ **Quản trị toàn chuỗi (`Admin`)**: Quản lý chi nhánh, Quản lý tài khoản toàn hệ thống, Dashboard báo cáo chuỗi.
+- Tích hợp **Cloudinary Storage Service** (`/api/upload/image`, có fallback lưu cục bộ `/uploads/**`) phục vụ upload ảnh phòng, chi nhánh và avatar.
+- Xây dựng phân hệ **Quản trị toàn chuỗi (`Admin`)**: Quản lý chi nhánh (`UC24`), Quản lý tài khoản toàn hệ thống (`UC25`), Chính sách VIP (`UC26`), Kiểm duyệt đánh giá (`UC28`), Dashboard báo cáo chuỗi (`UC23`, `UC29`).
 
 #### 2. Phạm vi thư mục Code (Package & Template Scope):
 ```text
 src/main/java/com/hotel/chain/
-├── config/ (SecurityConfig, JpaAuditingConfig, CloudinaryConfig)
-├── security/ (jwt/, handler/, UserDetailsServiceImpl)
-├── entity/ (Toàn bộ 18 entity classes và enums/)
+├── config/ (SecurityConfig, JpaAuditingConfig, CloudinaryConfig, DatabaseSeeder)
+├── security/ (jwt/, handler/, CustomUserDetailsService)
+├── entity/ (Toàn bộ 20 @Entity classes và enums/)
 ├── storage/ (CloudinaryStorageService)
-├── controller/web/admin/ (AdminBranchController, AdminAccountController, AdminReportController)
-├── controller/api/ (AuthApiController, UploadApiController, AdminApiController)
+├── controller/web/admin/ (AdminBranchController, AdminAccountController, AdminVipPolicyController, AdminReviewController)
+├── controller/api/ (AuthApiController, UploadApiController)
 src/main/resources/templates/
-├── layout/ (main.html, admin.html, fragments/)
-└── admin/ (dashboard.html, branches/, accounts/, reports/)
+├── layout/ (main.html, reception.html, fragments/)
+└── admin/ (branch/, user/, review/, vip-policy.html, report/)
 ```
 
 #### 3. Use Cases & Màn hình phụ trách:
-- **Use Cases:** `UC01`, `UC02`, `UC03`, `UC27`, `UC28`, `UC29`, `UC30`.
-- **Màn hình UI:** `AUTH01`, `AUTH02`, `AUTH03`, `ADM01`, `ADM02`, `ADM03`, `ADM04`, `ADM05`, `SYS01`.
-- **API Endpoints:** `/api/auth/**`, `/api/admin/**`, `/api/upload/**`.
+- **Use Cases:** `UC01`, `UC02`, `UC03`, `UC04`, `UC23`, `UC24`, `UC25`, `UC26`, `UC27`, `UC28`, `UC29`, `UC30`.
+- **Màn hình UI:** `AUTH01`, `AUTH02`, `AUTH03`, `ADM01`, `ADM02`, `ADM03`, `ADM04`, `ADM05`, `ADM06`, `SYS01`.
+- **Routes / API Endpoints:** `/login`, `/register`, `/admin/**`, `/api/auth/**`, `/api/upload/**`.
 
 ---
 
-### 👤 THÀNH VIÊN B — Customer Experience, Public Portal & Luồng Đặt Phòng / PayOS
+### 👤 THÀNH VIÊN B - Customer Experience, Public Portal & Luồng Đặt Phòng / PayOS
 
 #### 1. Trách nhiệm chính:
 - Xây dựng giao diện công khai cho **Guest**: Trang chủ đẹp mắt, giới thiệu chuỗi, các chi nhánh nổi bật.
@@ -98,7 +98,7 @@ src/main/resources/templates/
 
 ---
 
-### 👤 THÀNH VIÊN C — Front Office / Nghiệp Vụ Lễ Tân Máy Tính & Realtime WebSocket
+### 👤 THÀNH VIÊN C - Front Office / Nghiệp Vụ Lễ Tân Máy Tính & Realtime WebSocket
 
 #### 1. Trách nhiệm chính:
 - Thiết kế giao diện máy tính để bàn (Desktop Web App) chuyên dụng cho **Lễ tân (`Receptionist`)** và Buồng phòng: thanh tác vụ nhanh, bố cục tối ưu thao tác chuột và bàn phím.
@@ -126,13 +126,13 @@ src/main/resources/static/js/
 ```
 
 #### 3. Use Cases & Màn hình phụ trách:
-- **Use Cases:** `UC17`, `UC21`, `UC22`, `UC23`, `UC24`.
-- **Màn hình UI:** `FO01`, `FO02`, `FO03`, `FO04`, `FO05`, `FO06`, `SYS02`.
-- **API & Socket Endpoints:** `/api/branch/{branchId}/operations/**`, Topic `/topic/branch/{branchId}/rooms`.
+- **Use Cases:** `UC17`, `UC32`, `UC33`, `UC34`.
+- **Màn hình UI:** `FO01`, `FO02`, `FO03`, `FO04`, `FO05`, `FO06`, `FO07`, `SYS02`.
+- **Routes & Socket Endpoints:** `/reception/**`, `/housekeeping/**`, Topic `/topic/branch/{branchId}/rooms`, `/topic/branch/{branchId}/notifications`.
 
 ---
 
-### 👤 THÀNH VIÊN D — Branch Management (Quản Lý Chi Nhánh) & Trợ Lý Ảo Chatbot AI
+### 👤 THÀNH VIÊN D - Branch Management (Quản Lý Chi Nhánh) & Trợ Lý Ảo Chatbot AI
 
 #### 1. Trách nhiệm chính:
 - Xây dựng toàn bộ phân hệ **Quản lý Chi nhánh (`Manager`)**:
@@ -143,27 +143,27 @@ src/main/resources/static/js/
   - **Báo cáo doanh thu & Công suất phòng chi nhánh (`MGR06`)**: Tích hợp thư viện **Chart.js** vẽ biểu đồ tỷ lệ lấp đầy phòng, doanh thu theo tháng.
 - Xây dựng **Tính Năng Mới: Trợ Lý Ảo Chatbot AI Tư Vấn Đặt Phòng**:
   - Thiết kế Chat Widget nổi ở góc phải website (hộp chat mini mở/đóng).
-  - Tích hợp AI API (**Google Gemini 1.5 Flash API** hoặc OpenAI API) qua Controller `/api/chatbot/chat`.
+  - Tích hợp AI API (**Google Gemini 2.5 Flash API** — `gemini-2.5-flash`) qua Controller `/api/chatbot/chat` kèm `ChatbotGuardrail`.
   - Chatbot nhận câu hỏi tự nhiên của khách (VD: *"Tìm giúp mình phòng cho 2 người ở Đà Nẵng cuối tuần này dưới 1 triệu"*), phân tích trích xuất thực thể, truy vấn cơ sở dữ liệu và trả về câu trả lời kèm thẻ gợi ý phòng có nút "Xem chi tiết".
 
 #### 2. Phạm vi thư mục Code (Package & Template Scope):
 ```text
 src/main/java/com/hotel/chain/
-├── controller/web/manager/ (ManagerRoomController, PriceListController, ManagerServiceController, ManagerReportController, StaffController)
-├── controller/api/ (ChatbotApiController, BranchManagementApiController)
-├── chatbot/ (ChatbotService, GeminiClient, PromptTemplates, IntentParser)
-├── service/ (RoomTypeService, PriceListService, HotelServiceService, BranchReportService)
+├── controller/web/manager/ (ManagerRoomController, PriceListController, ManagerServiceController, ManagerReportController, ManagerVipPolicyController)
+├── controller/api/ (ChatbotApiController, ChatbotTestApiController)
+├── chatbot/ (HotelChatbotService, GeminiClient, ChatbotGuardrail, HotelKnowledgePrompt)
+├── service/ (RoomTypeService, PriceListService, HotelServiceCatalogService, BranchReportService)
 src/main/resources/templates/
-├── manager/ (dashboard.html, rooms/, pricing/, services/, staff/, reports/)
+├── manager/ (room-type/, price-list/, service/, revenue/, vip-policy.html, staff/)
 └── fragments/ (chatbot-widget.html)
 src/main/resources/static/js/
 └── pages/chatbot.js
 ```
 
 #### 3. Use Cases & Màn hình phụ trách:
-- **Use Cases:** `UC18`, `UC19`, `UC20`, `UC25`, `UC26`, Tính năng Chatbot AI.
-- **Màn hình UI:** `MGR01`, `MGR02`, `MGR03`, `MGR04`, `MGR05`, `MGR06`, Chatbot Widget.
-- **API Endpoints:** `/api/branch/{branchId}/management/**`, `/api/chatbot/chat`.
+- **Use Cases:** `UC18`, `UC19`, `UC20`, `UC21`, `UC22`, `UC26` (override chi nhánh), `UC35` (Chatbot AI).
+- **Màn hình UI:** `MGR01`, `MGR02`, `MGR03`, `MGR04`, `MGR05`, `MGR06`, `MGR07`, `PUB07` (Chatbot Widget).
+- **Routes / API Endpoints:** `/manager/**`, `/api/chatbot/chat`, `/api/chatbot/test`.
 
 ---
 
@@ -172,7 +172,7 @@ src/main/resources/static/js/
 ```
         SPRINT 1 (Tuần 1 - 2)               SPRINT 2 (Tuần 3 - 4)               SPRINT 3 (Tuần 5 - 6)
 ┌───────────────────────────────────┐ ┌───────────────────────────────────┐ ┌───────────────────────────────────┐
-│ • DB & 18 JPA Entities            │ │ • Booking Online & PayOS cọc      │ │ • Sơ đồ phòng WebSocket Realtime  │
+│ • DB & 20 JPA Entities (21 bảng)  │ │ • Booking Online & PayOS cọc 50%  │ │ • Sơ đồ phòng WebSocket Realtime  │
 │ • Security JWT + Cookie Login     │ │ • Lễ tân: Check-in, Check-out     │ │ • Hoàn thiện Chatbot AI           │
 │ • Layout & Tìm kiếm phòng trống   │ │ • In hóa đơn VAT thanh toán       │ │ • Báo cáo biểu đồ Chart.js        │
 │ • Khung giao diện Lễ tân desktop  │ │ • Quản lý chi nhánh Admin & Mgr   │ │ • E2E Testing, Tối ưu & Báo cáo   │
@@ -185,7 +185,7 @@ src/main/resources/static/js/
 
 - **Thành viên A (Tech Lead):**
   - [x] Tạo project Spring Boot 3.3, cấu hình Multi-DB profiles (`application-postgres.yml`, `mysql`, `sqlserver`).
-  - [x] Viết 18 JPA Entity classes kế thừa `BaseEntity` theo đúng `schema.sql` và `docs/ERD.md`.
+  - [x] Viết 20 JPA Entity classes kế thừa `BaseEntity` theo đúng `schema.sql` (21 bảng) và `docs/ERD.md`.
   - [x] Cài đặt Spring Security 6, JWT Filter, BCrypt encoder; viết trang Đăng ký (`AUTH01`), Đăng nhập (`AUTH02`).
   - [x] Tạo layout chung Bootstrap 5 Thymeleaf (Thanh Header điều hướng phân quyền, Footer).
 - **Thành viên B:**

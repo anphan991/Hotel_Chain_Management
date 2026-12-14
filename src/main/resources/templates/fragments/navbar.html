@@ -3,62 +3,203 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head></head>
 <body>
-<nav th:fragment="navbar" class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow-sm">
+<nav th:fragment="navbar" class="navbar navbar-expand-lg ute-navbar sticky-top">
     <div class="container">
-        <a class="navbar-brand d-flex align-items-center fw-bold" th:href="@{/}">
-            <i class="bi bi-buildings-fill text-warning me-2 fs-4"></i>
-            <span>GRAND LUXURY HOTELS</span>
+        <a class="navbar-brand d-flex align-items-center gap-2 text-decoration-none" th:href="@{/}">
+            <span class="ute-brand-mark">UH</span>
+            <span>
+                <span class="ute-brand-wordmark d-block lh-1">UTEHOTEL</span>
+                <span class="ute-brand-sub mt-1">Resorts - Heritage</span>
+            </span>
         </a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar"
+
+        <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar"
                 aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
 
         <div class="collapse navbar-collapse" id="mainNavbar">
-            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+            <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
                 <li class="nav-item">
-                    <a class="nav-link active" th:href="@{/}"><i class="bi bi-house-door me-1"></i>Trang chủ</a>
+                    <a class="nav-link text-nowrap" th:href="@{/}" th:text="#{nav.home}">Trang chủ</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" th:href="@{/#branches}"><i class="bi bi-geo-alt me-1"></i>Chi nhánh</a>
+                    <a class="nav-link text-nowrap" th:href="@{/branches}" th:text="#{nav.destinations}">Điểm đến</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" th:href="@{/#search-rooms}"><i class="bi bi-calendar2-check me-1"></i>Đặt phòng</a>
+                    <a class="nav-link text-nowrap" th:href="@{/rooms}" th:text="#{nav.rooms}">Phòng/Villa</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" th:href="@{/#services}"><i class="bi bi-stars me-1"></i>Dịch vụ</a>
+                    <a class="nav-link text-nowrap" th:href="@{/booking/my-bookings}" th:text="#{nav.myBookings}">Đơn đã đặt</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link text-nowrap" th:href="@{/#experiences}" th:text="#{nav.experiences}">Trải nghiệm</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link text-nowrap" th:href="@{/#earth-lab}" th:text="#{nav.earthLab}">Earth Lab</a>
                 </li>
             </ul>
 
-            <ul class="navbar-nav ms-auto align-items-center">
+            <ul class="navbar-nav align-items-lg-center gap-2">
+                <!-- Bộ chuyển đổi đa ngôn ngữ VI / EN (REQ-009) -->
+                <li class="nav-item">
+                    <div class="btn-group btn-group-sm" role="group" aria-label="Language switcher">
+                        <a id="langSwitcherVi"
+                           th:href="@{''(lang='vi')}"
+                           data-lang-switch="vi"
+                           class="btn px-2 py-1 text-nowrap"
+                           th:classappend="${#locale.language == 'vi' ? 'btn-ute-forest' : 'btn-ute-outline'}"
+                           title="Tiếng Việt">VI</a>
+                        <a id="langSwitcherEn"
+                           th:href="@{''(lang='en')}"
+                           data-lang-switch="en"
+                           class="btn px-2 py-1 text-nowrap"
+                           th:classappend="${#locale.language == 'en' ? 'btn-ute-forest' : 'btn-ute-outline'}"
+                           title="English">EN</a>
+                    </div>
+                </li>
+
+                <!-- Phòng Đã Đặt Offcanvas Trigger (Icon Only) -->
+                <li class="nav-item">
+                    <button type="button"
+                            class="btn btn-ute-nav-icon position-relative"
+                            data-bs-toggle="offcanvas"
+                            data-bs-target="#bookedRoomsOffcanvas"
+                            aria-controls="bookedRoomsOffcanvas"
+                            th:aria-label="#{nav.bookedRoomsTitle}"
+                            th:title="#{nav.bookedRoomsTitle}">
+                        <i class="bi bi-calendar2-check" id="navBookedIcon"></i>
+                        <span id="navBookedBadge"
+                              class="ute-nav-icon-badge d-none"
+                              style="background-color: var(--ute-bronze);">0</span>
+                    </button>
+                </li>
+
+                <!-- Wishlist Offcanvas Trigger (Icon Only) -->
+                <li class="nav-item">
+                    <button type="button"
+                            class="btn btn-ute-nav-icon position-relative"
+                            data-bs-toggle="offcanvas"
+                            data-bs-target="#wishlistOffcanvas"
+                            aria-controls="wishlistOffcanvas"
+                            th:aria-label="#{nav.wishlistTitle}"
+                            th:title="#{nav.wishlistTitle}">
+                        <i class="bi bi-heart" id="navWishlistIcon"></i>
+                        <span id="navWishlistBadge"
+                              class="ute-nav-icon-badge d-none"
+                              style="background-color: var(--ute-forest);">0</span>
+                    </button>
+                </li>
+
                 <!-- Chưa đăng nhập -->
                 <li class="nav-item" sec:authorize="isAnonymous()">
-                    <a class="btn btn-outline-light btn-sm me-2" th:href="@{/login}">
-                        <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập
+                    <a class="btn btn-ute-outline btn-sm px-3 py-2 text-nowrap" th:href="@{/login}" th:text="#{nav.login}">
+                        Đăng nhập
                     </a>
                 </li>
                 <li class="nav-item" sec:authorize="isAnonymous()">
-                    <a class="btn btn-warning btn-sm fw-semibold" th:href="@{/register}">
-                        <i class="bi bi-person-plus me-1"></i>Đăng ký
+                    <a class="btn btn-ute-forest btn-sm px-3 py-2 text-nowrap" th:href="@{/register}" th:text="#{nav.register}">
+                        Đăng ký thành viên
                     </a>
+                </li>
+
+                <!-- Thông báo cá nhân Real-time (UC-10 / WebSocket) -->
+                <li class="nav-item dropdown" sec:authorize="isAuthenticated()">
+                    <button type="button"
+                            class="btn btn-ute-nav-icon position-relative"
+                            id="navNotificationBtn"
+                            data-bs-toggle="dropdown"
+                            data-bs-auto-close="outside"
+                            aria-expanded="false"
+                            th:aria-label="#{nav.notifications.buttonTitle}"
+                            th:title="#{nav.notifications.buttonTitle}">
+                        <i class="bi bi-bell" id="navNotificationIcon"></i>
+                        <span id="navNotificationBadge"
+                              class="ute-nav-icon-badge d-none"
+                              style="background-color: #B45309;">0</span>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end border shadow-sm rounded-1 mt-2 p-0"
+                         aria-labelledby="navNotificationBtn"
+                         style="width: 330px; max-width: 90vw;">
+                        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom"
+                             style="background-color: var(--ute-ivory); border-color: var(--ute-border) !important;">
+                            <span class="fw-semibold small text-dark">
+                                <i class="bi bi-bell-fill me-1" style="color: var(--ute-forest);"></i><span th:text="#{nav.notifications.title}">Thông báo cá nhân</span>
+                            </span>
+                            <div class="d-flex align-items-center gap-2">
+                                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-muted"
+                                        id="navNotificationMarkReadBtn" style="font-size: 0.72rem;"
+                                        th:text="#{nav.notifications.markRead}">
+                                    Đã đọc
+                                </button>
+                                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-danger"
+                                        id="navNotificationClearBtn" style="font-size: 0.72rem;"
+                                        th:text="#{nav.notifications.clear}">
+                                    Xóa
+                                </button>
+                            </div>
+                        </div>
+                        <div id="navNotificationList" style="max-height: 320px; overflow-y: auto;">
+                            <div class="px-3 py-4 text-center small text-muted" th:text="#{nav.notifications.empty}">
+                                Chưa có thông báo mới.
+                            </div>
+                        </div>
+                    </div>
                 </li>
 
                 <!-- Đã đăng nhập -->
                 <li class="nav-item dropdown" sec:authorize="isAuthenticated()">
-                    <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="userMenu" role="button" data-bs-toggle="dropdown">
-                        <i class="bi bi-person-circle fs-5 me-1 text-warning"></i>
-                        <span sec:authentication="name" class="fw-semibold">Tài khoản</span>
+                    <a class="nav-link dropdown-toggle d-flex align-items-center gap-2 py-1" href="#" id="userMenu" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span class="ute-member-badge d-inline-flex align-items-center">
+                            <img th:if="${#authentication.principal instanceof T(com.hotel.chain.security.CustomUserDetails) and #authentication.principal.avatarUrl != null}"
+                                 th:src="${#authentication.principal.avatarUrl}"
+                                 alt="Avatar"
+                                 class="rounded-circle me-1"
+                                 style="width: 18px; height: 18px; object-fit: cover;">
+                            <i th:unless="${#authentication.principal instanceof T(com.hotel.chain.security.CustomUserDetails) and #authentication.principal.avatarUrl != null}"
+                               class="bi bi-person-check-fill me-1"></i>
+                            <span sec:authentication="name">Member</span>
+                        </span>
                     </a>
-                    <ul class="dropdown-menu dropdown-menu-end shadow">
-                        <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item" th:href="@{/admin/dashboard}"><i class="bi bi-speedometer2 me-2"></i>Quản trị chuỗi</a></li>
-                        <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"><a class="dropdown-item" th:href="@{/manager/dashboard}"><i class="bi bi-diagram-3 me-2"></i>Quản lý chi nhánh</a></li>
-                        <li sec:authorize="hasAnyRole('RECEPTIONIST', 'MANAGER', 'ADMIN')"><a class="dropdown-item" th:href="@{/reception/dashboard}"><i class="bi bi-person-badge me-2"></i>Bàn Lễ tân</a></li>
-                        <li sec:authorize="hasAnyRole('HOUSEKEEPER', 'MANAGER', 'ADMIN')"><a class="dropdown-item" th:href="@{/housekeeping/dashboard}"><i class="bi bi-brush me-2"></i>Buồng phòng</a></li>
-                        <li><hr class="dropdown-divider"></li>
-                        <li>
+                    <ul class="dropdown-menu dropdown-menu-end ute-user-dropdown-menu border shadow-sm rounded-1 mt-2" aria-labelledby="userMenu">
+                        <li class="px-3 py-2 border-bottom small text-muted ute-dropdown-sticky-header">
+                            <div class="fw-semibold text-dark" th:text="${#authentication.principal instanceof T(com.hotel.chain.security.CustomUserDetails) ? #authentication.principal.fullName : #authentication.name}">UTEHotel Member</div>
+                        </li>
+                        <li sec:authorize="hasRole('ADMIN')" class="dropdown-header" th:text="#{nav.group.admin}">Quản trị toàn chuỗi</li>
+                        <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item" th:href="@{/admin/dashboard}"><i class="bi bi-speedometer2 me-2"></i><span th:text="#{nav.menu.adminDashboard}">Quản trị hệ thống (Admin)</span></a></li>
+                        <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item" th:href="@{/admin/accounts}"><i class="bi bi-people me-2"></i><span th:text="#{nav.menu.adminAccounts}">Quản lý tài khoản &amp; Phân quyền</span></a></li>
+                        <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item" th:href="@{/admin/branches}"><i class="bi bi-buildings me-2"></i><span th:text="#{nav.menu.adminBranches}">Quản lý chi nhánh</span></a></li>
+                        <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item" th:href="@{/admin/vip-policy}"><i class="bi bi-award me-2"></i><span th:text="#{nav.menu.adminVipPolicy}">Chính sách thành viên VIP</span></a></li>
+                        <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item" th:href="@{/admin/catalog}"><i class="bi bi-grid me-2"></i><span th:text="#{nav.menu.adminCatalog}">Danh mục dùng chung</span></a></li>
+                        <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item" th:href="@{/admin/reviews}"><i class="bi bi-chat-square-text me-2"></i><span th:text="#{nav.menu.adminReviews}">Kiểm duyệt đánh giá</span></a></li>
+                        <li sec:authorize="hasRole('ADMIN')"><a class="dropdown-item" th:href="@{/admin/reports}"><i class="bi bi-file-earmark-bar-graph me-2"></i><span th:text="#{nav.menu.adminReports}">Báo cáo tài chính toàn chuỗi</span></a></li>
+
+                        <li sec:authorize="hasRole('ADMIN')"><hr class="dropdown-divider my-1"></li>
+                        <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')" class="dropdown-header" th:text="#{nav.group.manager}">Quản lý chi nhánh</li>
+                        <li sec:authorize="hasRole('MANAGER')"><a class="dropdown-item" th:href="@{/manager/dashboard}"><i class="bi bi-diagram-3 me-2"></i><span th:text="#{nav.menu.managerDashboard}">Quản lý chi nhánh</span></a></li>
+                        <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"><a class="dropdown-item" th:href="@{/manager/rooms}"><i class="bi bi-door-open me-2"></i><span th:text="#{nav.menu.managerRooms}">Quản lý hạng phòng và phòng</span></a></li>
+                        <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"><a class="dropdown-item" th:href="@{/manager/pricing}"><i class="bi bi-tags me-2"></i><span th:text="#{nav.menu.managerPricing}">Thiết lập bảng giá mùa vụ</span></a></li>
+                        <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"><a class="dropdown-item" th:href="@{/manager/services}"><i class="bi bi-cup-hot me-2"></i><span th:text="#{nav.menu.managerServices}">Quản lý dịch vụ chi nhánh</span></a></li>
+                        <li sec:authorize="hasRole('MANAGER')"><a class="dropdown-item" th:href="@{/manager/staff}"><i class="bi bi-people me-2" aria-hidden="true"></i><span th:text="#{nav.menu.managerStaff}">Nhân viên chi nhánh</span></a></li>
+                        <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"><a class="dropdown-item" th:href="@{/manager/vip-policy}"><i class="bi bi-stars me-2"></i><span th:text="#{nav.menu.managerVipPolicy}">Ưu đãi thành viên chi nhánh</span></a></li>
+                        <li sec:authorize="hasAnyRole('MANAGER', 'ADMIN')"><a class="dropdown-item" th:href="@{/manager/reports/revenue}"><i class="bi bi-graph-up-arrow me-2"></i><span th:text="#{nav.menu.managerReports}">Báo cáo doanh thu chi nhánh</span></a></li>
+
+                        <li sec:authorize="hasRole('MANAGER')"><hr class="dropdown-divider my-1"></li>
+                        <li sec:authorize="hasAnyRole('RECEPTIONIST', 'HOUSEKEEPER', 'MANAGER')" class="dropdown-header" th:text="#{nav.group.operations}">Vận hành quầy - Buồng phòng</li>
+                        <li sec:authorize="hasAnyRole('RECEPTIONIST', 'MANAGER')"><a class="dropdown-item" th:href="@{/reception/dashboard}"><i class="bi bi-person-badge me-2"></i><span th:text="#{nav.menu.reception}">Quầy lễ tân</span></a></li>
+                        <li sec:authorize="hasAnyRole('HOUSEKEEPER', 'MANAGER')"><a class="dropdown-item" th:href="@{/housekeeping/dashboard}"><i class="bi bi-brush me-2"></i><span th:text="#{nav.menu.housekeeping}">Buồng phòng (Housekeeping)</span></a></li>
+
+                        <li sec:authorize="hasAnyRole('RECEPTIONIST', 'HOUSEKEEPER', 'MANAGER', 'ADMIN')"><hr class="dropdown-divider my-1"></li>
+                        <li sec:authorize="hasRole('CUSTOMER')" class="dropdown-header" th:text="#{nav.group.customer}">Khách hàng - Đặt phòng</li>
+                        <li sec:authorize="hasRole('CUSTOMER')"><a class="dropdown-item" th:href="@{/customer/bookings}"><i class="bi bi-journal-check me-2"></i><span th:text="#{nav.menu.bookingHistory}">Lịch sử đặt phòng của tôi</span></a></li>
+                        <li sec:authorize="hasRole('CUSTOMER')"><a class="dropdown-item" th:href="@{/customer/wishlist}"><i class="bi bi-heart me-2"></i><span th:text="#{nav.menu.wishlist}">Phòng yêu thích (Wishlist)</span></a></li>
+                        <li sec:authorize="hasRole('CUSTOMER')"><a class="dropdown-item" th:href="@{/customer/profile}"><i class="bi bi-gem me-2"></i><span th:text="#{nav.menu.profile}">Hồ sơ hội viên và điểm thưởng</span></a></li>
+                        <li sec:authorize="!hasRole('CUSTOMER')"><a class="dropdown-item" th:href="@{/profile}"><i class="bi bi-person-gear me-2"></i><span th:text="#{nav.menu.staffProfile}">Hồ sơ cá nhân và Mật khẩu</span></a></li>
+                        <li><a class="dropdown-item" th:href="@{/rooms}"><i class="bi bi-calendar2-check me-2"></i><span th:text="#{nav.menu.findRooms}">Tìm và đặt phòng</span></a></li>
+                        <li class="ute-dropdown-sticky-footer">
                             <form th:action="@{/logout}" method="post" class="m-0 p-0">
-                                <button type="submit" class="dropdown-item text-danger">
-                                    <i class="bi bi-box-arrow-right me-2"></i>Đăng xuất
+                                <button type="submit" class="dropdown-item py-2 text-danger">
+                                    <i class="bi bi-box-arrow-right me-2"></i><span th:text="#{nav.menu.logout}">Đăng xuất</span>
                                 </button>
                             </form>
                         </li>

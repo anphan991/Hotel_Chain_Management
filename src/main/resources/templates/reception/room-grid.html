@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/reception}">
+<head>
+    <th:block layout:fragment="custom-css">
+        <link rel="stylesheet" th:href="@{/css/room-grid.css}">
+    </th:block>
+</head>
+<body>
+<main layout:fragment="content" th:attr="data-branch-id=${branchId}">
+    <div class="reception-content-header">
+        <div>
+            <p class="reception-eyebrow">FO01 · Vận hành phòng trực tiếp</p>
+            <h2>Sơ đồ phòng theo tầng</h2>
+            <p>Chọn một phòng để xem thao tác phù hợp. Trạng thái tự cập nhật khi có giao dịch mới.</p>
+        </div>
+        <a class="btn reception-secondary-button" th:href="@{/reception/bookings}">
+            <i class="bi bi-journal-check" aria-hidden="true"></i> Danh sách đơn
+        </a>
+    </div>
+
+    <div class="alert alert-success" role="status" th:if="${success}" th:text="${success}"></div>
+    <div class="alert alert-danger" role="alert" th:if="${error}" th:text="${error}"></div>
+
+    <section class="room-grid-toolbar" aria-label="Chú giải trạng thái phòng">
+        <span class="room-grid-legend available"><i aria-hidden="true"></i>Sẵn sàng</span>
+        <span class="room-grid-legend occupied"><i aria-hidden="true"></i>Đang ở</span>
+        <span class="room-grid-legend reserved"><i aria-hidden="true"></i>Đã đặt</span>
+        <span class="room-grid-legend cleaning"><i aria-hidden="true"></i>Đang dọn</span>
+        <span class="room-grid-legend maintenance"><i aria-hidden="true"></i>Bảo trì</span>
+        <span class="room-grid-legend dirty"><i aria-hidden="true"></i>Cần dọn</span>
+    </section>
+
+    <div class="room-grid-live" role="status" aria-live="polite" data-grid-connection>Đang kết nối cập nhật trực tiếp…</div>
+    <div class="room-grid-floors" data-room-grid>
+        <section class="room-grid-floor" th:each="floorEntry : ${floors}">
+            <div class="room-grid-floor-heading">
+                <h3 th:text="|Tầng ${floorEntry.key}|">Tầng 1</h3>
+                <span th:text="|${#lists.size(floorEntry.value)} phòng|">0 phòng</span>
+            </div>
+            <div class="room-grid-cards">
+                <button type="button" class="room-grid-card" th:each="room : ${floorEntry.value}"
+                        th:classappend="${room.status == 'MAINTENANCE' ? ' maintenance' : (room.cleaningStatus == 'CLEANING' ? ' cleaning' : (room.cleaningStatus == 'DIRTY' ? ' dirty' : room.status.toLowerCase()))}"
+                        th:attr="data-room-id=${room.id},data-number=${room.number},data-room-type=${room.roomType},data-status=${room.status},data-cleaning-status=${room.cleaningStatus},data-guest=${room.guestName},data-booking-id=${room.bookingId},data-detail-id=${room.detailId}"
+                        data-room-action aria-haspopup="dialog"
+                        th:aria-label="|Phòng ${room.number}, ${room.label}. Xem thao tác|"><span class="room-grid-card-top">
+                        <strong th:text="${room.number}">101</strong>
+                        <span class="room-grid-state" th:text="${room.label}">Sẵn sàng</span>
+                    </span>
+                    <span class="room-grid-type" th:text="${room.roomType}">Deluxe</span>
+                    <span class="room-grid-guest" th:text="${room.guestName != null ? room.guestName : 'Chưa có khách lưu trú'}">Chưa có khách lưu trú</span>
+                    <span class="room-grid-card-foot">Xem thao tác <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span>
+                </button>
+            </div>
+        </section>
+        <div class="reception-empty-state" th:if="${#maps.isEmpty(floors)}">
+            <h3>Chưa có phòng</h3><p>Chi nhánh chưa có phòng vật lý để hiển thị.</p>
+        </div>
+    </div>
+
+    <div class="modal fade" id="roomActionModal" tabindex="-1" aria-labelledby="roomActionTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered"><div class="modal-content room-grid-modal">
+            <div class="modal-header">
+                <div><small>Thao tác phòng</small><h3 class="modal-title" id="roomActionTitle">Phòng</h3></div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body"><p data-room-modal-description></p><div class="room-grid-actions" data-room-modal-actions></div></div>
+        </div></div>
+    </div>
+</main>
+<th:block layout:fragment="custom-js">
+    <script th:src="@{/js/websocket.js}"></script>
+    <script th:src="@{/js/pages/room-grid-socket.js}"></script>
+</th:block>
+</body>
+</html>

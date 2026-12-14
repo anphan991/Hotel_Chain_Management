@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="#{auth.register.title}">Đăng ký thành viên - UTEHotel Collection</title>
+</head>
+<body>
+<div layout:fragment="content" class="py-5">
+    <div class="container py-3">
+        <div class="row justify-content-center">
+            <div class="col-xl-10">
+                <div class="ute-card overflow-hidden">
+                    <div class="row g-0">
+                        <div class="col-lg-5 d-none d-lg-flex flex-column justify-content-between p-5 text-white"
+                             style="background: linear-gradient(180deg, rgba(18, 20, 18, 0.35) 0%, rgba(18, 20, 18, 0.88) 100%), url('https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1000&q=80') center/cover no-repeat;">
+                            <div>
+                                <div class="ute-kicker-light mb-2" th:text="#{auth.register.leftKicker}">Chương trình hội viên</div>
+                                <h2 class="font-serif display-6 fw-normal" th:text="#{auth.register.leftTitle}">UTEHotel Honors</h2>
+                            </div>
+                            <div class="small text-white-50">
+                                <p class="mb-3" style="line-height: 1.75;" th:text="#{auth.register.leftDesc}">
+                                    Đăng ký thành viên để tận hưởng các ưu đãi độc quyền cùng đặc quyền tích lũy hạng hội viên Silver, Gold, Platinum trên toàn hệ thống.
+                                </p>
+                                <div class="border-top border-white border-opacity-25 pt-3">
+                                    <div class="mb-1"><i class="bi bi-award text-warning me-2"></i><span th:text="#{auth.register.leftPerk1}">Đặc quyền ưu đãi tại mọi chi nhánh</span></div>
+                                    <div><i class="bi bi-clock-history text-warning me-2"></i><span th:text="#{auth.register.leftPerk2}">Nhận phòng nhanh - Quản lý lịch sử lưu trú</span></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-7 p-4 p-md-5 bg-white">
+                            <div class="ute-kicker-sage mb-1" th:text="#{auth.register.kicker}">Khởi tạo hồ sơ</div>
+                            <h3 class="font-serif fw-normal mb-1" th:text="#{auth.register.heading}">Đăng ký thành viên</h3>
+                            <p class="text-muted small mb-4" th:text="#{auth.register.subtitle}">Vui lòng điền thông tin cá nhân để khởi tạo tài khoản hội viên</p>
+
+                            <div th:if="${errorMessage}" class="alert alert-danger small rounded-1" role="alert">
+                                <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${errorMessage}"></span>
+                            </div>
+
+                            <form th:action="@{/register}" th:object="${registerRequest}" method="post" novalidate>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label for="fullName" class="form-label small fw-semibold text-muted" th:text="#{auth.register.fullNameLabel}">Họ và tên</label>
+                                        <input type="text" id="fullName" th:field="*{fullName}" class="form-control py-2"
+                                               th:classappend="${#fields.hasErrors('fullName')} ? 'is-invalid' : ''"
+                                               th:placeholder="#{auth.register.fullNamePlaceholder}"
+                                               placeholder="Nguyễn Văn An" required>
+                                        <div class="invalid-feedback" th:errors="*{fullName}"></div>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label for="username" class="form-label small fw-semibold text-muted" th:text="#{auth.register.usernameLabel}">Tên đăng nhập</label>
+                                        <input type="text" id="username" th:field="*{username}" class="form-control py-2"
+                                               th:classappend="${#fields.hasErrors('username')} ? 'is-invalid' : ''"
+                                               th:placeholder="#{auth.register.usernamePlaceholder}"
+                                               placeholder="nguyenvanan" required>
+                                        <div class="invalid-feedback" th:errors="*{username}"></div>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label for="email" class="form-label small fw-semibold text-muted" th:text="#{auth.register.emailLabel}">Địa chỉ Email</label>
+                                        <input type="email" id="email" th:field="*{email}" class="form-control py-2"
+                                               th:classappend="${#fields.hasErrors('email')} ? 'is-invalid' : ''"
+                                               th:placeholder="#{auth.register.emailPlaceholder}"
+                                               placeholder="an.nguyen@gmail.com" required>
+                                        <div class="invalid-feedback" th:errors="*{email}"></div>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label for="phone" class="form-label small fw-semibold text-muted" th:text="#{auth.register.phoneLabel}">Số điện thoại</label>
+                                        <input type="tel" id="phone" th:field="*{phone}" class="form-control py-2"
+                                               th:classappend="${#fields.hasErrors('phone')} ? 'is-invalid' : ''"
+                                               placeholder="0912345678" required>
+                                        <div class="invalid-feedback" th:errors="*{phone}"></div>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label for="password" class="form-label small fw-semibold text-muted" th:text="#{auth.register.passwordLabel}">Mật khẩu (tối thiểu 6 ký tự)</label>
+                                        <input type="password" id="password" th:field="*{password}" class="form-control py-2"
+                                               th:classappend="${#fields.hasErrors('password')} ? 'is-invalid' : ''"
+                                               th:placeholder="#{auth.register.passwordPlaceholder}"
+                                               placeholder="Tối thiểu 6 ký tự" required>
+                                        <div class="invalid-feedback" th:errors="*{password}"></div>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label for="confirmPassword" class="form-label small fw-semibold text-muted" th:text="#{auth.register.confirmPasswordLabel}">Xác nhận mật khẩu</label>
+                                        <input type="password" id="confirmPassword" th:field="*{confirmPassword}" class="form-control py-2"
+                                               th:classappend="${#fields.hasErrors('confirmPassword')} ? 'is-invalid' : ''"
+                                               th:placeholder="#{auth.register.confirmPasswordPlaceholder}"
+                                               placeholder="Nhập lại mật khẩu" required>
+                                        <div class="invalid-feedback" th:errors="*{confirmPassword}"></div>
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-ute-forest w-100 py-2 mt-4">
+                                    <i class="bi bi-person-plus me-2"></i><span th:text="#{auth.register.submit}">Tạo tài khoản hội viên</span>
+                                </button>
+                            </form>
+
+                            <div class="text-center mt-4 pt-3 border-top small text-muted">
+                                <span th:text="#{auth.register.hasAccount}">Đã có tài khoản tại UTEHotel?</span>
+                                <a th:href="@{/login}" class="fw-semibold text-decoration-none ms-1" style="color: var(--ute-forest);" th:text="#{auth.register.signInLink}">Đăng nhập</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

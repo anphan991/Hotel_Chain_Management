@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head></head>
+<body>
+<div th:fragment="cancelModal(isLoggedIn)">
+    <div class="modal fade" id="cancelBookingModal" tabindex="-1" aria-labelledby="cancelBookingModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-1 border" style="border-color: var(--ute-border) !important;">
+                <div class="modal-header border-bottom" style="background-color: var(--ute-ivory); border-color: var(--ute-border) !important;">
+                    <div>
+                        <div class="ute-kicker-sage mb-1" th:text="#{cancelModal.kicker}">Chính sách hủy trực tuyến</div>
+                        <h5 class="modal-title font-serif fw-normal mb-0" id="cancelBookingModalLabel">
+                            <span th:text="#{cancelModal.title}">Xác nhận hủy đơn</span> <strong id="cancelModalCode" style="color: var(--ute-forest);">BK-000000</strong>
+                        </h5>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body p-4">
+                    <div id="cancelPolicyNoticeBox" class="p-3 small mb-3" style="border-radius: 2px;"></div>
+
+                    <div id="cancelModalErrorAlert" class="alert alert-danger small rounded-1 d-none mb-3"></div>
+
+                    <div class="mb-3" id="cancelPhoneConfirmWrap" th:classappend="${isLoggedIn ? 'd-none' : ''}">
+                        <label class="form-label small fw-semibold" for="cancelConfirmPhoneInput">
+                            <span th:text="#{cancelModal.phoneLabel}">Số điện thoại liên hệ trên đơn</span> <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" id="cancelConfirmPhoneInput" class="form-control"
+                               th:placeholder="#{cancelModal.phonePlaceholder}"
+                               placeholder="Nhập số điện thoại đã dùng khi đặt phòng">
+                        <div class="form-text" th:text="#{cancelModal.phoneHint}">Xác nhận số điện thoại để bảo vệ đơn đặt phòng của quý khách.</div>
+                    </div>
+
+                    <div>
+                        <label class="form-label small fw-semibold" for="cancelReasonInput" th:text="#{cancelModal.reasonLabel}">Lý do hủy đơn (tùy chọn)</label>
+                        <textarea id="cancelReasonInput" class="form-control" rows="2"
+                                  th:placeholder="#{cancelModal.reasonPlaceholder}"
+                                  placeholder="Ví dụ: Thay đổi lịch trình công tác hoặc gia đình..."></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-top" style="border-color: var(--ute-border) !important;">
+                    <button type="button" class="btn btn-ute-outline btn-sm" data-bs-dismiss="modal" th:text="#{cancelModal.keepBtn}">Giữ lại đơn</button>
+                    <button type="button" id="confirmCancelBookingBtn" class="btn btn-danger btn-sm px-3 py-2"
+                            style="border-radius: 2px; font-size: 0.74rem; letter-spacing: 0.06em;">
+                        <i class="bi bi-x-circle me-1"></i><span th:text="#{cancelModal.confirmBtn}">Xác nhận hủy đơn</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        document.addEventListener('DOMContentLoaded', function () {
+            const modalEl = document.getElementById('cancelBookingModal');
+            if (!modalEl || modalEl.dataset.bound === 'true') return;
+            modalEl.dataset.bound = 'true';
+
+            const isUserLoggedIn = Boolean(/*[[${isLoggedIn}]]*/ false);
+            const modalCodeEl = document.getElementById('cancelModalCode');
+            const policyBoxEl = document.getElementById('cancelPolicyNoticeBox');
+            const errorBoxEl = document.getElementById('cancelModalErrorAlert');
+            const phoneWrapEl = document.getElementById('cancelPhoneConfirmWrap');
+            const phoneInputEl = document.getElementById('cancelConfirmPhoneInput');
+            const reasonInputEl = document.getElementById('cancelReasonInput');
+            const confirmBtnEl = document.getElementById('confirmCancelBookingBtn');
+
+            let activeCode = '';
+            let activePhone = '';
+
+            function fmtMoneyVnd(val) {
+                return Math.round(Number(val) || 0).toLocaleString('en-US') + ' đ';
+            }
+
+            document.addEventListener('click', function (e) {
+                const trigger = e.target.closest('.js-open-cancel-modal');
+                if (!trigger) return;
+
+                activeCode = trigger.getAttribute('data-booking-code') || '';
+                const status = trigger.getAttribute('data-booking-status') || 'CONFIRMED';
+                const refundEligible = trigger.getAttribute('data-refund-eligible') === 'true';
+                const refundAmount = Number(trigger.getAttribute('data-refund-amount') || 0);
+                const freeDeadline = trigger.getAttribute('data-free-deadline') || '';
+                activePhone = trigger.getAttribute('data-phone') || '';
+
+                if (modalCodeEl) modalCodeEl.textContent = activeCode;
+                if (errorBoxEl) {
+                    errorBoxEl.classList.add('d-none');
+                    errorBoxEl.textContent = '';
+                }
+                if (reasonInputEl) reasonInputEl.value = '';
+
+                if (phoneWrapEl && phoneInputEl) {
+                    if (isUserLoggedIn) {
+                        phoneWrapEl.classList.add('d-none');
+                        phoneInputEl.value = activePhone;
+                    } else {
+                        phoneWrapEl.classList.remove('d-none');
+                        phoneInputEl.value = activePhone;
+                    }
+                }
+
+                if (policyBoxEl) {
+                    const isEnCancel = (((document.documentElement && document.documentElement.lang) || '').toLowerCase()).startsWith('en');
+                    if (status === 'PENDING') {
+                        policyBoxEl.style.backgroundColor = '#FAF6EE';
+                        policyBoxEl.style.border = '1px solid #E5D7BC';
+                        policyBoxEl.style.color = '#5D513E';
+                        policyBoxEl.innerHTML = isEnCancel
+                            ? '<strong>This room reservation has not completed service confirmation.</strong><br>' +
+                              'You may cancel anytime; any redeemed points will be refunded immediately.'
+                            : '<strong>Lựa chọn phòng này chưa hoàn tất xác nhận dịch vụ.</strong><br>' +
+                              'Quý khách có thể hủy bất cứ lúc nào; điểm thưởng đã áp dụng (nếu có) sẽ được hoàn lại ngay.';
+                    } else if (refundEligible) {
+                        policyBoxEl.style.backgroundColor = '#EDF4EE';
+                        policyBoxEl.style.border = '1px solid #C6DEC9';
+                        policyBoxEl.style.color = '#1E2E24';
+                        policyBoxEl.innerHTML = isEnCancel
+                            ? '<strong>You are eligible for a 100% refund of the advance payment (' + fmtMoneyVnd(refundAmount) + ').</strong><br>' +
+                              'Because your request is within the 48-hour free cancellation window' + (freeDeadline ? (' (before ' + freeDeadline + ')') : '') + ', ' +
+                              'the amount will be refunded within 3 to 5 business days along with any redeemed points.'
+                            : '<strong>Quý khách đủ điều kiện hoàn lại 100% khoản đã xác nhận trước (' + fmtMoneyVnd(refundAmount) + ').</strong><br>' +
+                              'Vì yêu cầu được gửi trước thời hạn 48 giờ' + (freeDeadline ? (' (trước ' + freeDeadline + ')') : '') + ', ' +
+                              'khoản này sẽ được hoàn về tài khoản trong 3 đến 5 ngày làm việc cùng điểm thưởng đã đổi (nếu có).';
+                    } else {
+                        policyBoxEl.style.backgroundColor = '#FEF2F2';
+                        policyBoxEl.style.border = '1px solid #FECACA';
+                        policyBoxEl.style.color = '#7F1D1D';
+                        policyBoxEl.innerHTML = isEnCancel
+                            ? '<strong>This booking is within 48 hours of check-in.</strong><br>' +
+                              'Under stay policy, the advance payment (' + fmtMoneyVnd(refundAmount) + ') is non-refundable when cancelled' +
+                              (freeDeadline ? (' after ' + freeDeadline) : ' within 48 hours') + '. Any redeemed points will still be refunded to your account.'
+                            : '<strong>Đơn đang ở trong khung 48 giờ trước giờ nhận phòng.</strong><br>' +
+                              'Theo chính sách lưu trú, khoản đã xác nhận trước (' + fmtMoneyVnd(refundAmount) + ') không áp dụng hoàn lại khi hủy' +
+                              (freeDeadline ? (' sau mốc ' + freeDeadline) : ' trong vòng 48 giờ') + '. Điểm thưởng đã đổi (nếu có) vẫn sẽ được hoàn lại vào tài khoản của quý khách.';
+                    }
+                }
+
+                if (typeof bootstrap !== 'undefined') {
+                    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                }
+            });
+
+            if (confirmBtnEl) {
+                confirmBtnEl.addEventListener('click', async function () {
+                    if (!activeCode) return;
+                    const isEnCancel = (((document.documentElement && document.documentElement.lang) || '').toLowerCase()).startsWith('en');
+                    if (errorBoxEl) {
+                        errorBoxEl.classList.add('d-none');
+                        errorBoxEl.textContent = '';
+                    }
+
+                    const phoneVal = phoneInputEl ? phoneInputEl.value.trim() : activePhone;
+                    if (!isUserLoggedIn && !phoneVal) {
+                        if (errorBoxEl) {
+                            errorBoxEl.textContent = isEnCancel
+                                ? 'Please enter the contact phone number on your booking to confirm cancellation.'
+                                : 'Vui lòng nhập số điện thoại liên hệ trên đơn để xác nhận hủy.';
+                            errorBoxEl.classList.remove('d-none');
+                        }
+                        return;
+                    }
+
+                    confirmBtnEl.disabled = true;
+                    confirmBtnEl.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>' + (isEnCancel ? 'Processing...' : 'Đang xử lý...');
+
+                    try {
+                        const res = await fetch('/api/bookings/' + encodeURIComponent(activeCode) + '/cancel', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                phone: phoneVal || null,
+                                reason: reasonInputEl ? reasonInputEl.value.trim() : null
+                            })
+                        });
+                        const body = await res.json();
+                        if (!res.ok || !body.success) {
+                            throw new Error(body.message || (isEnCancel ? 'Unable to cancel booking at this time.' : 'Không thể hủy đơn đặt phòng lúc này.'));
+                        }
+
+                        const msg = body.data && body.data.message
+                            ? body.data.message
+                            : (isEnCancel ? 'Booking cancelled successfully.' : 'Đã hủy đơn đặt phòng thành công.');
+                        try {
+                            sessionStorage.setItem('ute_cancel_feedback', msg);
+                            sessionStorage.setItem('ute_cancel_feedback_meta', JSON.stringify({
+                                code: (body.data && body.data.bookingCode) ? body.data.bookingCode : activeCode,
+                                message: msg,
+                                refundEligible: Boolean(body.data && body.data.refundEligible),
+                                refundAmount: body.data && body.data.refundAmount ? Number(body.data.refundAmount) : 0
+                            }));
+                        } catch (err) {}
+
+                        if (window.UteBookedRooms && typeof window.UteBookedRooms.refreshFromServer === 'function') {
+                            await window.UteBookedRooms.refreshFromServer();
+                        }
+
+                        if (window.location.pathname.indexOf('/booking/success') === 0) {
+                            let targetUrl = '/booking/my-bookings';
+                            if (!isUserLoggedIn && phoneVal) {
+                                targetUrl += '?bookingCode=' + encodeURIComponent(activeCode) + '&phone=' + encodeURIComponent(phoneVal);
+                            }
+                            window.location.href = targetUrl;
+                        } else {
+                            window.location.reload();
+                        }
+                    } catch (err) {
+                        if (errorBoxEl) {
+                            errorBoxEl.textContent = err.message || (isEnCancel ? 'An error occurred while cancelling the booking.' : 'Đã có lỗi xảy ra khi hủy đơn.');
+                            errorBoxEl.classList.remove('d-none');
+                        }
+                        confirmBtnEl.disabled = false;
+                        confirmBtnEl.innerHTML = '<i class="bi bi-x-circle me-1"></i>' + (isEnCancel ? 'Confirm Cancellation' : 'Xác nhận hủy đơn');
+                    }
+                });
+            }
+        });
+    </script>
+</div>
+</body>
+</html>

@@ -1,4 +1,4 @@
-# Entities / Class Model — Website Quản Lý Chuỗi Khách Sạn UTEHotel
+# Entities / Class Model - Website Quản Lý Chuỗi Khách Sạn UTEHotel
 
 Các thực thể (entity/class) nghiệp vụ được xác định bằng kỹ thuật **"gạch chân danh từ"** từ `USE_CASES.md` và `UC_SPECIFICATIONS.md`, sau đó loại bỏ các danh từ không phải thực thể (giao diện, nút bấm, "hệ thống", trang web, mã QR, token...) và nhóm các danh từ đồng nghĩa.
 
@@ -32,6 +32,11 @@ Các thực thể (entity/class) nghiệp vụ được xác định bằng kỹ
 - `Thanh toán` + `Giao dịch cọc` → **`Payment`**.
 - `Đánh giá` + `Nhận xét` + `Phản hồi sau lưu trú` → **`Review`**.
 - `Phòng yêu thích` + `Danh sách lưu (Wishlist)` → **`Wishlist`**.
+- `Chính sách VIP` + `Định mức hạng thành viên` → **`MembershipTierPolicy`**.
+- `Lịch sử tích điểm` + `Giao dịch điểm thưởng` → **`LoyaltyTransaction`**.
+- `Người đăng ký bản tin` + `Bản tin ưu đãi` → **`NewsletterSubscriber`**.
+
+> **Lưu ý đối chiếu mã nguồn:** Hệ thống có **20 Java `@Entity` classes** trong `com.hotel.chain.entity` và **21 bảng RDBMS** trong `database/schema.sql` (20 bảng tương ứng 20 `@Entity` + 1 bảng nối thuần `@ManyToMany` là `room_type_amenities`).
 
 ---
 
@@ -39,30 +44,33 @@ Các thực thể (entity/class) nghiệp vụ được xác định bằng kỹ
 
 | Danh từ nghiệp vụ | Class | Thuộc tính dự kiến | Nguồn truy vết |
 |---|---|---|---|
-| Chi nhánh khách sạn | **HotelBranch** | branchId (PK), branchCode, branchName, address, city, phone, email, imageUrl, starRating, description, isActive, createdAt, updatedAt | REQ-006, REQ-024, REQ-029 · UC06, UC24 |
-| Tài khoản & Nhân sự | **Account** | accountId (PK), username, passwordHash, fullName, email, phone, role (Role enum), branchId (FK→HotelBranch, null), avatarUrl, isActive, createdAt, updatedAt | REQ-001,002,026,030 · UC01, UC02, UC21, UC25 |
-| Khách hàng & Thành viên | **Customer** | customerId (PK), accountId (FK→Account, null), fullName, identityCard (CCCD/Passport), phone, email, address, vipRank (VIPRank enum), notes, createdAt, updatedAt | REQ-010,012,014,017 · UC09, UC11, UC26 |
-| Loại phòng / Hạng phòng | **RoomType** | roomTypeId (PK), branchId (FK→HotelBranch), typeCode, typeName, maxCapacity, numBeds, basePrice, areaM2, description, isActive, createdAt, updatedAt | REQ-005,007,021 · UC05, UC07, UC18 |
-| Phòng vật lý | **Room** | roomId (PK), branchId (FK→HotelBranch), roomTypeId (FK→RoomType), roomNumber, floorNum, status (RoomStatus enum), cleaningStatus (CleaningStatus enum), description, createdAt, updatedAt | REQ-020,021 · UC17, UC18 |
-| Tiện nghi phòng | **Amenity** | amenityId (PK), amenityCode, amenityName, iconClass, description, isActive | REQ-007,022,032 · UC07, UC18, UC27 |
-| Tiện nghi loại phòng | **RoomTypeAmenity** | roomTypeId (FK→RoomType), amenityId (FK→Amenity) | REQ-022 · UC18 |
-| Hình ảnh phòng | **RoomImage** | imageId (PK), roomTypeId (FK→RoomType), imageUrl, cloudinaryPublicId, isPrimary, caption, displayOrder | REQ-007,023 · UC07, UC18, UC30 |
-| Bảng giá theo thời điểm | **PriceList** | priceListId (PK), branchId (FK→HotelBranch), roomTypeId (FK→RoomType), priceName, startDate, endDate, price, isActive, createdAt | REQ-020,024 · UC19 |
-| Danh mục dịch vụ | **ServiceCategory** | categoryId (PK), categoryName, description | REQ-025,032 · UC20, UC27 |
-| Dịch vụ khách sạn | **HotelService** | serviceId (PK), branchId (FK→HotelBranch), categoryId (FK→ServiceCategory), serviceCode, serviceName, unit, unitPrice, isActive | REQ-025 · UC20 |
-| Phiếu đặt phòng | **Booking** | bookingId (PK), bookingCode, branchId (FK→HotelBranch), customerId (FK→Customer), createdByStaffId (FK→Account, null), bookingChannel, checkInDate, checkOutDate, totalAmount, depositAmount, status (BookingStatus enum), notes, createdAt, updatedAt | REQ-010,011,014,015 · UC09, UC10, UC13, UC14 |
-| Chi tiết đặt phòng | **BookingDetail** | detailId (PK), bookingId (FK→Booking), roomId (FK→Room), actualCheckIn, actualCheckOut, pricePerNight, numGuests, status | REQ-010 · UC09 |
-| Ghi nhận sử dụng dịch vụ | **ServiceUsage** | usageId (PK), bookingDetailId (FK→BookingDetail), serviceId (FK→HotelService), recordedByStaffId (FK→Account, null), quantity, unitPrice, totalPrice, usedAt | REQ-025 |
-| Hóa đơn | **Invoice** | invoiceId (PK), invoiceNumber, bookingId (FK→Booking), roomCharge, serviceCharge, discountAmount, depositDeducted, totalAmount, remainingAmount, status (InvoiceStatus enum), issuedAt, closedAt, createdByStaffId (FK→Account, null) | REQ-014 · UC13 |
-| Giao dịch thanh toán | **Payment** | paymentId (PK), invoiceId (FK→Invoice), amount, paymentMethod, transactionType, transactionCode, paymentStatus, paymentTime, receivedByStaffId (FK→Account, null) | REQ-011 · UC10 |
-| Đánh giá sau lưu trú | **Review** | reviewId (PK), bookingId (FK→Booking), customerId (FK→Customer), roomTypeId (FK→RoomType), ratingStars, commentText, imageUrls, status, createdAt | REQ-008,016,033 · UC08, UC15, UC28 |
-| Phòng yêu thích | **Wishlist** | wishlistId (PK), customerId (FK→Customer), roomTypeId (FK→RoomType), createdAt | REQ-018 · UC16 |
+| Chi nhánh khách sạn | **HotelBranch** | id (PK), branchCode, branchName, address, city, phone, email, imageUrl, starRating, description, isActive, createdAt, updatedAt | REQ-006, REQ-029 · UC06, UC24 |
+| Tài khoản & Nhân sự | **Account** | id (PK), username, passwordHash, fullName, email, phone, role (`Role` enum), branchId (FK→HotelBranch, null), avatarUrl, isActive, confirmationToken, confirmationTokenExpiresAt, passwordResetToken, passwordResetTokenExpiresAt, createdAt, updatedAt | REQ-001,002,004,026,030 · UC01, UC02, UC04, UC21, UC25 |
+| Khách hàng & Thành viên | **Customer** | id (PK), accountId (FK→Account, null), fullName, identityCard (CCCD/Passport), phone, email, address, vipRank (`VipRank` enum), totalSpent, loyaltyPoints, notes, createdAt, updatedAt | REQ-010,012,014,017 · UC09, UC11, UC26 |
+| Loại phòng / Hạng phòng | **RoomType** | id (PK), branchId (FK→HotelBranch), typeCode, typeName, maxCapacity, numBeds, basePrice, areaM2, description, isActive, createdAt, updatedAt | REQ-005,007,021 · UC05, UC07, UC18 |
+| Phòng vật lý | **Room** | id (PK), branchId (FK→HotelBranch), roomTypeId (FK→RoomType), roomNumber, floorNum, status (`RoomStatus` enum), cleaningStatus (`CleaningStatus` enum), description, createdAt, updatedAt | REQ-020,021 · UC17, UC18 |
+| Tiện nghi phòng | **Amenity** | id (PK), amenityCode, amenityName, iconClass, description, isActive | REQ-007,022,032 · UC07, UC18, UC27 |
+| Tiện nghi loại phòng *(bảng nối `@ManyToMany`)* | **RoomTypeAmenity** *(join table `room_type_amenities`)* | roomTypeId (PK, FK→RoomType), amenityId (PK, FK→Amenity) | REQ-022 · UC18 |
+| Hình ảnh phòng | **RoomImage** | id (PK), roomTypeId (FK→RoomType), imageUrl, cloudinaryPublicId, isPrimary, caption, displayOrder | REQ-007,023 · UC07, UC18, UC30 |
+| Bảng giá theo thời điểm | **PriceList** | id (PK), branchId (FK→HotelBranch), roomTypeId (FK→RoomType), priceName, startDate, endDate, price, isActive, createdAt | REQ-020,024 · UC19 |
+| Danh mục dịch vụ | **ServiceCategory** | id (PK), categoryName, description | REQ-025,032 · UC20, UC27 |
+| Dịch vụ khách sạn | **HotelService** | id (PK), branchId (FK→HotelBranch), categoryId (FK→ServiceCategory), serviceCode, serviceName, unit, unitPrice, isActive | REQ-025 · UC20 |
+| Phiếu đặt phòng | **Booking** | id (PK), bookingCode, branchId (FK→HotelBranch), customerId (FK→Customer), createdByStaffId (FK→Account, null), bookingChannel, checkInDate, checkOutDate, totalAmount, depositAmount, appliedVipRank, tierDiscountPercent, tierDiscountAmount, pointsUsed, pointsDiscountAmount, seasonalDiscountBlocked, seasonalBonusPoints, serviceCreditGranted, flexibleHoursGranted, upgradeEligible, requestedPerks, pointsReserved, loyaltyRewarded, status (`BookingStatus` enum), paymentLocked, holdExpiresAt, payosOrderCode, payosPaymentLinkId, payosCheckoutUrl, payosQrCode, notes, createdAt, updatedAt | REQ-010,011,014,015,042 · UC09, UC10, UC13, UC14, UC32–34 |
+| Chi tiết đặt phòng | **BookingDetail** | id (PK), bookingId (FK→Booking), roomId (FK→Room), actualCheckIn, actualCheckOut, pricePerNight, numGuests, status | REQ-010,042 · UC09, UC32, UC34 |
+| Ghi nhận sử dụng dịch vụ | **ServiceUsage** | id (PK), bookingDetailId (FK→BookingDetail), serviceId (FK→HotelService), recordedByStaffId (FK→Account, null), quantity, unitPrice, totalPrice, usedAt | REQ-025,042 · UC33 |
+| Hóa đơn | **Invoice** | id (PK), invoiceNumber, bookingId (FK→Booking), roomCharge, serviceCharge, discountAmount, serviceCreditApplied, depositDeducted, totalAmount, vatPercent, vatAmount, remainingAmount, status (`InvoiceStatus` enum), issuedAt, closedAt, createdByStaffId (FK→Account, null) | REQ-014,042 · UC13, UC34 |
+| Giao dịch thanh toán | **Payment** | id (PK), invoiceId (FK→Invoice), amount, paymentMethod (`PaymentMethod`), transactionType (`TransactionType`), transactionCode, paymentStatus (`PaymentStatus`), paymentTime, receivedByStaffId (FK→Account, null) | REQ-011,042 · UC10, UC34 |
+| Chính sách hạng thành viên VIP | **MembershipTierPolicy** | id (PK), policyScopeKey, branchId (FK→HotelBranch, null), vipRank (`VipRank`), tierName, minTotalSpent, discountPercent, pointsMultiplier, pointRedeemValueVnd, redeemMaxPercent, serviceCreditAmount, flexibleHours, allowFreeUpgrade, blockDiscountOnSeasonal, seasonalBonusPoints, seasonalBonusCredit, perkSummary, isActive, createdAt, updatedAt | REQ-017,031 · UC26 |
+| Lịch sử giao dịch điểm thưởng | **LoyaltyTransaction** | id (PK), customerId (FK→Customer), bookingId (FK→Booking, null), branchId (FK→HotelBranch, null), transactionType (`LoyaltyTransactionType`), pointsDelta, balanceAfter, amountReferenceVnd, description, createdAt | REQ-017 · UC09, UC11, UC14 |
+| Đánh giá sau lưu trú | **Review** | id (PK), bookingId (FK→Booking, null), customerId (FK→Customer), roomTypeId (FK→RoomType), ratingStars, commentText, imageUrls, status (`ReviewStatus`), createdAt | REQ-008,016,033 · UC08, UC15, UC28 |
+| Phòng yêu thích | **Wishlist** | id (PK), customerId (FK→Customer), roomTypeId (FK→RoomType), createdAt | REQ-018 · UC16 |
+| Đăng ký nhận bản tin | **NewsletterSubscriber** | id (PK), email (UK), isActive, subscribedAt | REQ-044 · UC06 |
 
 ---
 
 ## 2. Bảng Quan Hệ (Relationships)
 
-| Thực thể xuất phát | — | Thực thể đích | Bội số (Cardinality) | Mô tả quan hệ nghiệp vụ |
+| Thực thể xuất phát | - | Thực thể đích | Bội số (Cardinality) | Mô tả quan hệ nghiệp vụ |
 |---|---|---|---|---|
 | **HotelBranch** | → | **Account** | 1 – 0..* | Một chi nhánh có nhiều nhân viên trực thuộc (Lễ tân, Buồng phòng, Quản lý) |
 | **HotelBranch** | → | **RoomType** | 1 – 1..* | Một chi nhánh sở hữu nhiều hạng phòng kinh doanh |
@@ -86,6 +94,11 @@ Các thực thể (entity/class) nghiệp vụ được xác định bằng kỹ
 | **Invoice** | → | **Payment** | 1 – 0..* | Một hóa đơn có thể có nhiều lần thanh toán (đặt cọc, quyết toán khi check-out) |
 | **Booking** | → | **Review** | 1 – 0..1 | Một đơn đặt phòng đã hoàn tất có tối đa một bài đánh giá sau lưu trú |
 | **Customer** | → | **Review** | 1 – 0..* | Một khách hàng có thể viết nhiều bài đánh giá sau các chuyến đi |
+| **HotelBranch** | → | **MembershipTierPolicy** | 0..1 – 0..* | Chính sách VIP áp dụng toàn chuỗi (`branchId = null`) hoặc ghi đè riêng theo từng chi nhánh |
+| **Customer** | → | **LoyaltyTransaction** | 1 – 0..* | Một khách hàng có lịch sử nhiều giao dịch tích điểm / đổi điểm / hoàn điểm |
+| **Booking** | → | **LoyaltyTransaction** | 0..1 – 0..* | Mỗi giao dịch điểm có thể gắn với một đơn đặt phòng cụ thể |
+| **HotelBranch** | → | **LoyaltyTransaction** | 0..1 – 0..* | Giao dịch điểm ghi nhận chi nhánh phát sinh |
+| **NewsletterSubscriber** | - | *(độc lập)* | - | Lưu danh sách email đăng ký nhận bản tin khuyến mãi không phụ thuộc tài khoản |
 
 ---
 
@@ -124,6 +137,8 @@ classDiagram
         +Long branchId
         +String avatarUrl
         +Boolean isActive
+        +String confirmationToken
+        +LocalDateTime confirmationTokenExpiresAt
         +LocalDateTime createdAt
         +LocalDateTime updatedAt
         +authenticate(password) Boolean
@@ -318,6 +333,44 @@ classDiagram
         +LocalDateTime createdAt
     }
 
+    class MembershipTierPolicy {
+        +Long id
+        +String policyScopeKey
+        +Long branchId
+        +VipRank vipRank
+        +String tierName
+        +BigDecimal minTotalSpent
+        +BigDecimal discountPercent
+        +BigDecimal pointsMultiplier
+        +Integer pointRedeemValueVnd
+        +Integer redeemMaxPercent
+        +BigDecimal serviceCreditAmount
+        +Integer flexibleHours
+        +Boolean allowFreeUpgrade
+        +Boolean blockDiscountOnSeasonal
+        +Boolean isActive
+    }
+
+    class LoyaltyTransaction {
+        +Long id
+        +Long customerId
+        +Long bookingId
+        +Long branchId
+        +LoyaltyTransactionType transactionType
+        +Integer pointsDelta
+        +Integer balanceAfter
+        +BigDecimal amountReferenceVnd
+        +String description
+        +LocalDateTime createdAt
+    }
+
+    class NewsletterSubscriber {
+        +Long id
+        +String email
+        +Boolean isActive
+        +LocalDateTime subscribedAt
+    }
+
     %% Relationships
     HotelBranch "1" --> "0..*" Account : quản lý nhân sự
     HotelBranch "1" --> "1..*" RoomType : sở hữu
@@ -325,6 +378,8 @@ classDiagram
     HotelBranch "1" --> "0..*" PriceList : áp dụng giá
     HotelBranch "1" --> "0..*" HotelService : cung cấp
     HotelBranch "1" --> "0..*" Booking : tiếp nhận
+    HotelBranch "0..1" --> "0..*" MembershipTierPolicy : ghi đè chính sách VIP
+    HotelBranch "0..1" --> "0..*" LoyaltyTransaction : phát sinh điểm
 
     Account "1" --> "0..1" Customer : liên kết hồ sơ
 
@@ -338,11 +393,13 @@ classDiagram
     Customer "1" --> "0..*" Booking : đặt phòng
     Customer "1" --> "0..*" Wishlist : lưu phòng
     Customer "1" --> "0..*" Review : viết nhận xét
+    Customer "1" --> "0..*" LoyaltyTransaction : tích/đổi điểm
 
     Booking "1" --> "1..*" BookingDetail : bao gồm
     Room "1" --> "0..*" BookingDetail : phục vụ
     Booking "1" --> "1" Invoice : xuất hóa đơn
     Booking "1" --> "0..1" Review : được đánh giá
+    Booking "0..1" --> "0..*" LoyaltyTransaction : giao dịch điểm
 
     BookingDetail "1" --> "0..*" ServiceUsage : sử dụng dịch vụ
     HotelService "1" --> "0..*" ServiceUsage : được dùng

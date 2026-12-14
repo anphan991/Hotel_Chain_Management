@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Kiểm duyệt đánh giá khách hàng - UTEHotel</title>
+    <th:block layout:fragment="custom-css">
+        <style>
+            #reviewStatusTabs .nav-link {
+                color: var(--ute-forest);
+                border: 1px solid var(--ute-border);
+                border-radius: 2px;
+                background-color: #fff;
+            }
+            #reviewStatusTabs .nav-link.active {
+                background-color: var(--ute-forest);
+                border-color: var(--ute-forest);
+                color: #fff;
+            }
+            #reviewStatusTabs .nav-link.active .badge {
+                background-color: #fff !important;
+                color: var(--ute-forest) !important;
+            }
+        </style>
+    </th:block>
+</head>
+<body>
+<div layout:fragment="content" class="py-5">
+    <div class="container">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+            <div>
+                <div class="ute-kicker-sage mb-1">Quản trị toàn chuỗi (UC28)</div>
+                <h2 class="font-serif fw-normal mb-1">Kiểm duyệt đánh giá khách hàng</h2>
+                <p class="text-muted small mb-0">
+                    Rà soát nhận xét sau lưu trú từ mọi chi nhánh. Đánh giá chỉ hiển thị trên website
+                    công khai khi ở trạng thái <strong>Đã hiển thị công khai</strong>.
+                </p>
+            </div>
+        </div>
+
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show rounded-1 small">
+            <i class="bi bi-check-circle-fill me-2"></i><span th:text="${successMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show rounded-1 small">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${errorMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <ul id="reviewStatusTabs" class="nav nav-pills small mb-3 gap-1">
+            <li class="nav-item">
+                <a class="nav-link"
+                   th:classappend="${selectedStatus == null or selectedStatus == ''} ? 'active'"
+                   th:href="@{/admin/reviews(branchId=${selectedBranchId}, rating=${selectedRating}, keyword=${keyword})}">
+                    <span>Tất cả</span>
+                    <span class="badge bg-light text-dark ms-1" th:text="${counts['ALL']}">0</span>
+                </a>
+            </li>
+            <li class="nav-item" th:each="s : ${statuses}">
+                <a class="nav-link"
+                   th:classappend="${selectedStatus == s.name()} ? 'active'"
+                   th:href="@{/admin/reviews(status=${s.name()}, branchId=${selectedBranchId}, rating=${selectedRating}, keyword=${keyword})}">
+                    <span th:text="${s.name() == 'PENDING' ? 'Chờ duyệt' : (s.name() == 'APPROVED' ? 'Đã hiển thị' : 'Đã ẩn')}">Trạng thái</span>
+                    <span class="badge bg-light text-dark ms-1" th:text="${counts[s.name()]}">0</span>
+                </a>
+            </li>
+        </ul>
+
+        <form th:action="@{/admin/reviews}" method="get" class="bg-white border p-3 mb-4"
+              style="border-color: var(--ute-border) !important;">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold text-muted small mb-1">Từ khóa</label>
+                    <input type="text" name="keyword" class="form-control form-control-sm" th:value="${keyword}"
+                           placeholder="Tên khách, email hoặc nội dung nhận xét">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold text-muted small mb-1">Trạng thái</label>
+                    <select name="status" class="form-select form-select-sm">
+                        <option value="">Tất cả trạng thái</option>
+                        <option th:each="s : ${statuses}" th:value="${s.name()}"
+                                th:text="${s.name() == 'PENDING' ? 'Chờ duyệt' : (s.name() == 'APPROVED' ? 'Đã hiển thị' : 'Đã ẩn')}"
+                                th:selected="${selectedStatus == s.name()}"></option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold text-muted small mb-1">Chi nhánh</label>
+                    <select name="branchId" class="form-select form-select-sm">
+                        <option value="">Tất cả chi nhánh</option>
+                        <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.branchName}"
+                                th:selected="${selectedBranchId != null and selectedBranchId == b.id}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold text-muted small mb-1">Số sao</label>
+                    <select name="rating" class="form-select form-select-sm">
+                        <option value="">Tất cả</option>
+                        <option th:each="i : ${#numbers.sequence(1, 5)}" th:value="${i}"
+                                th:text="|${i} sao|"
+                                th:selected="${selectedRating != null and selectedRating == i}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-ute-forest btn-sm w-100">
+                        <i class="bi bi-funnel me-1"></i>Lọc
+                    </button>
+                    <a th:href="@{/admin/reviews}" class="btn btn-ute-outline btn-sm w-100">Xóa lọc</a>
+                </div>
+            </div>
+        </form>
+
+        <div class="bg-white border" style="border-color: var(--ute-border) !important;">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead style="background-color: var(--ute-ivory);">
+                    <tr>
+                        <th class="ps-3">Khách hàng</th>
+                        <th>Chi nhánh / Hạng phòng</th>
+                        <th>Đánh giá</th>
+                        <th>Trạng thái</th>
+                        <th class="text-end pe-3">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="r : ${reviews.content}">
+                        <td class="ps-3" style="min-width: 14rem;">
+                            <div class="fw-semibold text-dark" th:text="${r.customerName}">Nguyễn Văn A</div>
+                            <div class="text-muted" style="font-size: 0.78rem;">
+                                <span th:text="${r.customerEmail}">email</span>
+                            </div>
+                            <div class="text-muted" style="font-size: 0.78rem;"
+                                 th:if="${r.bookingCode != null}">
+                                <span th:text="|Đơn ${r.bookingCode}|"></span>
+                            </div>
+                        </td>
+                        <td>
+                            <div th:text="${r.branchName}">Chi nhánh</div>
+                            <div class="text-muted" style="font-size: 0.78rem;"
+                                 th:text="${r.roomTypeName != null ? r.roomTypeName : '—'}"></div>
+                        </td>
+                        <td style="min-width: 18rem;">
+                            <div class="text-warning mb-1">
+                                <i class="bi bi-star-fill" th:each="i : ${#numbers.sequence(1, r.ratingStars)}"></i>
+                                <span class="text-muted small ms-1" th:text="|${r.ratingStars} / 5|"></span>
+                            </div>
+                            <div class="text-secondary" style="line-height: 1.55;"
+                                 th:text="${r.commentText != null ? #strings.abbreviate(r.commentText, 160) : '—'}"></div>
+                            <a th:if="${r.imageUrls != null and not #lists.isEmpty(r.imageUrls)}"
+                               th:href="${r.imageUrls[0]}" target="_blank" rel="noopener" class="d-inline-block mt-2">
+                                <img th:src="${r.imageUrls[0]}" class="border"
+                                     style="width: 90px; height: 64px; object-fit: cover;" alt="Ảnh đánh giá">
+                            </a>
+                            <div class="text-muted mt-1" style="font-size: 0.75rem;"
+                                 th:if="${r.createdAt != null}"
+                                 th:text="${#temporals.format(r.createdAt, 'dd/MM/yyyy HH:mm')}"></div>
+                        </td>
+                        <td>
+                            <span class="badge rounded-1 px-2 py-1"
+                                  th:classappend="${r.status == 'APPROVED' ? 'bg-success-subtle text-success-emphasis'
+                                                 : (r.status == 'HIDDEN' ? 'bg-secondary-subtle text-secondary-emphasis'
+                                                 : 'bg-warning-subtle text-warning-emphasis')}"
+                                  th:text="${r.statusLabel}">Đang chờ Admin duyệt</span>
+                        </td>
+                        <td class="text-end pe-3" style="min-width: 12rem;">
+                            <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
+                                <form th:if="${r.status != 'APPROVED'}"
+                                      th:action="@{/admin/reviews/{id}/status(id=${r.id})}" method="post" class="m-0">
+                                    <input type="hidden" name="status" value="APPROVED">
+                                    <button type="submit" class="btn btn-outline-success btn-sm" title="Duyệt hiển thị">
+                                        <i class="bi bi-check2-circle me-1"></i>Duyệt
+                                    </button>
+                                </form>
+                                <form th:if="${r.status != 'HIDDEN'}"
+                                      th:action="@{/admin/reviews/{id}/status(id=${r.id})}" method="post" class="m-0">
+                                    <input type="hidden" name="status" value="HIDDEN">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm" title="Ẩn đánh giá">
+                                        <i class="bi bi-eye-slash me-1"></i>Ẩn
+                                    </button>
+                                </form>
+                                <form th:if="${r.status != 'PENDING'}"
+                                      th:action="@{/admin/reviews/{id}/status(id=${r.id})}" method="post" class="m-0">
+                                    <input type="hidden" name="status" value="PENDING">
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm" title="Chuyển về chờ duyệt">
+                                        <i class="bi bi-arrow-counterclockwise me-1"></i>Chờ duyệt
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr th:if="${reviews.totalElements == 0}">
+                        <td colspan="5" class="text-center text-muted py-4">Không có đánh giá nào phù hợp.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <nav class="mt-3" th:if="${reviews.totalPages > 1}">
+            <ul class="pagination pagination-sm justify-content-center mb-0">
+                <li class="page-item" th:classappend="${reviews.first} ? 'disabled'">
+                    <a class="page-link"
+                       th:href="@{/admin/reviews(page=${reviews.number - 1}, status=${selectedStatus}, branchId=${selectedBranchId}, rating=${selectedRating}, keyword=${keyword})}">Trước</a>
+                </li>
+                <li class="page-item disabled">
+                    <span class="page-link" th:text="|Trang ${reviews.number + 1}/${reviews.totalPages}|"></span>
+                </li>
+                <li class="page-item" th:classappend="${reviews.last} ? 'disabled'">
+                    <a class="page-link"
+                       th:href="@{/admin/reviews(page=${reviews.number + 1}, status=${selectedStatus}, branchId=${selectedBranchId}, rating=${selectedRating}, keyword=${keyword})}">Sau</a>
+                </li>
+            </ul>
+        </nav>
+
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/reception}">
+<body>
+<main layout:fragment="content">
+    <div class="reception-content-header">
+        <div><p class="reception-eyebrow">FO04 · Dịch vụ phát sinh</p><h2>Ghi nhận dịch vụ phòng</h2>
+            <p>Chỉ hiển thị phòng đang có khách và dịch vụ đang phục vụ tại chi nhánh.</p></div>
+    </div>
+    <div class="alert alert-success" role="status" th:if="${success}" th:text="${success}"></div>
+    <div class="alert alert-danger" role="alert" th:if="${error}" th:text="${error}"></div>
+    <section class="reception-panel mb-4">
+        <form method="get" th:action="@{/reception/services/record}">
+            <label class="form-label" for="detailId">Phòng đang lưu trú</label>
+            <div class="d-flex gap-2">
+                <select class="form-select" id="detailId" name="detailId" required>
+                    <option th:each="room : ${record.occupiedRooms()}" th:value="${room.detailId()}"
+                            th:selected="${room.detailId() == record.selectedDetailId()}"
+                            th:text="|Phòng ${room.roomNumber()} · ${room.customerName()} · ${room.bookingCode()}|"></option>
+                </select>
+                <button class="btn reception-secondary-button" type="submit">Chọn</button>
+            </div>
+        </form>
+        <p class="text-muted mt-3 mb-0" th:if="${#lists.isEmpty(record.occupiedRooms())}">Chưa có phòng nào đang lưu trú.</p>
+    </section>
+    <section class="reception-panel mb-4" th:if="${record.selectedDetailId() != null}">
+        <div class="reception-panel-heading"><h3>Thêm dịch vụ</h3></div>
+        <form method="post" th:action="@{/reception/services/record}" class="row g-3 align-items-end">
+            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <input type="hidden" name="detailId" th:value="${record.selectedDetailId()}">
+            <div class="col-md-7">
+                <label class="form-label" for="serviceId">Dịch vụ</label>
+                <select class="form-select" id="serviceId" name="serviceId" required>
+                    <option value="">Chọn dịch vụ</option>
+                    <option th:each="service : ${record.services()}" th:value="${service.id()}"
+                            th:attr="data-price=${service.price()}"
+                            th:text="|${service.name()} · ${#numbers.formatDecimal(service.price(), 0, 'POINT', 0, 'COMMA')} ₫/${service.unit()}|"></option>
+                </select>
+            </div>
+            <div class="col-md-2"><label class="form-label" for="quantity">Số lượng</label>
+                <input class="form-control" id="quantity" name="quantity" type="number" min="1" max="999" value="1" required></div>
+            <div class="col-md-3"><button class="btn reception-primary-button w-100" type="submit">Ghi nhận</button></div>
+            <div class="col-12"><span class="text-muted">Thành tiền dự kiến: </span>
+                <output id="service-total" aria-live="polite">0 ₫</output></div>
+        </form>
+        <p class="text-muted mt-3 mb-0" th:if="${#lists.isEmpty(record.services())}">Chi nhánh chưa có dịch vụ đang phục vụ.</p>
+    </section>
+    <section class="reception-panel" th:if="${record.selectedDetailId() != null}">
+        <div class="reception-panel-heading"><h3>Dịch vụ đã ghi nhận</h3></div>
+        <div class="table-responsive"><table class="table align-middle">
+            <thead><tr><th>Thời điểm</th><th>Dịch vụ</th><th>Số lượng</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead>
+            <tbody><tr th:each="usage : ${record.usages()}">
+                <td th:text="${#temporals.format(usage.usedAt(), 'dd/MM/yyyy HH:mm')}"></td>
+                <td th:text="${usage.serviceName()}"></td>
+                <td th:text="|${usage.quantity()} ${usage.unit()}|"></td>
+                <td th:text="|${#numbers.formatDecimal(usage.unitPrice(), 0, 'POINT', 0, 'COMMA')} ₫|"></td>
+                <td th:text="|${#numbers.formatDecimal(usage.total(), 0, 'POINT', 0, 'COMMA')} ₫|"></td>
+            </tr></tbody>
+        </table></div>
+        <p th:if="${#lists.isEmpty(record.usages())}" class="text-muted">Chưa ghi nhận dịch vụ cho phòng này.</p>
+    </section>
+</main>
+<th:block layout:fragment="custom-js">
+    <script>
+        (() => {
+            const service = document.getElementById('serviceId');
+            const quantity = document.getElementById('quantity');
+            const output = document.getElementById('service-total');
+            if (!service || !quantity || !output) return;
+            const update = () => {
+                const price = Number(service.selectedOptions[0]?.dataset.price || 0);
+                const count = Number(quantity.value || 0);
+                output.textContent = new Intl.NumberFormat('vi-VN').format(price * count) + ' ₫';
+            };
+            service.addEventListener('change', update);
+            quantity.addEventListener('input', update);
+            update();
+        })();
+    </script>
+</th:block>
+</body>
+</html>

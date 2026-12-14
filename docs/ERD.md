@@ -1,4 +1,4 @@
-# ERD Mapping — Website Quản Lý Chuỗi Khách Sạn UTEHotel (Spring Boot & Multi-DB)
+# ERD Mapping - Website Quản Lý Chuỗi Khách Sạn UTEHotel (Spring Boot & Multi-DB)
 
 Chuyển đổi **Class Diagram** (`ENTITY.md`) sang **ERD (Entity–Relationship Diagram)** theo các bước chuẩn kỹ nghệ phần mềm và thiết kế hệ cơ sở dữ liệu quan hệ (RDBMS). Mô hình hỗ trợ đa cơ sở dữ liệu (PostgreSQL / MySQL / SQL Server) phục vụ kiến trúc backend Spring Boot 3.3.
 
@@ -6,30 +6,33 @@ Chuyển đổi **Class Diagram** (`ENTITY.md`) sang **ERD (Entity–Relationshi
 
 ## Bước 1: Xác định các thực thể cần lưu trữ (Entity)
 
-Rà soát 18 class từ `ENTITY.md`, loại bỏ các class chỉ mang tính chất xử lý logic/behavior (nếu có) và giữ lại toàn bộ các persistent entity cần lưu trữ trạng thái lâu dài trong cơ sở dữ liệu:
+Rà soát mô hình miền từ `ENTITY.md` (**20 Java `@Entity` classes** + **1 bảng nối thuần `@ManyToMany` là `room_type_amenities`**), giữ lại toàn bộ các thực thể cần lưu trữ lâu dài trong cơ sở dữ liệu:
 
 | Class (ENTITY.md) | Có lưu trữ? | Entity trong ERD | Ghi chú |
 |---|:---:|---|---|
 | **HotelBranch** | ✔ | `hotel_branches` | Bảng quản lý thông tin các chi nhánh trong chuỗi khách sạn |
 | **Account** | ✔ | `accounts` | Bảng tài khoản người dùng, nhân sự các cấp và quản trị viên |
-| **Customer** | ✔ | `customers` | Bảng hồ sơ khách hàng (hỗ trợ cả khách online và khách vãng lai) |
+| **Customer** | ✔ | `customers` | Bảng hồ sơ khách hàng (hỗ trợ cả khách online và khách vãng lai, điểm VIP) |
 | **Amenity** | ✔ | `amenities` | Danh mục tiện nghi phòng (Wifi, Bồn tắm, Minibar, Smart TV...) |
 | **RoomType** | ✔ | `room_types` | Hạng/loại phòng kinh doanh theo từng chi nhánh |
-| **RoomTypeAmenity** | ✔ | `room_type_amenities` | Bảng nối quan hệ N–M giữa loại phòng và tiện nghi |
+| **RoomTypeAmenity** *(join table)* | ✔ | `room_type_amenities` | Bảng nối quan hệ N–M giữa loại phòng và tiện nghi (không tạo class `@Entity` riêng) |
 | **Room** | ✔ | `rooms` | Phòng vật lý cụ thể gắn với tầng và trạng thái realtime |
-| **RoomImage** | ✔ | `room_images` | Bộ sưu tập hình ảnh phòng (liên kết Cloudinary) |
+| **RoomImage** | ✔ | `room_images` | Bộ sưu tập hình ảnh phòng (Cloudinary / `/uploads/**`) |
 | **PriceList** | ✔ | `price_lists` | Bảng giá phòng theo mùa vụ, ngày lễ và thời điểm linh hoạt |
 | **ServiceCategory** | ✔ | `service_categories` | Nhóm danh mục dịch vụ (Ẩm thực, Spa, Giặt ủi, Phương tiện...) |
 | **HotelService** | ✔ | `hotel_services` | Dịch vụ khách sạn tính phí theo từng chi nhánh |
-| **Booking** | ✔ | `bookings` | Phiếu đặt phòng tổng quát |
+| **Booking** | ✔ | `bookings` | Phiếu đặt phòng tổng quát (kèm thông tin ưu đãi VIP, giữ chỗ 15p & PayOS) |
 | **BookingDetail** | ✔ | `booking_details` | Chi tiết từng phòng được phân bổ trong đơn đặt |
 | **ServiceUsage** | ✔ | `service_usages` | Ghi nhận chi tiêu dịch vụ phát sinh theo từng phòng lưu trú |
-| **Invoice** | ✔ | `invoices` | Hóa đơn tài chính quyết toán đơn đặt phòng |
+| **Invoice** | ✔ | `invoices` | Hóa đơn tài chính quyết toán đơn đặt phòng (kèm VAT & service credit) |
 | **Payment** | ✔ | `payments` | Lịch sử giao dịch thanh toán (tiền cọc, thanh toán check-out, hoàn tiền) |
+| **MembershipTierPolicy** | ✔ | `membership_tier_policies` | Cấu hình chính sách phân tầng hạng VIP toàn chuỗi và ghi đè theo chi nhánh |
+| **LoyaltyTransaction** | ✔ | `loyalty_transactions` | Nhật ký giao dịch tích điểm, quy đổi điểm và hoàn điểm hội viên |
 | **Review** | ✔ | `reviews` | Đánh giá, xếp hạng sao và nhận xét sau lưu trú của khách |
 | **Wishlist** | ✔ | `wishlists` | Bảng nối N–M lưu danh sách phòng yêu thích của khách hàng |
+| **NewsletterSubscriber** | ✔ | `newsletter_subscribers` | Danh sách email đăng ký nhận bản tin ưu đãi (độc lập tài khoản) |
 
-➜ **18 entity (bảng)** cần tạo trong cơ sở dữ liệu quan hệ.
+➜ **21 bảng (20 Java `@Entity` + 1 bảng nối thuần `room_type_amenities`)** trong cơ sở dữ liệu quan hệ, khớp 100% với `database/schema.sql`.
 
 ---
 
@@ -72,10 +75,14 @@ Rà soát 18 class từ `ENTITY.md`, loại bỏ các class chỉ mang tính ch�
 | `full_name` | VARCHAR(100) | NN | `fullName` | Họ tên người dùng / nhân viên |
 | `email` | VARCHAR(100) | UK, NN | `email` | Email liên hệ & nhận OTP/thông báo |
 | `phone` | VARCHAR(20) | NULL | `phone` | Số điện thoại cá nhân |
-| `role` | VARCHAR(30) | NN | `role` | `ADMIN`, `MANAGER`, `RECEPTIONIST`, `HOUSEKEEPER`, `CUSTOMER` |
+| `role` | VARCHAR(30) | NN | `role` | `ROLE_ADMIN`, `ROLE_MANAGER`, `ROLE_RECEPTIONIST`, `ROLE_HOUSEKEEPER`, `ROLE_CUSTOMER` |
 | `branch_id` | BIGINT | FK→hotel_branches.id, NULL | `branchId` | NULL nếu là Admin hoặc Customer; có giá trị nếu là nhân sự chi nhánh |
-| `avatar_url` | VARCHAR(500) | NULL | `avatarUrl` | Ảnh đại diện (Cloudinary) |
+| `avatar_url` | VARCHAR(500) | NULL | `avatarUrl` | Ảnh đại diện (Cloudinary / `/uploads/**`) |
 | `is_active` | BOOLEAN | NN, DF TRUE | `isActive` | Kích hoạt hoặc khóa tài khoản |
+| `confirmation_token` | VARCHAR(64) | NULL | `confirmationToken` | Token xác nhận kích hoạt tài khoản gửi qua email (UC01) |
+| `confirmation_token_expires_at` | TIMESTAMP | NULL | `confirmationTokenExpiresAt` | Hạn hiệu lực của token xác nhận (UC01) |
+| `password_reset_token` | VARCHAR(64) | NULL | `passwordResetToken` | Token đổi/đặt lại mật khẩu (UC04, UC25) |
+| `password_reset_token_expires_at` | TIMESTAMP | NULL | `passwordResetTokenExpiresAt` | Hạn hiệu lực của token đặt lại mật khẩu |
 | `created_at` | TIMESTAMP | NN, DF CURRENT_TIMESTAMP | `createdAt` | Thời điểm đăng ký/tạo |
 | `updated_at` | TIMESTAMP | NN, DF CURRENT_TIMESTAMP | `updatedAt` | Thời điểm cập nhật |
 
@@ -92,6 +99,8 @@ Rà soát 18 class từ `ENTITY.md`, loại bỏ các class chỉ mang tính ch�
 | `email` | VARCHAR(100) | NN | `email` | Email nhận xác nhận đặt phòng |
 | `address` | VARCHAR(255) | NULL | `address` | Địa chỉ thường trú |
 | `vip_rank` | VARCHAR(20) | NN, DF 'STANDARD' | `vipRank` | `STANDARD`, `SILVER`, `GOLD`, `PLATINUM` |
+| `total_spent` | DECIMAL(14, 2) | NN, DF 0.00 | `totalSpent` | Tổng chi tiêu tích lũy xét nâng hạng VIP |
+| `loyalty_points` | INT | NN, DF 0 | `loyaltyPoints` | Số điểm thưởng hội viên hiện có |
 | `notes` | TEXT | NULL | `notes` | Ghi chú đặc biệt (dị ứng, sở thích...) |
 | `created_at` | TIMESTAMP | NN, DF CURRENT_TIMESTAMP | `createdAt` | Ngày tạo hồ sơ |
 | `updated_at` | TIMESTAMP | NN, DF CURRENT_TIMESTAMP | `updatedAt` | Ngày cập nhật |
@@ -125,7 +134,7 @@ Rà soát 18 class từ `ENTITY.md`, loại bỏ các class chỉ mang tính ch�
 | `is_active` | BOOLEAN | NN, DF TRUE | `isActive` | Mở/đóng kinh doanh |
 | `created_at` | TIMESTAMP | NN, DF CURRENT_TIMESTAMP | `createdAt` | Thời điểm tạo |
 | `updated_at` | TIMESTAMP | NN, DF CURRENT_TIMESTAMP | `updatedAt` | Thời điểm cập nhật |
-| — | — | UK(`branch_id`, `type_code`) | — | Mỗi chi nhánh không trùng mã loại phòng |
+| - | - | UK(`branch_id`, `type_code`) | - | Mỗi chi nhánh không trùng mã loại phòng |
 
 ---
 
@@ -134,7 +143,7 @@ Rà soát 18 class từ `ENTITY.md`, loại bỏ các class chỉ mang tính ch�
 |---|---|---|---|---|
 | `room_type_id` | BIGINT | FK→room_types.id, NN | `roomTypeId` | Khóa ngoại trỏ hạng phòng |
 | `amenity_id` | BIGINT | FK→amenities.id, NN | `amenityId` | Khóa ngoại trỏ tiện nghi |
-| — | — | PK(`room_type_id`, `amenity_id`) | — | Khóa chính phức hợp (Composite PK) |
+| - | - | PK(`room_type_id`, `amenity_id`) | - | Khóa chính phức hợp (Composite PK) |
 
 ---
 
@@ -151,7 +160,7 @@ Rà soát 18 class từ `ENTITY.md`, loại bỏ các class chỉ mang tính ch�
 | `description` | VARCHAR(255) | NULL | `description` | Ghi chú đặc điểm phòng |
 | `created_at` | TIMESTAMP | NN, DF CURRENT_TIMESTAMP | `createdAt` | Ngày tạo |
 | `updated_at` | TIMESTAMP | NN, DF CURRENT_TIMESTAMP | `updatedAt` | Ngày cập nhật |
-| — | — | UK(`branch_id`, `room_number`) | — | Số phòng là duy nhất trong cùng 1 chi nhánh |
+| - | - | UK(`branch_id`, `room_number`) | - | Số phòng là duy nhất trong cùng 1 chi nhánh |
 
 ---
 
@@ -203,7 +212,7 @@ Rà soát 18 class từ `ENTITY.md`, loại bỏ các class chỉ mang tính ch�
 | `unit` | VARCHAR(30) | NN | `unit` | Đơn vị tính (`lon`, `bộ`, `lượt`, `giờ`) |
 | `unit_price` | DECIMAL(12, 2) | NN, DF 0.00 | `unitPrice` | Đơn giá dịch vụ (VNĐ) |
 | `is_active` | BOOLEAN | NN, DF TRUE | `isActive` | Trạng thái cung cấp dịch vụ |
-| — | — | UK(`branch_id`, `service_code`) | — | Mã dịch vụ là duy nhất trong cùng chi nhánh |
+| - | - | UK(`branch_id`, `service_code`) | - | Mã dịch vụ là duy nhất trong cùng chi nhánh |
 
 ---
 
@@ -219,8 +228,27 @@ Rà soát 18 class từ `ENTITY.md`, loại bỏ các class chỉ mang tính ch�
 | `check_in_date` | DATE | NN | `checkInDate` | Ngày nhận phòng dự kiến |
 | `check_out_date` | DATE | NN | `checkOutDate` | Ngày trả phòng dự kiến |
 | `total_amount` | DECIMAL(12, 2) | NN, DF 0.00 | `totalAmount` | Tổng tiền dự kiến ban đầu (VNĐ) |
-| `deposit_amount` | DECIMAL(12, 2) | DF 0.00 | `depositAmount` | Số tiền đã đặt cọc trước |
+| `deposit_amount` | DECIMAL(12, 2) | DF 0.00 | `depositAmount` | Số tiền cọc (mặc định 50% với đơn online) |
+| `applied_vip_rank` | VARCHAR(20) | NULL | `appliedVipRank` | Hạng VIP áp dụng tại thời điểm đặt |
+| `tier_discount_percent` | DECIMAL(5, 2) | DF 0.00 | `tierDiscountPercent` | % chiết khấu theo hạng VIP |
+| `tier_discount_amount` | DECIMAL(12, 2) | DF 0.00 | `tierDiscountAmount` | Số tiền giảm theo hạng VIP |
+| `points_used` | INT | DF 0 | `pointsUsed` | Số điểm thưởng quy đổi trên đơn |
+| `points_discount_amount` | DECIMAL(12, 2) | DF 0.00 | `pointsDiscountAmount` | Số tiền giảm từ điểm thưởng |
+| `seasonal_discount_blocked` | BOOLEAN | DF FALSE | `seasonalDiscountBlocked` | Có chặn giảm giá VIP do trùng bảng giá mùa vụ không |
+| `seasonal_bonus_points` | INT | DF 0 | `seasonalBonusPoints` | Điểm thưởng bù khi trùng mùa cao điểm |
+| `service_credit_granted` | DECIMAL(12, 2) | DF 0.00 | `serviceCreditGranted` | Tín dụng dịch vụ được cấp theo hạng VIP |
+| `flexible_hours_granted` | INT | DF 0 | `flexibleHoursGranted` | Số giờ nhận/trả phòng linh hoạt theo hạng VIP |
+| `upgrade_eligible` | BOOLEAN | DF FALSE | `upgradeEligible` | Đủ điều kiện ưu tiên nâng hạng phòng |
+| `requested_perks` | VARCHAR(500) | NULL | `requestedPerks` | Các quyền lợi khách chọn khi đặt |
+| `points_reserved` | BOOLEAN | DF FALSE | `pointsReserved` | Điểm đã được tạm giữ (hoàn nếu quá hạn 15p) |
+| `loyalty_rewarded` | BOOLEAN | DF FALSE | `loyaltyRewarded` | Đã cộng điểm thưởng sau lưu trú chưa |
 | `status` | VARCHAR(30) | NN, DF 'PENDING' | `status` | `PENDING`, `CONFIRMED`, `CHECKED_IN`, `CHECKED_OUT`, `CANCELLED` |
+| `payment_locked` | BOOLEAN | DF FALSE | `paymentLocked` | Cờ khóa phòng tạm trong 15 phút chờ thanh toán PayOS |
+| `hold_expires_at` | TIMESTAMP | NULL | `holdExpiresAt` | Mốc hết hạn giữ chỗ 15 phút |
+| `payos_order_code` | BIGINT | NULL | `payosOrderCode` | Mã đơn thanh toán gửi sang PayOS |
+| `payos_payment_link_id` | VARCHAR(120) | NULL | `payosPaymentLinkId` | ID liên kết thanh toán PayOS |
+| `payos_checkout_url` | VARCHAR(500) | NULL | `payosCheckoutUrl` | URL cổng thanh toán PayOS |
+| `payos_qr_code` | TEXT | NULL | `payosQrCode` | Chuỗi dữ liệu mã VietQR từ PayOS |
 | `notes` | TEXT | NULL | `notes` | Yêu cầu đặc biệt của khách hàng |
 | `created_at` | TIMESTAMP | NN, DF CURRENT_TIMESTAMP | `createdAt` | Thời điểm tạo phiếu |
 | `updated_at` | TIMESTAMP | NN, DF CURRENT_TIMESTAMP | `updatedAt` | Thời điểm cập nhật cuối |
@@ -264,8 +292,11 @@ Rà soát 18 class từ `ENTITY.md`, loại bỏ các class chỉ mang tính ch�
 | `room_charge` | DECIMAL(12, 2) | NN, DF 0.00 | `roomCharge` | Tổng tiền phòng |
 | `service_charge` | DECIMAL(12, 2) | NN, DF 0.00 | `serviceCharge` | Tổng tiền dịch vụ phát sinh |
 | `discount_amount`| DECIMAL(12, 2) | DF 0.00 | `discountAmount` | Số tiền giảm trừ khuyến mãi / VIP |
+| `service_credit_applied`| DECIMAL(12, 2) | DF 0.00 | `serviceCreditApplied` | Số tiền tín dụng dịch vụ VIP đã khấu trừ |
 | `deposit_deducted`| DECIMAL(12, 2) | DF 0.00 | `depositDeducted` | Tiền cọc đã khấu trừ |
 | `total_amount` | DECIMAL(12, 2) | NN | `totalAmount` | Tổng cộng phải thanh toán sau giảm trừ |
+| `vat_percent` | DECIMAL(5, 2) | DF 0.00 | `vatPercent` | Tỷ lệ thuế VAT cấu hình (`app.invoice.vat-percent`) |
+| `vat_amount` | DECIMAL(12, 2) | DF 0.00 | `vatAmount` | Tiền thuế VAT tương ứng |
 | `remaining_amount`| DECIMAL(12, 2) | NN | `remainingAmount` | Số tiền còn lại cần thanh toán khi check-out |
 | `status` | VARCHAR(30) | NN, DF 'UNPAID' | `status` | `UNPAID`, `PARTIALLY_PAID`, `PAID`, `CANCELLED` |
 | `issued_at` | TIMESTAMP | NN, DF CURRENT_TIMESTAMP | `issuedAt` | Thời điểm xuất hóa đơn |
@@ -311,7 +342,59 @@ Rà soát 18 class từ `ENTITY.md`, loại bỏ các class chỉ mang tính ch�
 | `customer_id` | BIGINT | FK→customers.id, NN | `customerId` | Khách hàng yêu thích |
 | `room_type_id` | BIGINT | FK→room_types.id, NN | `roomTypeId` | Hạng phòng được yêu thích |
 | `created_at` | TIMESTAMP | NN, DF CURRENT_TIMESTAMP | `createdAt` | Ngày thêm vào danh sách yêu thích |
-| — | — | UK(`customer_id`, `room_type_id`) | — | Một khách hàng không thể thêm trùng lặp cùng 1 hạng phòng |
+| - | - | UK(`customer_id`, `room_type_id`) | - | Một khách hàng không thể thêm trùng lặp cùng 1 hạng phòng |
+
+---
+
+### 19. `membership_tier_policies` (Chính sách hạng thành viên VIP — Chuỗi & Chi nhánh)
+| Column | Kiểu | Ràng buộc | Từ thuộc tính | Ghi chú |
+|---|---|---|---|---|
+| `id` | BIGINT | PK, AUTO_INCREMENT | `id` | Khóa chính chính sách |
+| `policy_scope_key` | VARCHAR(80) | UK, NN | `policyScopeKey` | Khóa định danh phạm vi (vd: `CHAIN:GOLD` hoặc `BRANCH:1:GOLD`) |
+| `branch_id` | BIGINT | FK→hotel_branches.id, NULL | `branchId` | NULL nếu là chính sách mặc định toàn chuỗi; có giá trị nếu chi nhánh ghi đè |
+| `vip_rank` | VARCHAR(20) | NN | `vipRank` | `STANDARD`, `SILVER`, `GOLD`, `PLATINUM` |
+| `tier_name` | VARCHAR(60) | NN | `tierName` | Tên hiển thị hạng thành viên |
+| `min_total_spent` | DECIMAL(14, 2) | NN, DF 0.00 | `minTotalSpent` | Mức tổng chi tiêu tối thiểu đạt hạng |
+| `discount_percent` | DECIMAL(5, 2) | NN, DF 0.00 | `discountPercent` | % giảm giá phòng tự động |
+| `points_multiplier` | DECIMAL(4, 2) | NN, DF 1.00 | `pointsMultiplier` | Hệ số nhân điểm thưởng |
+| `point_redeem_value_vnd` | INT | NN, DF 1000 | `pointRedeemValueVnd` | Giá trị quy đổi 1 điểm thưởng (VNĐ) |
+| `redeem_max_percent` | INT | NN, DF 20 | `redeemMaxPercent` | Tỷ lệ tối đa tổng đơn được thanh toán bằng điểm (%) |
+| `service_credit_amount` | DECIMAL(12, 2) | NN, DF 0.00 | `serviceCreditAmount` | Tín dụng dịch vụ tặng kèm mỗi lần lưu trú |
+| `flexible_hours` | INT | NN, DF 0 | `flexibleHours` | Số giờ check-in sớm / check-out muộn linh hoạt |
+| `allow_free_upgrade` | BOOLEAN | NN, DF FALSE | `allowFreeUpgrade` | Quyền ưu tiên nâng hạng phòng miễn phí nếu còn trống |
+| `block_discount_on_seasonal` | BOOLEAN | NN, DF TRUE | `blockDiscountOnSeasonal` | Chặn chồng chiết khấu VIP khi áp dụng bảng giá mùa vụ |
+| `seasonal_bonus_points` | INT | NN, DF 0 | `seasonalBonusPoints` | Điểm thưởng cộng thêm khi bị chặn giảm giá mùa vụ |
+| `seasonal_bonus_credit` | DECIMAL(12, 2) | NN, DF 0.00 | `seasonalBonusCredit` | Tín dụng dịch vụ cộng thêm trong mùa cao điểm |
+| `perk_summary` | VARCHAR(500) | NULL | `perkSummary` | Tóm tắt quyền lợi hiển thị trên giao diện |
+| `is_active` | BOOLEAN | NN, DF TRUE | `isActive` | Trạng thái áp dụng chính sách |
+| `created_at` | TIMESTAMP | NN, DF CURRENT_TIMESTAMP | `createdAt` | Thời điểm tạo |
+| `updated_at` | TIMESTAMP | NN, DF CURRENT_TIMESTAMP | `updatedAt` | Thời điểm cập nhật |
+
+---
+
+### 20. `loyalty_transactions` (Lịch sử giao dịch điểm thưởng hội viên)
+| Column | Kiểu | Ràng buộc | Từ thuộc tính | Ghi chú |
+|---|---|---|---|---|
+| `id` | BIGINT | PK, AUTO_INCREMENT | `id` | Khóa chính giao dịch điểm |
+| `customer_id` | BIGINT | FK→customers.id, NN | `customerId` | Khách hàng phát sinh giao dịch điểm |
+| `booking_id` | BIGINT | FK→bookings.id, NULL | `bookingId` | Đơn đặt phòng liên quan (nếu có) |
+| `branch_id` | BIGINT | FK→hotel_branches.id, NULL | `branchId` | Chi nhánh phát sinh |
+| `transaction_type` | VARCHAR(30) | NN | `transactionType` | `EARN`, `REDEEM`, `REFUND`, `BONUS`, `ADJUST` |
+| `points_delta` | INT | NN | `pointsDelta` | Biến động điểm (+/-) |
+| `balance_after` | INT | NN | `balanceAfter` | Số dư điểm sau giao dịch |
+| `amount_reference_vnd` | DECIMAL(12, 2) | DF 0.00 | `amountReferenceVnd` | Giá trị tiền quy chiếu (VNĐ) |
+| `description` | VARCHAR(300) | NULL | `description` | Diễn giải giao dịch điểm |
+| `created_at` | TIMESTAMP | NN, DF CURRENT_TIMESTAMP | `createdAt` | Thời điểm phát sinh |
+
+---
+
+### 21. `newsletter_subscribers` (Đăng ký nhận bản tin ưu đãi)
+| Column | Kiểu | Ràng buộc | Từ thuộc tính | Ghi chú |
+|---|---|---|---|---|
+| `id` | BIGINT | PK, AUTO_INCREMENT | `id` | Khóa chính |
+| `email` | VARCHAR(150) | UK, NN | `email` | Địa chỉ email đăng ký nhận tin khuyến mãi |
+| `is_active` | BOOLEAN | NN, DF TRUE | `isActive` | Trạng thái đang nhận bản tin |
+| `subscribed_at` | TIMESTAMP | NN, DF CURRENT_TIMESTAMP | `subscribedAt` | Thời điểm đăng ký |
 
 ---
 
@@ -346,6 +429,11 @@ Rà soát 18 class từ `ENTITY.md`, loại bỏ các class chỉ mang tính ch�
 | **Audit: Account → ServiceUsage** (`ghi nhận dịch vụ`) | 1 – 0..* | `accounts` 1:N `service_usages` | FK `service_usages.recorded_by_staff_id` trỏ `accounts.id` (nullable) |
 | **Audit: Account → Invoice** (`lập hóa đơn`) | 1 – 0..* | `accounts` 1:N `invoices` | FK `invoices.created_by_staff_id` trỏ `accounts.id` (nullable) |
 | **Audit: Account → Payment** (`thu ngân nhận tiền`) | 1 – 0..* | `accounts` 1:N `payments` | FK `payments.received_by_staff_id` trỏ `accounts.id` (nullable) |
+| **HotelBranch → MembershipTierPolicy** (`ghi đè chính sách VIP`) | 0..1 – 0..* | `hotel_branches` 1:N `membership_tier_policies` (optional) | FK `membership_tier_policies.branch_id` trỏ `hotel_branches.id` (NULL với chính sách toàn chuỗi) |
+| **Customer → LoyaltyTransaction** (`tích/đổi điểm`) | 1 – 0..* | `customers` 1:N `loyalty_transactions` | FK `loyalty_transactions.customer_id` trỏ `customers.id` |
+| **Booking → LoyaltyTransaction** (`giao dịch điểm theo đơn`) | 0..1 – 0..* | `bookings` 1:N `loyalty_transactions` (optional) | FK `loyalty_transactions.booking_id` trỏ `bookings.id` (nullable) |
+| **HotelBranch → LoyaltyTransaction** (`chi nhánh phát sinh điểm`) | 0..1 – 0..* | `hotel_branches` 1:N `loyalty_transactions` (optional) | FK `loyalty_transactions.branch_id` trỏ `hotel_branches.id` (nullable) |
+| **NewsletterSubscriber** (`bản tin độc lập`) | - | bảng độc lập | Không gắn FK vào `accounts`/`customers` |
 
 ### Nguyên tắc ánh xạ chuẩn:
 1. **Quan hệ 1 – N:** Luôn đặt thuộc tính Khóa ngoại (FK) tại bảng nằm ở phía **N (nhiều)**.
@@ -413,6 +501,11 @@ erDiagram
 
     INVOICES ||--o{ PAYMENTS : "giao dịch thanh toán"
 
+    HOTEL_BRANCHES |o--o{ MEMBERSHIP_TIER_POLICIES : "ghi đè chính sách VIP"
+    CUSTOMERS ||--o{ LOYALTY_TRANSACTIONS : "tích và đổi điểm"
+    BOOKINGS |o--o{ LOYALTY_TRANSACTIONS : "phát sinh điểm"
+    HOTEL_BRANCHES |o--o{ LOYALTY_TRANSACTIONS : "tại chi nhánh"
+
     HOTEL_BRANCHES {
         bigint id PK
         varchar branch_code UK
@@ -440,6 +533,8 @@ erDiagram
         bigint branch_id FK
         varchar avatar_url
         boolean is_active
+        varchar confirmation_token
+        timestamp confirmation_token_expires_at
         timestamp created_at
         timestamp updated_at
     }
@@ -623,6 +718,46 @@ erDiagram
         bigint customer_id FK
         bigint room_type_id FK
         timestamp created_at
+    }
+
+    MEMBERSHIP_TIER_POLICIES {
+        bigint id PK
+        varchar policy_scope_key UK
+        bigint branch_id FK
+        varchar vip_rank
+        varchar tier_name
+        decimal min_total_spent
+        decimal discount_percent
+        decimal points_multiplier
+        int point_redeem_value_vnd
+        int redeem_max_percent
+        decimal service_credit_amount
+        int flexible_hours
+        boolean allow_free_upgrade
+        boolean block_discount_on_seasonal
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    LOYALTY_TRANSACTIONS {
+        bigint id PK
+        bigint customer_id FK
+        bigint booking_id FK
+        bigint branch_id FK
+        varchar transaction_type
+        int points_delta
+        int balance_after
+        decimal amount_reference_vnd
+        varchar description
+        timestamp created_at
+    }
+
+    NEWSLETTER_SUBSCRIBERS {
+        bigint id PK
+        varchar email UK
+        boolean is_active
+        timestamp subscribed_at
     }
 ```
 

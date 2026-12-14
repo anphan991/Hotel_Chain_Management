@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<!--/*@thymesVar id="roomTypes" type="java.util.List<com.hotel.chain.entity.RoomType>"*/-->
+<!--/*@thymesVar id="rooms" type="java.util.List<com.hotel.chain.entity.Room>"*/-->
+<!--/*@thymesVar id="amenities" type="java.util.List<com.hotel.chain.entity.Amenity>"*/-->
+<!--/*@thymesVar id="roomTypeForm" type="com.hotel.chain.dto.request.RoomTypeFormRequest"*/-->
+<!--/*@thymesVar id="roomForm" type="com.hotel.chain.dto.request.RoomFormRequest"*/-->
+<!--/*@thymesVar id="successMessage" type="java.lang.String"*/-->
+<!--/*@thymesVar id="errorMessage" type="java.lang.String"*/-->
+<head>
+  <title>Quản Lý Loại Phòng & Phòng - UTEHotel</title>
+</head>
+<body>
+<div layout:fragment="content" class="container py-4">
+
+  <!-- Header Section -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <span class="badge bg-success mb-1">Khu Vực Quản Lý Chi Nhánh</span>
+      <h2 class="font-serif fw-bold mb-0">Quản Lý Danh Mục Phòng & Hạng Phòng</h2>
+    </div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createRoomTypeModal">
+        <i class="bi bi-plus-circle me-1"></i> Thêm Hạng Phòng
+      </button>
+      <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#createRoomModal">
+        <i class="bi bi-door-open me-1"></i> Thêm Phòng Cụ Thể
+      </button>
+    </div>
+  </div>
+
+  <!-- Alert Messages -->
+  <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show">
+    <i class="bi bi-check-circle-fill me-2"></i><span th:text="${successMessage}"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+  <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${errorMessage}"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+
+  <!-- Nav Tabs: Hạng Phòng vs Danh Sách Phòng Vật Lý -->
+  <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
+    <li class="nav-item">
+      <button class="nav-link active" id="pills-types-tab" data-bs-toggle="pill" data-bs-target="#pills-types">
+        <i class="bi bi-grid me-1"></i> Danh Sách Hạng Phòng (<span th:text="${#lists.size(roomTypes)}">0</span>)
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" id="pills-rooms-tab" data-bs-toggle="pill" data-bs-target="#pills-rooms">
+        <i class="bi bi-door-closed me-1"></i> Danh Sách Phòng Vật Lý (<span th:text="${#lists.size(rooms)}">0</span>)
+      </button>
+    </li>
+  </ul>
+
+  <div class="tab-content" id="pills-tabContent">
+    <!-- TAB 1: DANH SÁCH LOẠI PHÒNG -->
+    <div class="tab-pane fade show active" id="pills-types">
+      <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+              <tr>
+                <th>Mã</th>
+                <th>Tên Hạng Phòng</th>
+                <th>Sức Chứa</th>
+                <th>Số Giường</th>
+                <th>Giá Gốc / Đêm</th>
+                <th>Diện Tích</th>
+                <th>Tiện Nghi</th>
+                <th>Trạng Thái</th>
+                <th>Ảnh</th>
+              </tr>
+              </thead>
+              <tbody>
+              <tr th:each="rt : ${roomTypes}">
+                <td class="fw-bold" th:text="${rt.typeCode}">HN-STD</td>
+                <td th:text="${rt.typeName}">Standard Room</td>
+                <td><i class="bi bi-people me-1"></i><span th:text="${rt.maxCapacity}">2</span> người</td>
+                <td><span th:text="${rt.numBeds}">1</span> giường</td>
+                <td class="text-danger fw-bold" th:text="${#numbers.formatDecimal(rt.basePrice, 0, 'COMMA', 0, 'POINT')} + ' VNĐ'">1,000,000 VNĐ</td>
+                <td><span th:text="${rt.areaM2}">25</span> m²</td>
+                <td>
+                                    <span th:each="a : ${rt.amenities}" class="badge bg-light text-dark border me-1">
+                                        <i th:class="${'bi ' + a.iconClass}"></i> <span th:text="${a.amenityName}">Wifi</span>
+                                    </span>
+                </td>
+                <td>
+                  <span th:if="${rt.isActive}" class="badge bg-success">Đang phục vụ</span>
+                  <span th:unless="${rt.isActive}" class="badge bg-secondary">Tạm dừng</span>
+                </td>
+                <td class="text-nowrap">
+                  <span class="badge bg-light text-dark border me-1">
+                    <i class="bi bi-images me-1"></i><span th:text="${roomImagesMap != null and roomImagesMap.get(rt.id) != null ? #lists.size(roomImagesMap.get(rt.id)) : 0}">0</span>
+                  </span>
+                  <button type="button" class="btn btn-sm btn-outline-primary"
+                          th:attr="data-rt-id=${rt.id},data-rt-name=${rt.typeName}"
+                          onclick="openUploadImageModal(this)">
+                    <i class="bi bi-cloud-arrow-up"></i> Tải ảnh
+                  </button>
+                </td>
+              </tr>
+              <tr th:if="${#lists.isEmpty(roomTypes)}">
+                <td colspan="9" class="text-center py-4 text-muted">Chưa có loại phòng nào được thiết lập.</td>
+              </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: DANH SÁCH PHÒNG VẬT LÝ -->
+    <div class="tab-pane fade" id="pills-rooms">
+      <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+              <tr>
+                <th>Số Phòng</th>
+                <th>Tầng</th>
+                <th>Loại Phòng</th>
+                <th>Trạng Thái Vận Hành</th>
+                <th>Vệ Sinh</th>
+                <th>Thao Tác</th>
+              </tr>
+              </thead>
+              <tbody>
+              <tr th:each="r : ${rooms}">
+                <td class="fw-bold fs-5 text-primary" th:text="${r.roomNumber}">101</td>
+                <td>Tầng <span th:text="${r.floorNum}">1</span></td>
+                <td th:text="${r.roomType.typeName}">Deluxe</td>
+                <td>
+                  <span th:if="${#strings.equals(r.status, 'AVAILABLE')}" class="badge bg-success">Phòng Trống</span>
+                  <span th:if="${#strings.equals(r.status, 'OCCUPIED')}" class="badge bg-danger">Có Khách</span>
+                  <span th:if="${#strings.equals(r.status, 'MAINTENANCE')}" class="badge bg-warning text-dark">Bảo Trì</span>
+                </td>
+                <td>
+                  <span th:if="${#strings.equals(r.cleaningStatus, 'CLEAN')}" class="badge bg-info text-dark">Đã Dọn</span>
+                  <span th:if="${#strings.equals(r.cleaningStatus, 'CLEANING')}" class="badge bg-warning text-dark">Đang Dọn</span>
+                  <span th:if="${#strings.equals(r.cleaningStatus, 'DIRTY')}" class="badge bg-danger">Cần Dọn</span>
+                </td>
+                <td class="text-nowrap">
+                  <form th:if="${#strings.equals(r.status, 'AVAILABLE') and #strings.equals(r.cleaningStatus, 'CLEAN')}"
+                        th:action="@{/manager/rooms/{id}/dirty(id=${r.id})}" method="post" class="d-inline me-1">
+                    <button type="submit" class="btn btn-sm btn-outline-warning text-dark">
+                      <i class="bi bi-brush me-1"></i>Báo cần dọn
+                    </button>
+                  </form>
+                  <form th:action="@{/manager/rooms/{id}/status(id=${r.id})}" method="post" class="d-inline">
+                    <input type="hidden" name="status" th:value="${#strings.equals(r.status, 'AVAILABLE') ? 'MAINTENANCE' : 'AVAILABLE'}">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">
+                      <span th:text="${#strings.equals(r.status, 'AVAILABLE') ? 'Bảo Trì' : 'Mở Phòng'}"></span>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              <tr th:if="${#lists.isEmpty(rooms)}">
+                <td colspan="6" class="text-center py-4 text-muted">Chưa có phòng vật lý nào được tạo.</td>
+              </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 1: THÊM HẠNG PHÒNG -->
+  <div class="modal fade" id="createRoomTypeModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <form th:action="@{/manager/room-types/save}" th:object="${roomTypeForm}" method="post">
+          <div class="modal-header">
+            <h5 class="modal-title font-serif">Thêm Mới Hạng Phòng</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body row g-3">
+            <div class="col-md-4">
+              <label class="form-label">Mã Loại Phòng (*)</label>
+              <input type="text" th:field="*{typeCode}" class="form-control" placeholder="VD: DLX-01" required>
+            </div>
+            <div class="col-md-8">
+              <label class="form-label">Tên Hạng Phòng (*)</label>
+              <input type="text" th:field="*{typeName}" class="form-control" placeholder="VD: Deluxe Ban Công Hướng Biển" required>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Sức Chứa (Người)</label>
+              <input type="number" th:field="*{maxCapacity}" class="form-control" value="2" min="1" required>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Số Giường</label>
+              <input type="number" th:field="*{numBeds}" class="form-control" value="1" min="1" required>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Diện Tích (m²)</label>
+              <input type="number" th:field="*{areaM2}" class="form-control" value="30" min="10">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Giá Cơ Bản (VNĐ/Đêm)</label>
+              <input type="number" th:field="*{basePrice}" class="form-control" placeholder="1200000" step="10000" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Tiện Nghi Phòng Kèm Theo</label>
+              <div class="row row-cols-2 row-cols-md-3 g-2 border rounded p-2">
+                <div class="col" th:each="a : ${amenities}">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" th:value="${a.id}" th:field="*{amenityIds}">
+                    <label class="form-check-label"><i th:class="${'bi ' + a.iconClass}"></i> <span th:text="${a.amenityName}"></span></label>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Mô Tả Hạng Phòng</label>
+              <textarea th:field="*{description}" class="form-control" rows="3" placeholder="Mô tả phong cách kiến trúc, tầm nhìn..."></textarea>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+            <button type="submit" class="btn btn-primary">Lưu Hạng Phòng</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: THÊM PHÒNG VẬT LÝ -->
+  <div class="modal fade" id="createRoomModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form th:action="@{/manager/rooms/save}" th:object="${roomForm}" method="post">
+          <div class="modal-header">
+            <h5 class="modal-title font-serif">Thêm Mới Phòng Vật Lý</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body g-3">
+            <div class="mb-3">
+              <label class="form-label">Hạng Phòng (*)</label>
+              <select th:field="*{roomTypeId}" class="form-select" required>
+                <option value="">-- Chọn loại phòng --</option>
+                <option th:each="rt : ${roomTypes}" th:value="${rt.id}" th:text="${rt.typeName} + ' (' + ${rt.typeCode} + ')'"></option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Số Phòng (vd: P101, P205) (*)</label>
+              <input type="text" th:field="*{roomNumber}" class="form-control" placeholder="Nhập số phòng..." required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Vị Trí Tầng (*)</label>
+              <input type="number" th:field="*{floorNum}" class="form-control" value="1" min="1" required>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+            <button type="submit" class="btn btn-primary">Tạo Phòng</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: TẢI ẢNH HẠNG PHÒNG (CLOUDINARY) -->
+  <div class="modal fade" id="uploadImageModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form id="uploadImageForm" method="post" enctype="multipart/form-data">
+          <div class="modal-header">
+            <h5 class="modal-title font-serif">Tải Ảnh Hạng Phòng: <span id="uploadRoomTypeName"></span></h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="mb-3">
+              <label class="form-label">Chọn ảnh (JPG/PNG/WEBP, tối đa 5MB) (*)</label>
+              <input type="file" name="imageFile" class="form-control" accept="image/jpeg,image/png,image/webp" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Chú thích</label>
+              <input type="text" name="caption" class="form-control" maxlength="150" placeholder="VD: Góc nhìn ban công">
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="isPrimary" value="true" id="imgPrimary">
+              <label class="form-check-label" for="imgPrimary">Đặt làm ảnh đại diện</label>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+            <button type="submit" class="btn btn-primary">Tải Lên</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<th:block layout:fragment="custom-js">
+<script th:inline="javascript">
+  function openUploadImageModal(btn) {
+    var form = document.getElementById('uploadImageForm');
+    form.action = /*[[@{/manager/room-types/}]]*/ '/manager/room-types/' + btn.dataset.rtId + '/images';
+    document.getElementById('uploadRoomTypeName').textContent = btn.dataset.rtName;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('uploadImageModal')).show();
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var params = new URLSearchParams(window.location.search);
+    if (params.get('tab') === 'rooms') {
+      var roomsTabBtn = document.getElementById('pills-rooms-tab');
+      if (roomsTabBtn && typeof bootstrap !== 'undefined') {
+        bootstrap.Tab.getOrCreateInstance(roomsTabBtn).show();
+      }
+    }
+  });
+</script>
+</th:block>
+</body>
+</html>

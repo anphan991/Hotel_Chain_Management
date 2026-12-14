@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html th:lang="${isEn == true ? 'en' : 'vi'}" lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${isEn == true ? 'Confirm Your UTEHotel Account' : 'Xác nhận tài khoản UTEHotel'}">Xác nhận tài khoản UTEHotel</title>
+</head>
+<body style="margin:0; padding:0; background-color:#F1ECE3; font-family:Arial, Helvetica, sans-serif; color:#191816;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#F1ECE3; padding:24px 12px;">
+    <tr>
+        <td align="center">
+            <table role="presentation" width="600" cellpadding="0" cellspacing="0"
+                   style="width:600px; max-width:600px; background-color:#FFFFFF; border:1px solid #E5DDD0;">
+                <tr>
+                    <td style="background-color:#24382C; padding:28px 32px;">
+                        <div style="font-family:Georgia,'Times New Roman',serif; font-size:22px; letter-spacing:5px; color:#FAF8F4;">UTEHOTEL</div>
+                        <div style="font-size:11px; letter-spacing:3px; color:#9C7E54; margin-top:6px;">RESORTS - HERITAGE</div>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:36px 32px 8px 32px;">
+                        <div style="font-size:11px; letter-spacing:2px; text-transform:uppercase; color:#9C7E54; font-weight:bold;"
+                             th:text="${isEn == true ? 'Account Verification' : 'Xác nhận tài khoản'}">Xác nhận tài khoản</div>
+                        <h1 style="font-family:Georgia,'Times New Roman',serif; font-weight:normal; font-size:26px; color:#191816; margin:12px 0 0 0;"
+                            th:text="${isEn == true ? 'Activate your membership account' : 'Kích hoạt tài khoản thành viên'}">
+                            Kích hoạt tài khoản thành viên
+                        </h1>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:16px 32px 8px 32px; font-size:15px; line-height:1.7; color:#5D5850;">
+                        <p style="margin:0 0 14px 0;">
+                            <span th:text="${isEn == true ? 'Dear ' : 'Kính gửi '}">Kính gửi </span><strong style="color:#24382C;" th:text="${fullName}">Quý khách</strong>,
+                        </p>
+                        <p th:unless="${isEn == true}" style="margin:0;">
+                            Cảm ơn bạn đã đăng ký thành viên UTEHotel Collection. Vui lòng nhấn vào nút bên dưới
+                            để xác nhận và kích hoạt tài khoản của bạn.
+                        </p>
+                        <p th:if="${isEn == true}" style="margin:0;">
+                            Thank you for registering with UTEHotel Collection. Please click the button below
+                            to verify and activate your account.
+                        </p>
+                    </td>
+                </tr>
+                <tr>
+                    <td align="center" style="padding:28px 32px 8px 32px;">
+                        <a th:href="${confirmationUrl}"
+                           style="display:inline-block; background-color:#24382C; color:#FAF8F4; text-decoration:none; font-size:14px; letter-spacing:1px; padding:14px 40px; border:1px solid #9C7E54;"
+                           th:text="${isEn == true ? 'CONFIRM ACCOUNT' : 'XÁC NHẬN TÀI KHOẢN'}">
+                            XÁC NHẬN TÀI KHOẢN
+                        </a>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:20px 32px 8px 32px;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#FAF8F4; border:1px solid #E5DDD0;">
+                            <tr>
+                                <td th:unless="${isEn == true}" style="padding:18px 20px; font-size:14px; line-height:1.9; color:#5D5850;">
+                                    <div style="color:#24382C; font-weight:bold; margin-bottom:6px;">Sau khi xác nhận, bạn có thể</div>
+                                    <div>✓ Đặt phòng trực tuyến với ưu đãi Member Rate</div>
+                                    <div>✓ Theo dõi lịch trình lưu trú và tích lũy hạng VIP</div>
+                                    <div>✓ Nhận thông báo ưu đãi theo mùa qua email</div>
+                                </td>
+                                <td th:if="${isEn == true}" style="padding:18px 20px; font-size:14px; line-height:1.9; color:#5D5850;">
+                                    <div style="color:#24382C; font-weight:bold; margin-bottom:6px;">Once confirmed, you can</div>
+                                    <div>✓ Book online with exclusive Member Rates</div>
+                                    <div>✓ Track your stays and earn VIP tier privileges</div>
+                                    <div>✓ Receive seasonal offers and sanctuary updates</div>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:16px 32px 36px 32px; font-size:13px; line-height:1.7; color:#5D5850;">
+                        <p th:unless="${isEn == true}" style="margin:0 0 8px 0;">
+                            Liên kết xác nhận có hiệu lực trong <strong>24 giờ</strong>. Nếu nút không hoạt động,
+                            hãy sao chép đường dẫn sau vào trình duyệt:
+                        </p>
+                        <p th:if="${isEn == true}" style="margin:0 0 8px 0;">
+                            This verification link is valid for <strong>24 hours</strong>. If the button does not work,
+                            copy and paste the following URL into your browser:
+                        </p>
+                        <p style="margin:0 0 8px 0; word-break:break-all;">
+                            <a th:href="${confirmationUrl}" th:text="${confirmationUrl}" style="color:#24382C;">http://localhost:8080/confirm-account?token=...</a>
+                        </p>
+                        <p th:unless="${isEn == true}" style="margin:0;">
+                            Nếu bạn không thực hiện đăng ký này, vui lòng bỏ qua email hoặc liên hệ
+                            <span style="color:#24382C;" th:text="${supportEmail != null ? supportEmail : 'no-reply@utehotel.vn'}">support@utehotel.vn</span>.
+                        </p>
+                        <p th:if="${isEn == true}" style="margin:0;">
+                            If you did not create this account, please ignore this email or contact
+                            <span style="color:#24382C;" th:text="${supportEmail != null ? supportEmail : 'no-reply@utehotel.vn'}">support@utehotel.vn</span>.
+                        </p>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="background-color:#191816; padding:20px 32px; color:#B9B3AA; font-size:12px; line-height:1.7;">
+                        <div>UTEHotel Collection - Hotline <strong style="color:#FAF8F4;">1900 6868</strong> - <span style="color:#B9B3AA;" th:text="${supportEmail != null ? supportEmail : 'no-reply@utehotel.vn'}">support@utehotel.vn</span></div>
+                        <div style="margin-top:6px;"
+                             th:text="${isEn == true ? '© 2026 UTEHotel Collection. You may reply directly to this email if you need assistance.' : '© 2026 UTEHotel Collection. Quý khách có thể phản hồi trực tiếp email này khi cần hỗ trợ.'}">© 2026 UTEHotel Collection. Quý khách có thể phản hồi trực tiếp email này khi cần hỗ trợ.</div>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

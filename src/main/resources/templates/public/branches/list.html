@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Điểm Đến - UTEHotel Collection</title>
+</head>
+<body>
+<div layout:fragment="content" x-data="{ showMap: true }">
+
+    <!-- EDITORIAL BANNER -->
+    <section class="page-banner-editorial text-white py-5">
+        <div class="container py-3">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-2 small">
+                    <li class="breadcrumb-item"><a th:href="@{/}" class="text-white-50 text-decoration-none" th:text="#{nav.home}">Trang chủ</a></li>
+                    <li class="breadcrumb-item active text-white" aria-current="page" th:text="#{nav.destinations}">Điểm đến</li>
+                </ol>
+            </nav>
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+                <div>
+                    <div class="ute-kicker-light mb-2" th:text="#{branches.kicker}">Hệ thống chi nhánh Việt Nam</div>
+                    <h1 class="font-serif fw-normal mb-2" th:text="#{branches.title}">Các điểm đến của UTEHotel Collection</h1>
+                    <p class="text-white-50 mb-0" style="max-width: 660px;" th:text="#{branches.subtitle}">
+                        Khám phá bản đồ Việt Nam, hoặc lọc theo thành phố và bộ sưu tập kiến trúc.
+                    </p>
+                </div>
+                <button type="button"
+                        class="btn btn-ute-bronze btn-sm"
+                        @click="showMap = !showMap; setTimeout(() => window.dispatchEvent(new Event('resize')), 150)">
+                    <i class="bi bi-map me-1"></i>
+                    <span x-text="showMap ? /*[[#{branches.mapHide}]]*/ 'Ẩn bản đồ' : /*[[#{branches.mapShow}]]*/ 'Hiện bản đồ'"
+                          th:text="#{branches.mapHide}">Bản đồ tương tác</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-5">
+        <div class="container">
+
+            <!-- INTERACTIVE LEAFLET VIETNAM MAP (Đầy đủ Đất liền, Quần đảo Hoàng Sa và Quần đảo Trường Sa) -->
+            <div id="vietnamMapCard" x-show="showMap" x-transition class="ute-card overflow-hidden mb-5">
+                <div class="p-3 px-4 bg-white border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <span class="ute-kicker-sage me-2" th:text="#{branches.mapTitle}">Bản đồ hệ thống chi nhánh Việt Nam</span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-ute-outline btn-sm py-1 px-2" onclick="window.focusBranchOnMap(21.0258, 105.8552, 0)">
+                            <i class="bi bi-geo-alt-fill me-1 text-success"></i><span th:text="#{branches.map.hanoi}">Hà Nội</span>
+                        </button>
+                        <button type="button" class="btn btn-ute-outline btn-sm py-1 px-2" onclick="window.focusBranchOnMap(16.0594, 108.2458, 1)">
+                            <i class="bi bi-geo-alt-fill me-1 text-success"></i><span th:text="#{branches.map.danang}">Đà Nẵng</span>
+                        </button>
+                        <button type="button" class="btn btn-ute-outline btn-sm py-1 px-2" onclick="window.focusBranchOnMap(10.7818, 106.7005, 2)">
+                            <i class="bi bi-geo-alt-fill me-1 text-success"></i><span th:text="#{branches.map.saigon}">Sài Gòn</span>
+                        </button>
+                        <button type="button" class="btn btn-ute-outline btn-sm py-1 px-2" onclick="window.focusArchipelago(16.52, 112.10, 'hoangsa')">
+                            <i class="bi bi-compass me-1 text-danger"></i><span th:text="#{branches.map.hoangsa}">Hoàng Sa</span>
+                        </button>
+                        <button type="button" class="btn btn-ute-outline btn-sm py-1 px-2" onclick="window.focusArchipelago(9.80, 113.80, 'truongsa')">
+                            <i class="bi bi-compass me-1 text-danger"></i><span th:text="#{branches.map.truongsa}">Trường Sa</span>
+                        </button>
+                        <button type="button" class="btn btn-ute-outline btn-sm py-1 px-2" onclick="window.toggleMapTileStyle()" id="toggleTileStyleBtn">
+                            <i class="bi bi-layers me-1"></i><span th:text="#{branches.map.satellite}">Ảnh vệ tinh</span>
+                        </button>
+                        <button type="button" class="btn btn-ute-primary btn-sm py-1 px-2" onclick="window.resetVietnamMap()" th:text="#{branches.map.panorama}">
+                            Toàn cảnh Việt Nam
+                        </button>
+                        <button type="button" class="btn btn-ute-forest btn-sm py-1 px-2" onclick="window.toggleVietnamMapFullscreen()" id="toggleMapFullscreenBtn" th:title="#{branches.map.fullscreen}">
+                            <i class="bi bi-arrows-fullscreen me-1"></i><span th:text="#{branches.map.fullscreen}">Phóng to bản đồ</span>
+                        </button>
+                    </div>
+                </div>
+                <div id="vietnamBranchesMap" class="ute-map-canvas" style="height: 490px; width: 100%;"></div>
+            </div>
+
+            <!-- HTMX FILTERABLE DIRECTORY CONTAINER -->
+            <div id="branchDirectoryContainer">
+                <!-- BỘ LỌC THÀNH PHỐ VÀ BRAND COLLECTIONS -->
+                <div class="bg-white border p-3 p-lg-4 mb-5" style="border-color: var(--ute-border) !important;">
+                    <div class="row g-3 align-items-center">
+                        <div class="col-lg-6">
+                            <div class="ute-kicker-sage mb-2" th:text="#{branches.filterCity}">Lọc theo thành phố</div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <a th:href="@{/branches(collection=${selectedCollection}, experience=${selectedExperience})}"
+                                   th:attr="hx-get=@{/branches(collection=${selectedCollection}, experience=${selectedExperience})}"
+                                   hx-target="#branchDirectoryContainer"
+                                   hx-select="#branchDirectoryContainer"
+                                   hx-swap="outerHTML"
+                                   hx-push-url="true"
+                                   class="btn btn-sm"
+                                   th:classappend="${selectedCity == null or selectedCity == '' ? 'btn-ute-primary' : 'btn-ute-outline'}"
+                                   th:text="#{branches.allCities}">
+                                    Tất cả thành phố
+                                </a>
+                                <a th:each="c : ${availableCities}"
+                                   th:href="@{/branches(city=${c}, collection=${selectedCollection}, experience=${selectedExperience})}"
+                                   th:attr="hx-get=@{/branches(city=${c}, collection=${selectedCollection}, experience=${selectedExperience})}"
+                                   hx-target="#branchDirectoryContainer"
+                                   hx-select="#branchDirectoryContainer"
+                                   hx-swap="outerHTML"
+                                   hx-push-url="true"
+                                   class="btn btn-sm"
+                                   th:classappend="${selectedCity != null and selectedCity.equalsIgnoreCase(c) ? 'btn-ute-primary' : 'btn-ute-outline'}"
+                                   th:text="${@i18n.city(c)}">
+                                    Hà Nội
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-lg-6">
+                            <div class="ute-kicker-sage mb-2" th:text="#{branches.filterCollection}">Lọc theo bộ sưu tập</div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <a th:href="@{/branches(city=${selectedCity}, experience=${selectedExperience})}"
+                                   th:attr="hx-get=@{/branches(city=${selectedCity}, experience=${selectedExperience})}"
+                                   hx-target="#branchDirectoryContainer"
+                                   hx-select="#branchDirectoryContainer"
+                                   hx-swap="outerHTML"
+                                   hx-push-url="true"
+                                   class="btn btn-sm"
+                                   th:classappend="${selectedCollection == null or selectedCollection == '' ? 'btn-ute-forest' : 'btn-ute-outline'}"
+                                   th:text="#{branches.allCollections}">
+                                    Tất cả bộ sưu tập
+                                </a>
+                                <a th:href="@{/branches(city=${selectedCity}, collection='sanctuary', experience=${selectedExperience})}"
+                                   th:attr="hx-get=@{/branches(city=${selectedCity}, collection='sanctuary', experience=${selectedExperience})}"
+                                   hx-target="#branchDirectoryContainer"
+                                   hx-select="#branchDirectoryContainer"
+                                   hx-swap="outerHTML"
+                                   hx-push-url="true"
+                                   class="btn btn-sm"
+                                   th:classappend="${selectedCollection == 'sanctuary' ? 'btn-ute-forest' : 'btn-ute-outline'}">
+                                    Sanctuary Resorts
+                                </a>
+                                <a th:href="@{/branches(city=${selectedCity}, collection='heritage', experience=${selectedExperience})}"
+                                   th:attr="hx-get=@{/branches(city=${selectedCity}, collection='heritage', experience=${selectedExperience})}"
+                                   hx-target="#branchDirectoryContainer"
+                                   hx-select="#branchDirectoryContainer"
+                                   hx-swap="outerHTML"
+                                   hx-push-url="true"
+                                   class="btn btn-sm"
+                                   th:classappend="${selectedCollection == 'heritage' ? 'btn-ute-forest' : 'btn-ute-outline'}">
+                                    Heritage Collection
+                                </a>
+                                <a th:href="@{/branches(city=${selectedCity}, collection='residence', experience=${selectedExperience})}"
+                                   th:attr="hx-get=@{/branches(city=${selectedCity}, collection='residence', experience=${selectedExperience})}"
+                                   hx-target="#branchDirectoryContainer"
+                                   hx-select="#branchDirectoryContainer"
+                                   hx-swap="outerHTML"
+                                   hx-push-url="true"
+                                   class="btn btn-sm"
+                                   th:classappend="${selectedCollection == 'residence' ? 'btn-ute-forest' : 'btn-ute-outline'}">
+                                    City Residences
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-12 pt-3 border-top" style="border-color: var(--ute-border) !important;">
+                            <div class="ute-kicker-sage mb-2" th:text="#{branches.filterExperience}">Lọc theo trải nghiệm đặc trưng</div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <a th:href="@{/branches(city=${selectedCity}, collection=${selectedCollection})}"
+                                   th:attr="hx-get=@{/branches(city=${selectedCity}, collection=${selectedCollection})}"
+                                   hx-target="#branchDirectoryContainer"
+                                   hx-select="#branchDirectoryContainer"
+                                   hx-swap="outerHTML"
+                                   hx-push-url="true"
+                                   class="btn btn-sm"
+                                   th:classappend="${selectedExperience == null ? 'btn-ute-forest' : 'btn-ute-outline'}"
+                                   th:text="#{branches.allExperiences}">
+                                    Tất cả trải nghiệm
+                                </a>
+                                <a th:each="exp : ${allExperiences}"
+                                   th:href="@{/branches(city=${selectedCity}, collection=${selectedCollection}, experience=${exp.key()})}"
+                                   th:attr="hx-get=@{/branches(city=${selectedCity}, collection=${selectedCollection}, experience=${exp.key()})}"
+                                   hx-target="#branchDirectoryContainer"
+                                   hx-select="#branchDirectoryContainer"
+                                   hx-swap="outerHTML"
+                                   hx-push-url="true"
+                                   class="btn btn-sm"
+                                   th:classappend="${selectedExperience == exp.key() ? 'btn-ute-forest' : 'btn-ute-outline'}"
+                                   th:text="${#messages.msg(exp.tagKey())}">
+                                    01 - Wellness Spa
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BANNER NGỮ CẢNH KHI LỌC THEO TRẢI NGHIỆM -->
+                <div th:if="${activeExperience != null}"
+                     class="p-3 px-4 mb-4 bg-white border d-flex flex-wrap justify-content-between align-items-center gap-3"
+                     style="border-left: 4px solid var(--ute-forest) !important; border-color: var(--ute-border) !important;">
+                    <div>
+                        <div class="ute-kicker-sage mb-1" th:text="#{branches.activeExpPrefix}">Đang lọc theo trải nghiệm:</div>
+                        <div class="font-serif fs-5 text-dark" th:text="${#messages.msg(activeExperience.fullTitleKey())}">Chèo kayak đón bình minh</div>
+                        <div class="small text-muted mt-1" th:text="${#messages.msg(activeExperience.descKey())}">Mô tả trải nghiệm...</div>
+                    </div>
+                    <a th:href="@{/branches(city=${selectedCity}, collection=${selectedCollection})}"
+                       th:attr="hx-get=@{/branches(city=${selectedCity}, collection=${selectedCollection})}"
+                       hx-target="#branchDirectoryContainer"
+                       hx-select="#branchDirectoryContainer"
+                       hx-swap="outerHTML"
+                       hx-push-url="true"
+                       class="btn btn-ute-outline btn-sm"
+                       th:text="#{branches.clearExpFilter}">
+                        Xem tất cả chi nhánh
+                    </a>
+                </div>
+
+                <!-- KHI KHÔNG TÌM THẤY CHI NHÁNH -->
+                <div th:if="${#lists.isEmpty(branches)}" class="bg-white border p-5 text-center" style="border-color: var(--ute-border) !important;">
+                    <h5 class="font-serif mb-2" th:text="#{branches.emptyTitle}">Không tìm thấy chi nhánh phù hợp bộ lọc</h5>
+                    <p class="text-muted small mb-4" th:text="#{branches.emptyDesc}">Vui lòng đặt lại bộ lọc để xem toàn bộ điểm đến thuộc UTEHotel Collection.</p>
+                    <a th:href="@{/branches}" class="btn btn-ute-primary btn-sm" th:text="#{branches.resetFilter}">Đặt lại bộ lọc</a>
+                </div>
+
+                <!-- DANH SÁCH CHI NHÁNH -->
+                <div class="row g-4">
+                    <div class="col-lg-4 col-md-6" th:each="branch, iter : ${branches}">
+                        <div class="ute-card h-100 d-flex flex-column overflow-hidden">
+                            <div class="ute-img-zoom-wrap">
+                                <img th:src="${branch.imageUrl}"
+                                     class="w-100" style="height: 250px; object-fit: cover;"
+                                     th:alt="${@i18n.branchName(branch.branchName)}">
+                                <span class="ute-collection-pill position-absolute top-0 start-0 m-3"
+                                      th:text="${branch.collectionName}">Heritage Collection</span>
+                                <span class="ute-collection-pill position-absolute bottom-0 end-0 m-3">
+                                    <i class="bi bi-geo-alt me-1"></i><span th:text="${@i18n.city(branch.city)}">Hà Nội</span>
+                                </span>
+                            </div>
+                            <div class="p-4 d-flex flex-column flex-grow-1">
+                                <div class="d-flex justify-content-between align-items-center small text-muted mb-1">
+                                    <span th:text="${branch.coordinatesLabel != null ? branch.coordinatesLabel : branch.branchCode}">21.0258° N</span>
+                                    <span><i class="bi bi-star-fill text-warning me-1"></i><span th:text="${branch.starRating}">5</span> <span th:text="#{common.star}">sao</span></span>
+                                </div>
+                                <h4 class="font-serif fw-normal mb-2" th:text="${@i18n.branchName(branch.branchName)}">UTEHotel Heritage Hà Nội</h4>
+                                <p class="text-secondary small mb-1">
+                                    <i class="bi bi-pin-map me-1"></i><span th:text="${@i18n.address(branch.address)}">Địa chỉ</span>
+                                </p>
+                                <p class="text-secondary small mb-3">
+                                    <i class="bi bi-telephone me-1"></i>Hotline: <strong th:text="${branch.phone}">024-38221133</strong>
+                                </p>
+                                <p class="text-muted small mb-3" style="line-height: 1.65;" th:text="${@i18n.branchDesc(branch.branchCode, branch.description)}">Mô tả chi nhánh...</p>
+
+                                <div class="d-flex flex-wrap gap-1 mb-3">
+                                    <a th:each="exp : ${@experienceCatalog.experiencesForCollection(branch.collectionSlug)}"
+                                       th:href="@{/branches/{id}(id=${branch.id}, experience=${exp.key()})} + '#branch-experiences'"
+                                       class="badge text-decoration-none fw-normal px-2 py-1"
+                                       th:style="${selectedExperience == exp.key() ? 'background-color: var(--ute-forest); color: #fff;' : 'background-color: var(--ute-ivory); color: var(--ute-forest); border: 1px solid var(--ute-border);'}"
+                                       th:text="${#messages.msg(exp.tagKey())}">
+                                        01 - Wellness Spa
+                                    </a>
+                                </div>
+
+                                <div class="p-3 mb-3 mt-auto d-flex justify-content-between align-items-center small" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);">
+                                    <span>
+                                        <strong th:text="${branch.roomTypeCount}">3</strong> <span th:text="#{home.branches.roomTypes}">hạng phòng</span> -
+                                        <span th:text="${branch.totalPhysicalRooms}">5</span> <span th:text="${branch.totalPhysicalRooms == 1 ? #messages.msg('common.room') : #messages.msg('common.rooms')}">phòng</span>
+                                    </span>
+                                    <span th:if="${branch.startingPrice != null and branch.startingPrice > 0}">
+                                        <span th:text="#{common.from}">Từ</span> <strong th:text="${#numbers.formatDecimal(branch.startingPrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">800,000 đ</strong>
+                                    </span>
+                                </div>
+
+                                <div class="d-flex gap-2">
+                                    <button type="button"
+                                            class="btn btn-ute-outline btn-sm px-2"
+                                            th:title="#{branches.locateMap}"
+                                            th:attr="onclick=${'window.focusBranchOnMap(' + branch.latitude + ',' + branch.longitude + ',' + iter.index + ')'}">
+                                        <i class="bi bi-crosshair"></i>
+                                    </button>
+                                    <a th:href="@{/branches/{id}(id=${branch.id}, experience=${selectedExperience})}" class="btn btn-ute-outline btn-sm flex-grow-1 text-center" th:text="#{common.detail}">
+                                        Chi tiết
+                                    </a>
+                                    <a th:href="@{/rooms(branchId=${branch.id})}" class="btn btn-ute-primary btn-sm flex-grow-1 text-center" th:text="#{home.branches.viewRooms}">
+                                        Xem phòng
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <script id="branchDirectoryJson" type="application/json" th:inline="javascript">/*[[${branches}]]*/ []</script>
+            </div>
+
+        </div>
+    </section>
+
+</div>
+
+<th:block layout:fragment="custom-js">
+<script th:inline="javascript">
+    document.addEventListener('DOMContentLoaded', function () {
+        const mapEl = document.getElementById('vietnamBranchesMap');
+        if (!mapEl || typeof L === 'undefined') return;
+
+        const branchesData = /*[[${branches}]]*/ [];
+        const vietnamFullBounds = L.latLngBounds([7.4, 102.0], [23.6, 117.6]);
+
+        const map = L.map('vietnamBranchesMap', {
+            scrollWheelZoom: false,
+            attributionControl: false,
+            minZoom: 5,
+            maxZoom: 18
+        });
+
+        // 1. Overview Tile Layer (< zoom 10): Esri Ocean Base capped safely at maxNativeZoom 8 (zero missing tiles & zero disputed foreign labels)
+        const oceanBaseLayer = L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}', {
+            maxNativeZoom: 8,
+            maxZoom: 18,
+            attribution: 'Bản đồ Địa hình Việt Nam (Hoàng Sa, Trường Sa)'
+        });
+
+        // 2. City Street Detail Layer (>= zoom 10): Esri World Street Map for crisp inner-city roads (no "Map data not yet available")
+        const cityStreetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            maxNativeZoom: 18,
+            maxZoom: 18,
+            attribution: 'Bản đồ Đường phố Esri - Việt Nam'
+        });
+
+        // 3. Satellite Imagery Layer: Esri World Imagery (zoom 5..17 crisp everywhere)
+        const imageryLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            maxNativeZoom: 17,
+            maxZoom: 18,
+            attribution: 'Ảnh vệ tinh Esri - Lớp chủ quyền Việt Nam (Hoàng Sa, Trường Sa)'
+        });
+
+        let usingSatellite = false;
+        let currentBaseLayer = oceanBaseLayer;
+        oceanBaseLayer.addTo(map);
+        map.fitBounds(vietnamFullBounds, { padding: [20, 20] });
+
+        // Auto-switch between Vietnam Overview Ocean Base (zoom < 10) and City Street Map (zoom >= 10)
+        function syncAdaptiveTileLayer() {
+            if (usingSatellite) {
+                if (currentBaseLayer !== imageryLayer) {
+                    map.removeLayer(currentBaseLayer);
+                    imageryLayer.addTo(map);
+                    currentBaseLayer = imageryLayer;
+                }
+                return;
+            }
+            const targetLayer = map.getZoom() >= 10 ? cityStreetLayer : oceanBaseLayer;
+            if (currentBaseLayer !== targetLayer) {
+                map.removeLayer(currentBaseLayer);
+                targetLayer.addTo(map);
+                currentBaseLayer = targetLayer;
+            }
+        }
+
+        map.on('zoomend', syncAdaptiveTileLayer);
+
+        const branchDetailLabel = /*[[#{common.detail}]]*/ 'Chi tiết';
+        const branchViewRoomsLabel = /*[[#{home.branches.viewRooms}]]*/ 'Xem phòng';
+        const topoLabel = /*[[#{branches.map.topo}]]*/ 'Bản đồ địa hình';
+        const satLabel = /*[[#{branches.map.satellite}]]*/ 'Ảnh vệ tinh';
+        const zoomOutLabel = /*[[#{branches.map.exitFullscreen}]]*/ 'Thu nhỏ bản đồ';
+        const zoomInLabel = /*[[#{branches.map.fullscreen}]]*/ 'Phóng to bản đồ';
+
+        window.toggleMapTileStyle = function () {
+            const btn = document.getElementById('toggleTileStyleBtn');
+            usingSatellite = !usingSatellite;
+            syncAdaptiveTileLayer();
+            if (btn) {
+                btn.innerHTML = usingSatellite
+                    ? '<i class="bi bi-layers me-1"></i>' + topoLabel
+                    : '<i class="bi bi-layers me-1"></i>' + satLabel;
+            }
+        };
+
+        // Fullscreen Map Toggle + ESC key exit
+        window.toggleVietnamMapFullscreen = function () {
+            const card = document.getElementById('vietnamMapCard');
+            const fsBtn = document.getElementById('toggleMapFullscreenBtn');
+            if (!card) return;
+            const entering = !card.classList.contains('ute-map-card-fullscreen');
+            card.classList.toggle('ute-map-card-fullscreen', entering);
+            document.body.style.overflow = entering ? 'hidden' : '';
+            if (fsBtn) {
+                fsBtn.innerHTML = entering
+                    ? '<i class="bi bi-fullscreen-exit me-1"></i>' + zoomOutLabel
+                    : '<i class="bi bi-arrows-fullscreen me-1"></i>' + zoomInLabel;
+            }
+            setTimeout(function () {
+                map.invalidateSize();
+            }, 120);
+        };
+
+        document.addEventListener('keydown', function (e) {
+            const card = document.getElementById('vietnamMapCard');
+            if (e.key === 'Escape' && card && card.classList.contains('ute-map-card-fullscreen')) {
+                window.toggleVietnamMapFullscreen();
+            }
+        });
+
+        // 1. Biển Đông Label & Mainland Country Label
+        L.marker([13.2, 110.8], {
+            interactive: false,
+            icon: L.divIcon({
+                className: 'ute-sea-label',
+                html: 'BIỂN ĐÔNG (VIỆT NAM)',
+                iconSize: [190, 20],
+                iconAnchor: [95, 10]
+            })
+        }).addTo(map);
+
+        L.marker([18.4, 105.6], {
+            interactive: false,
+            icon: L.divIcon({
+                className: 'ute-sea-label',
+                html: 'VIỆT NAM',
+                iconSize: [110, 20],
+                iconAnchor: [55, 10]
+            })
+        }).addTo(map);
+
+        // 2. Lớp Hiển Thị Đầy Đủ Quần Đảo Hoàng Sa (Đà Nẵng) và Quần Đảo Trường Sa (Khánh Hòa)
+        const hoangSaCircle = L.circle([16.52, 112.10], {
+            color: '#9E2A2B',
+            weight: 1.5,
+            dashArray: '5, 5',
+            fillColor: '#9E2A2B',
+            fillOpacity: 0.08,
+            radius: 135000
+        }).addTo(map);
+
+        const truongSaCircle = L.circle([9.80, 113.80], {
+            color: '#9E2A2B',
+            weight: 1.5,
+            dashArray: '5, 5',
+            fillColor: '#9E2A2B',
+            fillOpacity: 0.08,
+            radius: 260000
+        }).addTo(map);
+
+        // Key island points inside Hoàng Sa & Trường Sa
+        [
+            [16.835, 112.338, 'Đảo Phú Lâm (Hoàng Sa)'],
+            [16.535, 111.610, 'Đảo Hoàng Sa (TP. Đà Nẵng)'],
+            [15.785, 111.204, 'Đảo Tri Tôn (Hoàng Sa)'],
+            [11.428, 114.332, 'Đảo Song Tử Tây (Trường Sa)'],
+            [9.885, 114.331, 'Đảo Sinh Tồn (Trường Sa)'],
+            [8.644, 111.919, 'Đảo Trường Sa Lớn (Khánh Hòa)'],
+            [7.891, 112.905, 'Đảo An Bang (Trường Sa)']
+        ].forEach(function (pt) {
+            L.circleMarker([pt[0], pt[1]], {
+                radius: 3.5,
+                color: '#FFFFFF',
+                weight: 1.2,
+                fillColor: '#9E2A2B',
+                fillOpacity: 1
+            }).addTo(map).bindTooltip(pt[2], { direction: 'top' });
+        });
+
+        const hoangSaMarker = L.marker([16.52, 112.10], {
+            icon: L.divIcon({
+                className: 'custom-pin-wrap',
+                html: '<div class="ute-archipelago-pin"><span class="ute-archipelago-star">★</span><span>Quần đảo Hoàng Sa (Đà Nẵng)</span></div>',
+                iconSize: [215, 28],
+                iconAnchor: [-8, 14]
+            })
+        }).addTo(map).bindPopup(
+            '<div style="padding:12px;">' +
+                '<div style="font-size:10px;text-transform:uppercase;letter-spacing:1.3px;color:#9E2A2B;font-weight:700;">CHỦ QUYỀN VIỆT NAM</div>' +
+                '<div style="font-family:Playfair Display,serif;font-size:15px;font-weight:600;margin:3px 0 6px;">Quần đảo Hoàng Sa</div>' +
+                '<div style="font-size:12px;color:#5D5850;line-height:1.5;margin-bottom:3px;">Trực thuộc Thành phố Đà Nẵng, Việt Nam.</div>' +
+                '<div style="font-size:12px;color:#5D5850;line-height:1.5;margin-bottom:3px;">- Vĩ độ: Từ 15°45′ Bắc đến 17°15′ Bắc.</div>' +
+                '<div style="font-size:12px;color:#5D5850;line-height:1.5;">- Kinh độ: Từ 111°00′ Đông đến 113°00′ Đông.</div>' +
+            '</div>'
+        );
+
+        const truongSaMarker = L.marker([9.80, 113.80], {
+            icon: L.divIcon({
+                className: 'custom-pin-wrap',
+                html: '<div class="ute-archipelago-pin"><span class="ute-archipelago-star">★</span><span>Quần đảo Trường Sa (Khánh Hòa)</span></div>',
+                iconSize: [215, 28],
+                iconAnchor: [107, 14]
+            })
+        }).addTo(map).bindPopup(
+            '<div style="padding:12px;">' +
+                '<div style="font-size:10px;text-transform:uppercase;letter-spacing:1.3px;color:#9E2A2B;font-weight:700;">CHỦ QUYỀN VIỆT NAM</div>' +
+                '<div style="font-family:Playfair Display,serif;font-size:15px;font-weight:600;margin:3px 0 6px;">Quần đảo Trường Sa</div>' +
+                '<div style="font-size:12px;color:#5D5850;line-height:1.5;margin-bottom:3px;">Trực thuộc Tỉnh Khánh Hòa, Việt Nam.</div>' +
+                '<div style="font-size:12px;color:#5D5850;line-height:1.5;margin-bottom:3px;">- Vĩ độ: Từ 6°30′ Bắc đến 12°00′ Bắc.</div>' +
+                '<div style="font-size:12px;color:#5D5850;line-height:1.5;">- Kinh độ: Từ 111°30′ Đông đến 117°20′ Đông.</div>' +
+            '</div>'
+        );
+
+        const isEnBranchesMap = (document.documentElement.lang || '').toLowerCase().startsWith('en');
+        function txBranchCityJs(city) {
+            if (!isEnBranchesMap || !city) return city || '';
+            return String(city)
+                .replace('TP. Hồ Chí Minh', 'Ho Chi Minh City')
+                .replace('TP.HCM', 'Ho Chi Minh City')
+                .replace('Hà Nội', 'Ha Noi')
+                .replace('Đà Nẵng', 'Da Nang');
+        }
+        function txBranchNameJs(name) {
+            if (!isEnBranchesMap || !name) return name || '';
+            return String(name)
+                .replace('Hà Nội', 'Ha Noi')
+                .replace('Đà Nẵng', 'Da Nang')
+                .replace('Sài Gòn', 'Saigon')
+                .replace('TP. Hồ Chí Minh', 'Ho Chi Minh City')
+                .replace('TP.HCM', 'Ho Chi Minh City');
+        }
+        function txBranchAddrJs(addr) {
+            if (!isEnBranchesMap || !addr) return addr || '';
+            return String(addr)
+                .replace('Quận Hoàn Kiếm', 'Hoan Kiem District')
+                .replace('Quận Sơn Trà', 'Son Tra District')
+                .replace('Phường Bến Nghé', 'Ben Nghe Ward')
+                .replace('Hoàn Kiếm', 'Hoan Kiem')
+                .replace('Sơn Trà', 'Son Tra')
+                .replace('Quận 1', 'District 1')
+                .replace('Ngô Quyền', 'Ngo Quyen St.')
+                .replace('Võ Nguyên Giáp', 'Vo Nguyen Giap Blvd.')
+                .replace('Lê Duẩn', 'Le Duan Blvd.');
+        }
+
+        // 3. Branch Hotel Markers (re-rendered cleanly on initial load & HTMX filter swaps)
+        const markers = [];
+        function renderBranchMarkers(list) {
+            while (markers.length > 0) {
+                map.removeLayer(markers.pop());
+            }
+            if (!Array.isArray(list)) return;
+            list.forEach(function (b, idx) {
+                if (!b.latitude || !b.longitude) return;
+
+                const shortCity = b.city
+                    ? (isEnBranchesMap
+                        ? String(b.city).replace('TP. Hồ Chí Minh', 'Saigon').replace('Hà Nội', 'Ha Noi').replace('Đà Nẵng', 'Da Nang')
+                        : b.city.replace('TP. Hồ Chí Minh', 'Sài Gòn'))
+                    : ((isEnBranchesMap ? 'Branch ' : 'Chi nhánh ') + (idx + 1));
+                const icon = L.divIcon({
+                    className: 'custom-pin-wrap',
+                    html:
+                        '<div class="ute-map-pin-pill">' +
+                            '<span class="ute-map-pin-num">' + (idx + 1) + '</span>' +
+                            '<span>' + shortCity + '</span>' +
+                        '</div>',
+                    iconSize: [110, 32],
+                    iconAnchor: [55, 16]
+                });
+
+                const displayBranchName = txBranchNameJs(b.branchName);
+                const popupHtml =
+                    '<div>' +
+                        '<img src="' + b.imageUrl + '" style="width:100%;height:115px;object-fit:cover;" alt="' + displayBranchName + '">' +
+                        '<div style="padding:12px;">' +
+                            '<div style="font-size:10px;text-transform:uppercase;letter-spacing:1.4px;color:#556658;font-weight:700;">' + (b.collectionName || '') + '</div>' +
+                            '<div style="font-family:Playfair Display,serif;font-size:15px;font-weight:600;margin:2px 0 4px;color:#191816;">' + displayBranchName + '</div>' +
+                            '<div style="font-size:12px;color:#5D5850;margin-bottom:10px;">' + txBranchAddrJs(b.address) + ', ' + txBranchCityJs(b.city) + '</div>' +
+                            '<div style="display:flex;gap:6px;">' +
+                                '<a href="/branches/' + b.id + '" style="flex:1;text-align:center;padding:6px 8px;background:#191816;color:#fff;text-decoration:none;font-size:11px;font-weight:600;text-transform:uppercase;">' + branchDetailLabel + '</a>' +
+                                '<a href="/rooms?branchId=' + b.id + '" style="flex:1;text-align:center;padding:6px 8px;background:#24382C;color:#fff;text-decoration:none;font-size:11px;font-weight:600;text-transform:uppercase;">' + branchViewRoomsLabel + '</a>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>';
+
+                const marker = L.marker([b.latitude, b.longitude], { icon: icon }).addTo(map).bindPopup(popupHtml);
+                markers.push(marker);
+            });
+        }
+        renderBranchMarkers(branchesData);
+
+        document.body.addEventListener('htmx:afterSettle', function () {
+            const jsonEl = document.getElementById('branchDirectoryJson');
+            if (!jsonEl) return;
+            try {
+                const updatedBranches = JSON.parse(jsonEl.textContent || '[]');
+                renderBranchMarkers(updatedBranches);
+            } catch (ignored) {
+                // Keep existing markers if payload cannot be parsed
+            }
+        });
+
+        window.focusBranchOnMap = function (lat, lng, idx) {
+            map.flyTo([lat, lng], 14, { duration: 1.0 });
+            if (markers[idx]) {
+                setTimeout(function () { markers[idx].openPopup(); }, 550);
+            }
+            const card = document.getElementById('vietnamMapCard');
+            if (!card || !card.classList.contains('ute-map-card-fullscreen')) {
+                mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        };
+
+        window.focusArchipelago = function (lat, lng, key) {
+            map.flyTo([lat, lng], 7, { duration: 1.0 });
+            setTimeout(function () {
+                if (key === 'hoangsa') hoangSaMarker.openPopup();
+                if (key === 'truongsa') truongSaMarker.openPopup();
+            }, 550);
+        };
+
+        window.resetVietnamMap = function () {
+            map.closePopup();
+            map.flyToBounds(vietnamFullBounds, { padding: [20, 20], duration: 0.9 });
+        };
+    });
+</script>
+</th:block>
+</body>
+</html>

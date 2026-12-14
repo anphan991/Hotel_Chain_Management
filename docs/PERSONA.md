@@ -1,4 +1,4 @@
-# Personas — Website Quản Lý Chuỗi Khách Sạn UTEHotel
+# Personas - Website Quản Lý Chuỗi Khách Sạn UTEHotel
 
 Tài liệu mô tả các nhóm người dùng chính của hệ thống quản lý chuỗi khách sạn UTEHotel, dùng cho phân tích yêu cầu, thiết kế kiến trúc và hiện thực hóa tính năng hệ thống (Spring Boot, Thymeleaf, Bootstrap, JPA, JWT, WebSocket, Cloudinary).
 
@@ -6,7 +6,7 @@ Tài liệu mô tả các nhóm người dùng chính của hệ thống quản 
 
 ## 1. Khách vãng lai (Guest)
 
-### Persona A — Nam (Khách du lịch tự do trẻ tuổi)
+### Persona A - Nam (Khách du lịch tự do trẻ tuổi)
 
 - **Tên:** Nguyễn Hải Nam
 - **Tuổi:** 24
@@ -24,7 +24,7 @@ Tài liệu mô tả các nhóm người dùng chính của hệ thống quản 
   - Web tải chậm, hình ảnh bị vỡ nét hoặc dung lượng quá nặng làm đơ trình duyệt điện thoại.
   - Thông tin phòng không rõ ràng, phòng hiển thị trên web nhưng thực tế đã hết chỗ.
 
-### Persona B — Hương (Người tìm phòng cho gia đình / Chuyến đi công tác)
+### Persona B - Hương (Người tìm phòng cho gia đình / Chuyến đi công tác)
 
 - **Tên:** Lê Thu Hương
 - **Tuổi:** 35
@@ -45,7 +45,7 @@ Tài liệu mô tả các nhóm người dùng chính của hệ thống quản 
 
 ## 2. Người dùng Web (User / Customer)
 
-### Persona C — Tuấn (Doanh nhân / Khách công tác thường xuyên)
+### Persona C - Tuấn (Doanh nhân / Khách công tác thường xuyên)
 
 - **Tên:** Trần Anh Tuấn
 - **Tuổi:** 32
@@ -64,7 +64,7 @@ Tài liệu mô tả các nhóm người dùng chính của hệ thống quản 
   - Không tải được hóa đơn chi tiết tách rõ tiền phòng và phí dịch vụ.
   - Hệ thống không tự động tính ưu đãi giảm giá theo cấp bậc thành viên khi đặt phòng.
 
-### Persona D — Mai (Khách du lịch nghỉ dưỡng gia đình)
+### Persona D - Mai (Khách du lịch nghỉ dưỡng gia đình)
 
 - **Tên:** Phạm Phương Mai
 - **Tuổi:** 29
@@ -86,7 +86,7 @@ Tài liệu mô tả các nhóm người dùng chính của hệ thống quản 
 
 ## 3. Người quản lý chi nhánh (Manager)
 
-### Persona E — Hoàng (Quản lý chi nhánh khách sạn)
+### Persona E - Hoàng (Quản lý chi nhánh khách sạn)
 
 - **Tên:** Lê Huy Hoàng
 - **Tuổi:** 38
@@ -108,9 +108,9 @@ Tài liệu mô tả các nhóm người dùng chính của hệ thống quản 
 
 ---
 
-## 4. Chủ quản lý toàn bộ khách sạn (Admin) — Duy nhất 1 Persona
+## 4. Chủ quản lý toàn bộ khách sạn (Admin) - Duy nhất 1 Persona
 
-### Persona F — Tuấn (Chủ chuỗi / Tổng quản trị viên hệ thống UTEHotel)
+### Persona F - Tuấn (Chủ chuỗi / Tổng quản trị viên hệ thống UTEHotel)
 
 - **Tên:** Đặng Minh Tuấn
 - **Tuổi:** 46
@@ -136,7 +136,9 @@ Tài liệu mô tả các nhóm người dùng chính của hệ thống quản 
 
 | Nhóm | Vai trò chính | Tính năng liên quan |
 |---|---|---|
-| **Guest (Khách vãng lai)** | Tìm kiếm, tra cứu chi nhánh, xem loại phòng, tiện nghi, kiểm tra phòng trống, xem review, đăng ký/đăng nhập | Search API, multi-filter, branch & room view, availability check, review view, register & JWT login |
-| **User (Người dùng Web)** | Đặt phòng online, chọn dịch vụ, thanh toán cọc, quản lý lịch sử, đổi/hủy phòng, đánh giá, tích điểm VIP | Booking workflow, add-on services, online payment (PayOS), booking history, cancel & refund, review CRUD, VIP ranking |
-| **Manager (Quản lý chi nhánh)** | Quản lý phòng, sơ đồ phòng realtime, bảng giá mùa vụ, dịch vụ chi nhánh, nhân viên chi nhánh, xem doanh thu chi nhánh | Realtime room matrix (WebSocket), room & room type CRUD, Cloudinary upload, price list rules, staff management, branch revenue analytics |
+| **Guest (Khách vãng lai)** | Tìm kiếm, tra cứu chi nhánh, xem loại phòng, tiện nghi, kiểm tra phòng trống, xem review, hỏi Chatbot AI, tra cứu đơn theo mã, đăng ký/đăng nhập | Search API, multi-filter, branch & room view, availability check, review view, AI Chatbot, booking lookup, newsletter, register & JWT login |
+| **User (Người dùng Web)** | Đặt phòng online, chọn dịch vụ, thanh toán cọc, quản lý lịch sử, đổi/hủy phòng, đánh giá, tích điểm VIP, hỏi Chatbot AI | Booking workflow, add-on services, online payment (PayOS VietQR), booking history & QR/PDF invoice, cancel & refund, review CRUD, wishlist, VIP ranking & loyalty points |
+| **Manager (Quản lý chi nhánh)** | Quản lý phòng, sơ đồ phòng realtime, bảng giá mùa vụ, dịch vụ chi nhánh, nhân viên chi nhánh, xem doanh thu chi nhánh, phối hợp Lễ tân & Buồng phòng | Realtime room grid (WebSocket), room & room type CRUD, Cloudinary upload, price list rules, branch VIP override, staff management, branch revenue analytics, Front Office (`ROLE_RECEPTIONIST`) & Housekeeping (`ROLE_HOUSEKEEPER`) |
 | **Admin (Chủ chuỗi / Quản trị viên)** | Quản trị chuỗi chi nhánh, tài khoản & phân quyền, chính sách VIP, kiểm duyệt review, báo cáo tài chính toàn chuỗi, giám sát hệ thống | Branch CRUD, global RBAC, VIP level policy, global amenities & service master, review moderation, chain-wide analytics, multi-DB profile config |
+
+> **Lưu ý về phân quyền vận hành (RBAC):** Từ 4 nhóm Persona chính trên, hệ thống triển khai 5 vai trò bảo mật trong mã nguồn: `ROLE_ADMIN`, `ROLE_MANAGER`, `ROLE_RECEPTIONIST` (Lễ tân chi nhánh), `ROLE_HOUSEKEEPER` (Buồng phòng chi nhánh) và `ROLE_CUSTOMER`. Trong đó, Lễ tân và Buồng phòng là 2 vai trò tác nghiệp trực thuộc chi nhánh do Manager quản lý.

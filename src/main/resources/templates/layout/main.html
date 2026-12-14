@@ -1,50 +1,170 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
+<html th:lang="${#locale.language}"
+      xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${pageTitle != null ? pageTitle + ' - Grand Luxury Hotels' : 'Grand Luxury Hotels - Quản Lý Chuỗi Khách Sạn'}">Grand Luxury Hotels</title>
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%2324382C'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-size='28' fill='%23C8A97E'%3EUH%3C/text%3E%3C/svg%3E">
+    <title th:text="${pageTitle != null ? pageTitle + ' | ' + #messages.msg('app.title.suffix') : #messages.msg('app.defaultTitle')}">UTEHotel Collection</title>
 
-    <!-- Bootstrap 5 CSS -->
+    <!-- Bootstrap 5.3 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <!-- Google Fonts -->
+    <!-- Editorial Serif and Modern Architectural Sans Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
-    <!-- Custom CSS -->
+    <!-- Flatpickr Datepicker CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <!-- Swiper.js 11 Gallery CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
+    <!-- Leaflet.js 1.9 Interactive Map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <!-- Tailwind CSS (Prefixed 'tw-' + Preflight Disabled for 100% Bootstrap 5 Compatibility) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            prefix: 'tw-',
+            corePlugins: {
+                preflight: false
+            },
+            theme: {
+                extend: {
+                    colors: {
+                        ivory: '#FAF8F4',
+                        sand: '#F1ECE3',
+                        charcoal: '#191816',
+                        forest: '#24382C',
+                        bronze: '#9C7E54'
+                    },
+                    fontFamily: {
+                        serif: ['Playfair Display', 'Georgia', 'serif'],
+                        sans: ['Plus Jakarta Sans', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- UTEHotel Editorial Design System -->
     <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/chatbot.css}">
 
-    <!-- Extra head elements -->
     <th:block layout:fragment="custom-css"></th:block>
 </head>
-<body class="d-flex flex-column min-vh-100 bg-light">
+<body class="d-flex flex-column min-vh-100 ute-body"
+      th:attr="data-auth-user=${#authentication != null and #authentication.authenticated and #authentication.name != 'anonymousUser' ? #authentication.name : 'guest'},
+               data-can-customer-wishlist=${#authorization.expression('hasAnyRole(''CUSTOMER'',''ADMIN'')')},
+               data-is-housekeeper=${#authorization.expression('hasRole(''HOUSEKEEPER'')')}">
+
+    <!-- HTMX Top Loading Progress Bar -->
+    <div id="htmx-progress-bar" class="ute-top-loader"></div>
 
     <!-- Navbar Fragment -->
     <div th:replace="~{fragments/navbar :: navbar}"></div>
 
     <!-- Main Content Body -->
     <main class="flex-grow-1" layout:fragment="content">
-        <!-- Content will be injected here -->
     </main>
+
+    <!-- Global Booked Rooms (Chờ Thanh Toán) Offcanvas Drawer -->
+    <div class="offcanvas offcanvas-end border-0 shadow-lg" tabindex="-1" id="bookedRoomsOffcanvas" aria-labelledby="bookedRoomsOffcanvasLabel" style="background-color: var(--ute-ivory); width: 420px; max-width: 100vw;">
+        <div class="offcanvas-header border-bottom bg-white py-3 px-4">
+            <div>
+                <div class="ute-kicker-sage" th:text="#{drawer.booked.kicker}">Giữ chỗ trực tuyến</div>
+                <h5 class="offcanvas-title font-serif mb-0" id="bookedRoomsOffcanvasLabel" th:text="#{drawer.booked.title}">Phòng chờ xác nhận</h5>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body p-4 d-flex flex-column">
+            <div id="bookedDrawerItems" class="flex-grow-1 overflow-auto">
+                <!-- Populated dynamically by window.UteBookedRooms in app.js -->
+            </div>
+            <div id="bookedDrawerFooter" class="pt-3 border-top mt-3 d-none" style="border-color: var(--ute-border) !important;">
+                <div class="p-3 bg-white border mb-3 small" style="border-color: var(--ute-border) !important;">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted" th:text="#{drawer.booked.totalValue}">Tổng giá trị các phòng</span>
+                        <strong id="bookedDrawerTotalAmount">0 đ</strong>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-semibold" style="color: var(--ute-forest);" th:text="#{drawer.booked.deposit}">Tổng thanh toán trước</span>
+                        <strong class="fs-5" style="color: var(--ute-forest);" id="bookedDrawerDepositAmount">0 đ</strong>
+                    </div>
+                </div>
+                <div class="d-grid gap-2">
+                    <a href="#" id="bookedDrawerPayAllBtn" class="btn btn-ute-forest w-100">
+                        <i class="bi bi-qr-code me-1"></i><span th:text="#{drawer.booked.continue}">Tiếp tục xác nhận</span>
+                    </a>
+                    <a href="/booking/checkout?view=review" id="bookedDrawerReviewBtn" class="btn btn-ute-outline btn-sm w-100">
+                        <i class="bi bi-card-checklist me-1"></i><span th:text="#{drawer.booked.review}">Xem lại thông tin đặt phòng</span>
+                    </a>
+                    <a th:href="@{/booking/my-bookings}" class="btn btn-ute-outline btn-sm w-100">
+                        <i class="bi bi-journal-check me-1"></i><span th:text="#{drawer.booked.myBookings}">Xem đơn đã đặt</span>
+                    </a>
+                    <a th:href="@{/rooms}" class="btn btn-ute-outline btn-sm w-100" th:text="#{drawer.booked.findMore}">
+                        Tìm thêm phòng khác
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Global Wishlist Offcanvas Drawer -->
+    <div class="offcanvas offcanvas-end border-0 shadow-lg" tabindex="-1" id="wishlistOffcanvas" aria-labelledby="wishlistOffcanvasLabel" style="background-color: var(--ute-ivory);">
+        <div class="offcanvas-header border-bottom bg-white py-3 px-4">
+            <div>
+                <div class="ute-kicker-sage" th:text="#{drawer.wishlist.kicker}">Danh sách đã lưu</div>
+                <h5 class="offcanvas-title font-serif mb-0" id="wishlistOffcanvasLabel" th:text="#{drawer.wishlist.title}">Wishlist của tôi</h5>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body p-4 d-flex flex-column">
+            <div id="wishlistDrawerItems" class="flex-grow-1">
+                <!-- Populated dynamically by window.UteWishlist in app.js -->
+            </div>
+            <div class="pt-3 border-top mt-3 d-grid gap-2">
+                <a th:href="@{/customer/wishlist}" class="btn btn-ute-forest w-100" th:text="#{drawer.wishlist.openPage}">Mở trang Wishlist của tôi</a>
+                <a th:href="@{/rooms}" class="btn btn-ute-outline w-100" th:text="#{drawer.wishlist.browseAll}">Xem toàn bộ phòng và villa</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Global Toast Notification Container -->
+    <div id="uteToastContainer" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1095; margin-bottom: 72px;"></div>
+
+    <!-- Global AI Concierge Chatbot Widget -->
+    <div th:replace="~{fragments/chatbot-widget :: chatbotWidget}"></div>
 
     <!-- Footer Fragment -->
     <div th:replace="~{fragments/footer :: footer}"></div>
 
-    <!-- Bootstrap 5 JS Bundle with Popper -->
+    <!-- Bootstrap 5 JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <!-- SockJS & STOMP Client for WebSocket Realtime -->
+    <!-- Flatpickr Datepicker JS -->
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <!-- Swiper.js 11 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+    <!-- Leaflet.js 1.9 Map JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- HTMX 1.9 JS -->
+    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+    <!-- Alpine.js 3 JS -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+    <!-- SockJS and STOMP Client -->
     <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
 
     <!-- App Scripts -->
     <script th:src="@{/js/app.js}"></script>
     <script th:src="@{/js/websocket.js}"></script>
+    <script th:src="@{/js/pages/chatbot.js}"></script>
 
-    <!-- Extra page scripts -->
     <th:block layout:fragment="custom-js"></th:block>
 </body>
 </html>

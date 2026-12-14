@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="#{profile.title}">Hồ sơ hội viên và điểm thưởng - UTEHotel Collection</title>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <section class="page-banner-editorial text-white py-4">
+        <div class="container py-2">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-2 small">
+                    <li class="breadcrumb-item"><a th:href="@{/}" class="text-white-50 text-decoration-none" th:text="#{nav.home}">Trang chủ</a></li>
+                    <li class="breadcrumb-item active text-white" aria-current="page" th:text="#{profile.breadcrumb}">Hồ sơ hội viên</li>
+                </ol>
+            </nav>
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-circle overflow-hidden flex-shrink-0 d-flex align-items-center justify-content-center"
+                         style="width: 68px; height: 68px; background-color: rgba(223, 201, 166, 0.22); border: 2px solid #DFC9A6;">
+                        <img th:if="${loyalty.avatarUrl != null}" th:src="${loyalty.avatarUrl}" alt="Avatar"
+                             class="w-100 h-100" style="object-fit: cover;">
+                        <span th:unless="${loyalty.avatarUrl != null}"
+                              class="font-serif fs-3 text-warning"
+                              th:text="${#strings.isEmpty(loyalty.fullName) ? 'U' : #strings.toUpperCase(#strings.substring(loyalty.fullName, 0, 1))}">U</span>
+                    </div>
+                    <div>
+                        <div class="ute-kicker-light mb-1" th:text="#{profile.kicker}">Chương trình UTEHotel Honors</div>
+                        <h1 class="h2 font-serif fw-normal mb-1" th:text="${loyalty.fullName}">Hoàng Văn Khách</h1>
+                        <p class="text-white-50 small mb-0">
+                            <span th:text="${loyalty.email}">khach1@gmail.com</span> -
+                            <span th:text="${loyalty.phone}">0912345678</span>
+                            <span th:if="${not #strings.isEmpty(loyalty.identityCard)}">
+                                - CCCD/ID: <strong class="text-white" th:text="${loyalty.identityCard}">001200000123</strong>
+                            </span>
+                        </p>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="#securityCard" class="btn btn-ute-outline-light btn-sm">
+                        <i class="bi bi-shield-lock me-1"></i><span th:text="#{profile.securityBtn}">Đổi mật khẩu</span>
+                    </a>
+                    <a th:href="@{/rooms}" class="btn btn-ute-bronze btn-sm">
+                        <i class="bi bi-calendar2-check me-1"></i><span th:text="#{profile.bookNow}">Đặt phòng ngay</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-5">
+        <div class="container">
+
+            <!-- Thông báo cập nhật hồ sơ / mật khẩu -->
+            <div th:if="${profileSuccess}" class="alert alert-success alert-dismissible fade show rounded-1 small mb-4" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i><span th:text="${profileSuccess}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            <div th:if="${profileError}" class="alert alert-danger alert-dismissible fade show rounded-1 small mb-4" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${profileError}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            <div th:if="${passwordSuccess}" class="alert alert-success alert-dismissible fade show rounded-1 small mb-4" role="alert">
+                <i class="bi bi-shield-check me-2"></i><span th:text="${passwordSuccess}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            <div th:if="${passwordError}" class="alert alert-danger alert-dismissible fade show rounded-1 small mb-4" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${passwordError}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+
+            <!-- Thẻ tổng quan hạng thành viên & ví điểm -->
+            <div class="row g-4 mb-5">
+                <div class="col-lg-5">
+                    <div class="p-4 p-lg-5 text-white h-100 d-flex flex-column justify-content-between"
+                         style="background: linear-gradient(135deg, #1E2E24 0%, #24382C 60%, #3E4D3C 100%); border-radius: 3px; border: 1px solid rgba(255,255,255,0.12);">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <div class="ute-kicker-light mb-1" th:text="#{profile.tier.kicker}">Hạng thành viên hiện tại</div>
+                                    <h2 class="font-serif fw-normal mb-0" th:text="${loyalty.currentRankName}">Gold Member</h2>
+                                </div>
+                                <span class="badge rounded-1 px-3 py-2"
+                                      style="background-color: rgba(156, 126, 84, 0.25); border: 1px solid #DFC9A6; color: #FAF8F4;"
+                                      th:text="${loyalty.currentRank.name()}">GOLD</span>
+                            </div>
+
+                            <div class="mt-4">
+                                <div class="d-flex justify-content-between small text-white-50 mb-1">
+                                    <span th:text="#{profile.tier.totalSpent}">Chi tiêu tích lũy</span>
+                                    <strong class="text-white" th:text="${#numbers.formatDecimal(loyalty.totalSpent, 0, 'COMMA', 0, 'POINT') + ' đ'}">18,500,000 đ</strong>
+                                </div>
+                                <div class="progress rounded-0 mb-2" style="height: 8px; background-color: rgba(255,255,255,0.16);">
+                                    <div class="progress-bar" role="progressbar"
+                                         th:style="${'background-color: #DFC9A6; width: ' + loyalty.progressPercent + '%'}"
+                                         th:aria-valuenow="${loyalty.progressPercent}" aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+                                <div class="small text-white-50" th:if="${loyalty.nextRank != null}">
+                                    <span th:text="#{profile.tier.needPrefix}">Cần thêm</span> <strong class="text-warning" th:text="${#numbers.formatDecimal(loyalty.amountToNextTier, 0, 'COMMA', 0, 'POINT') + ' đ'}">11,500,000 đ</strong>
+                                    <span th:text="#{profile.tier.needSuffix}">để lên hạng</span> <strong class="text-white" th:text="${loyalty.nextRankName}">Platinum Member</strong>.
+                                </div>
+                                <div class="small text-warning" th:if="${loyalty.nextRank == null}">
+                                    <i class="bi bi-stars me-1"></i><span th:text="#{profile.tier.maxTier}">Bạn đang ở hạng cao nhất trong hệ thống UTEHotel Honors.</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-top border-white border-opacity-25 d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="small text-white-50" th:text="#{profile.tier.availablePoints}">Số dư điểm khả dụng</div>
+                                <div class="font-serif fs-2 text-white">
+                                    <span th:text="${loyalty.loyaltyPoints}">650</span> <span class="fs-6 text-warning" th:text="#{profile.tier.pointsWord}">điểm</span>
+                                </div>
+                            </div>
+                            <div class="text-end small text-white-50">
+                                <div th:text="#{profile.tier.directRedeem}">Quy đổi trực tiếp</div>
+                                <strong class="text-white" th:text="#{profile.tier.pointRate}">1 điểm = 1.000 đ</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bảng chính sách phân tầng theo chuỗi -->
+                <div class="col-lg-7">
+                    <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
+                        <div class="ute-kicker-sage mb-1" th:text="#{profile.policy.kicker}">Chính sách phân tầng mặc định</div>
+                        <h4 class="font-serif fw-normal mb-3" th:text="#{profile.policy.heading}">Quyền lợi từng hạng thành viên</h4>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle small mb-2">
+                                <thead style="background-color: var(--ute-ivory);">
+                                <tr>
+                                    <th th:text="#{profile.policy.colTier}">Hạng</th>
+                                    <th class="text-end" th:text="#{profile.policy.colThreshold}">Ngưỡng chi tiêu</th>
+                                    <th class="text-center" th:text="#{profile.policy.colDiscount}">Giảm thường</th>
+                                    <th class="text-end" th:text="#{profile.policy.colCredit}">Credit dịch vụ</th>
+                                    <th class="text-center" th:text="#{profile.policy.colFlexible}">Linh hoạt</th>
+                                    <th class="text-center" th:text="#{profile.policy.colSeasonal}">Thưởng mùa cao điểm</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="p : ${loyalty.chainPolicies}"
+                                    th:classappend="${p.vipRank == loyalty.currentRank ? 'table-success bg-opacity-25 fw-semibold' : ''}">
+                                    <td>
+                                        <span th:text="${p.tierName}">Gold Member</span>
+                                        <span th:if="${p.vipRank == loyalty.currentRank}" class="badge bg-success ms-1" style="font-size: 0.62rem;" th:text="#{profile.policy.currentBadge}">Hiện tại</span>
+                                    </td>
+                                    <td class="text-end" th:text="${#numbers.formatDecimal(p.minTotalSpent, 0, 'COMMA', 0, 'POINT') + ' đ'}">15,000,000 đ</td>
+                                    <td class="text-center" style="color: var(--ute-forest);">
+                                        <strong th:text="${#numbers.formatDecimal(p.discountPercent, 0, 0) + '%'}">10%</strong>
+                                    </td>
+                                    <td class="text-end" th:text="${#numbers.formatDecimal(p.serviceCreditAmount, 0, 'COMMA', 0, 'POINT') + ' đ'}">200,000 đ</td>
+                                    <td class="text-center" th:text="${p.flexibleHours > 0 ? ('+' + p.flexibleHours + ' ' + (p.flexibleHours == 1 ? #messages.msg('profile.policy.hourSingular') : #messages.msg('profile.policy.hourPlural'))) : #messages.msg('profile.policy.standard')}">+2 giờ</td>
+                                    <td class="text-center">
+                                        <span th:text="${'+' + p.seasonalBonusPoints + ' ' + #messages.msg('profile.policy.ptsUnit')}">+300 điểm</span>
+                                        <span th:if="${p.seasonalBonusCredit.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
+                                              class="d-block text-muted" style="font-size: 0.7rem;"
+                                              th:text="${'+' + #numbers.formatDecimal(p.seasonalBonusCredit, 0, 'COMMA', 0, 'POINT') + ' ' + #messages.msg('profile.policy.creditUnit')}">+150,000 đ</span>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="text-muted small mb-0">
+                            <i class="bi bi-info-circle me-1"></i><span th:text="#{profile.policy.seasonalNote}">Trong mùa cao điểm (áp dụng bảng giá mùa vụ), hệ thống giữ nguyên giá niêm yết (không áp dụng giảm %) và tự động chuyển sang tặng thêm điểm thưởng cùng credit dịch vụ tùy chính sách từng chi nhánh.</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hồ sơ cá nhân, ảnh đại diện & Đổi mật khẩu (UC11 / UC12) -->
+            <div class="row g-4 mb-5">
+                <div class="col-lg-7">
+                    <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
+                        <div class="ute-kicker-sage mb-1" th:text="#{profile.edit.kicker}">Thông tin cá nhân</div>
+                        <h4 class="font-serif fw-normal mb-4" th:text="#{profile.edit.heading}">Hồ sơ và Ảnh đại diện</h4>
+
+                        <!-- Form tải lên ảnh đại diện (UC30) -->
+                        <form th:action="@{/customer/profile/avatar}" method="post" enctype="multipart/form-data"
+                              class="p-3 mb-4 border d-flex flex-wrap align-items-center justify-content-between gap-3"
+                              style="background-color: var(--ute-ivory); border-color: var(--ute-border) !important;">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="rounded-circle overflow-hidden flex-shrink-0 d-flex align-items-center justify-content-center border"
+                                     style="width: 60px; height: 60px; background-color: #1E2E24; border-color: var(--ute-bronze) !important;">
+                                    <img id="memberAvatarPreview"
+                                         th:src="${loyalty.avatarUrl != null ? loyalty.avatarUrl : ''}"
+                                         th:classappend="${loyalty.avatarUrl == null ? 'd-none' : ''}"
+                                         alt="Avatar Preview" class="w-100 h-100" style="object-fit: cover;">
+                                    <span id="memberAvatarInitial"
+                                          th:classappend="${loyalty.avatarUrl != null ? 'd-none' : ''}"
+                                          class="font-serif fs-4 text-warning"
+                                          th:text="${#strings.isEmpty(loyalty.fullName) ? 'U' : #strings.toUpperCase(#strings.substring(loyalty.fullName, 0, 1))}">U</span>
+                                </div>
+                                <div>
+                                    <div class="fw-semibold small text-dark" th:text="#{profile.avatar.label}">Ảnh đại diện</div>
+                                    <div class="text-muted" style="font-size: 0.74rem;" th:text="#{profile.avatar.hint}">Hỗ trợ JPG, PNG, WebP tối đa 5MB</div>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                <input type="file" id="avatarFile" name="avatarFile"
+                                       class="form-control form-control-sm" style="max-width: 220px;"
+                                       accept="image/jpeg,image/png,image/webp" required>
+                                <button type="submit" class="btn btn-ute-outline btn-sm text-nowrap">
+                                    <i class="bi bi-cloud-upload me-1"></i><span th:text="#{profile.avatar.uploadBtn}">Tải ảnh lên</span>
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Form cập nhật thông tin cá nhân -->
+                        <form th:action="@{/customer/profile}" th:object="${profileForm}" method="post" novalidate>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="profileFullName" class="form-label small fw-semibold text-muted" th:text="#{profile.edit.fullName}">Họ và tên</label>
+                                    <input type="text" id="profileFullName" th:field="*{fullName}" class="form-control py-2"
+                                           th:classappend="${#fields.hasErrors('fullName')} ? 'is-invalid' : ''" required>
+                                    <div class="invalid-feedback" th:errors="*{fullName}"></div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="profileEmail" class="form-label small fw-semibold text-muted" th:text="#{profile.edit.email}">Email đăng nhập</label>
+                                    <input type="email" id="profileEmail" class="form-control py-2 bg-light" th:value="${loyalty.email}" disabled readonly>
+                                    <div class="form-text" style="font-size: 0.72rem;" th:text="#{profile.edit.emailLocked}">Email tài khoản được cố định để bảo mật đăng nhập</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="profilePhone" class="form-label small fw-semibold text-muted" th:text="#{profile.edit.phone}">Số điện thoại</label>
+                                    <input type="tel" id="profilePhone" th:field="*{phone}" class="form-control py-2"
+                                           th:classappend="${#fields.hasErrors('phone')} ? 'is-invalid' : ''" required>
+                                    <div class="invalid-feedback" th:errors="*{phone}"></div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="profileIdentityCard" class="form-label small fw-semibold text-muted" th:text="#{profile.edit.identityCard}">Số CCCD / Hộ chiếu</label>
+                                    <input type="text" id="profileIdentityCard" th:field="*{identityCard}" class="form-control py-2"
+                                           th:classappend="${#fields.hasErrors('identityCard')} ? 'is-invalid' : ''"
+                                           th:placeholder="#{profile.edit.identityPlaceholder}">
+                                    <div class="invalid-feedback" th:errors="*{identityCard}"></div>
+                                </div>
+                                <div class="col-12">
+                                    <label for="profileAddress" class="form-label small fw-semibold text-muted" th:text="#{profile.edit.address}">Địa chỉ liên hệ</label>
+                                    <input type="text" id="profileAddress" th:field="*{address}" class="form-control py-2"
+                                           th:classappend="${#fields.hasErrors('address')} ? 'is-invalid' : ''"
+                                           th:placeholder="#{profile.edit.addressPlaceholder}">
+                                    <div class="invalid-feedback" th:errors="*{address}"></div>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-ute-forest btn-sm px-4 mt-4">
+                                <i class="bi bi-check2-circle me-1"></i><span th:text="#{profile.edit.submit}">Lưu thay đổi</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="col-lg-5" id="securityCard">
+                    <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
+                        <div class="ute-kicker-sage mb-1" th:text="#{profile.security.kicker}">Bảo mật tài khoản</div>
+                        <h4 class="font-serif fw-normal mb-1" th:text="#{profile.security.heading}">Đổi mật khẩu</h4>
+                        <p class="text-muted small mb-4" th:text="#{profile.security.subtitle}">Mật khẩu mới tối thiểu 6 ký tự và phải bao gồm cả chữ và số.</p>
+
+                        <form th:action="@{/customer/change-password}" th:object="${passwordForm}" method="post" novalidate>
+                            <div class="mb-3">
+                                <label for="currentPassword" class="form-label small fw-semibold text-muted" th:text="#{profile.security.currentPassword}">Mật khẩu hiện tại</label>
+                                <div class="input-group has-validation">
+                                    <input type="password" id="currentPassword" th:field="*{currentPassword}" class="form-control py-2"
+                                           th:classappend="${#fields.hasErrors('currentPassword')} ? 'is-invalid' : ''"
+                                           th:placeholder="#{profile.security.currentPlaceholder}" autocomplete="current-password" required>
+                                    <button type="button" class="btn btn-outline-secondary rounded-0 js-toggle-pwd" data-target="currentPassword" tabindex="-1">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                    <div class="invalid-feedback" th:errors="*{currentPassword}"></div>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="newPassword" class="form-label small fw-semibold text-muted" th:text="#{profile.security.newPassword}">Mật khẩu mới</label>
+                                <div class="input-group has-validation">
+                                    <input type="password" id="newPassword" th:field="*{newPassword}" class="form-control py-2"
+                                           th:classappend="${#fields.hasErrors('newPassword')} ? 'is-invalid' : ''"
+                                           th:placeholder="#{profile.security.newPlaceholder}" autocomplete="new-password" required>
+                                    <button type="button" class="btn btn-outline-secondary rounded-0 js-toggle-pwd" data-target="newPassword" tabindex="-1">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                    <div class="invalid-feedback" th:errors="*{newPassword}"></div>
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="confirmNewPassword" class="form-label small fw-semibold text-muted" th:text="#{profile.security.confirmPassword}">Xác nhận mật khẩu mới</label>
+                                <div class="input-group has-validation">
+                                    <input type="password" id="confirmNewPassword" th:field="*{confirmNewPassword}" class="form-control py-2"
+                                           th:classappend="${#fields.hasErrors('confirmNewPassword')} ? 'is-invalid' : ''"
+                                           th:placeholder="#{profile.security.confirmPlaceholder}" autocomplete="new-password" required>
+                                    <button type="button" class="btn btn-outline-secondary rounded-0 js-toggle-pwd" data-target="confirmNewPassword" tabindex="-1">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                    <div class="invalid-feedback" th:errors="*{confirmNewPassword}"></div>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-ute-forest w-100 py-2">
+                                <i class="bi bi-shield-lock me-1"></i><span th:text="#{profile.security.submit}">Cập nhật mật khẩu</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lịch sử điểm thưởng & Lịch sử đơn đặt -->
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
+                        <div class="ute-kicker-sage mb-1" th:text="#{profile.wallet.kicker}">Biến động ví điểm</div>
+                        <h5 class="font-serif fw-normal mb-3" th:text="#{profile.wallet.heading}">Lịch sử tích và đổi điểm</h5>
+                        <div th:if="${#lists.isEmpty(loyalty.transactions)}" class="text-muted small py-4 text-center" th:text="#{profile.wallet.empty}">
+                            Chưa có giao dịch điểm nào được ghi nhận.
+                        </div>
+                        <div class="table-responsive" th:if="${not #lists.isEmpty(loyalty.transactions)}">
+                            <table class="table table-hover align-middle small mb-0">
+                                <thead style="background-color: var(--ute-ivory);">
+                                <tr>
+                                    <th th:text="#{profile.wallet.colTime}">Thời gian</th>
+                                    <th th:text="#{profile.wallet.colDesc}">Nội dung</th>
+                                    <th class="text-end" th:text="#{profile.wallet.colPoints}">Điểm</th>
+                                    <th class="text-end" th:text="#{profile.wallet.colBalance}">Số dư</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="tx : ${loyalty.transactions}">
+                                    <td class="text-muted text-nowrap" th:text="${#temporals.format(tx.createdAt, 'dd/MM/yyyy HH:mm')}">27/11/2026</td>
+                                    <td>
+                                        <div class="fw-semibold text-dark" th:text="${@i18n.loyaltyTxType(tx.transactionType)}">Tích điểm</div>
+                                        <div class="text-muted" style="font-size: 0.75rem;" th:text="${@i18n.loyaltyTxDesc(tx.description)}">Mô tả</div>
+                                    </td>
+                                    <td class="text-end fw-bold"
+                                        th:classappend="${tx.pointsDelta >= 0 ? 'text-success' : 'text-danger'}"
+                                        th:text="${(tx.pointsDelta >= 0 ? '+' : '') + tx.pointsDelta}">+650</td>
+                                    <td class="text-end fw-semibold" th:text="${tx.balanceAfter}">650</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                            <div>
+                                <div class="ute-kicker-sage mb-1" th:text="#{profile.bookings.kicker}">Giao dịch lưu trú</div>
+                                <h5 class="font-serif fw-normal mb-0" th:text="#{profile.bookings.heading}">Đơn đặt phòng và đặc quyền áp dụng</h5>
+                            </div>
+                            <a th:href="@{/booking/my-bookings}" class="btn btn-ute-outline btn-sm text-nowrap" th:text="#{profile.bookings.viewAll}">
+                                Xem tất cả
+                            </a>
+                        </div>
+                        <div th:if="${#lists.isEmpty(loyalty.recentBookings)}" class="text-muted small py-4 text-center" th:text="#{profile.bookings.empty}">
+                            Bạn chưa có đơn đặt phòng nào.
+                        </div>
+                        <div class="d-flex flex-column gap-2" th:if="${not #lists.isEmpty(loyalty.recentBookings)}">
+                            <div class="p-3 border" style="border-color: var(--ute-border) !important;" th:each="bk : ${loyalty.recentBookings}">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <a th:href="@{${bk.status.name() == 'PENDING' ? '/booking/payment' : '/booking/success'}(bookingCode=${bk.bookingCode})}"
+                                       class="fw-bold text-decoration-none" style="color: var(--ute-forest);"
+                                       th:text="${bk.bookingCode}">BK-0001</a>
+                                    <span class="ute-member-badge"
+                                          th:text="${#messages.msg('profile.bookings.status.' + bk.status.name())}">Đã xác nhận</span>
+                                </div>
+                                <div class="small text-muted mb-1">
+                                    <span th:text="${@i18n.branchName(bk.branch.branchName)}">Chi nhánh</span> -
+                                    <span th:text="${#temporals.format(bk.checkInDate, 'dd-MM-yyyy')}">28-11-2026</span> <span th:text="#{profile.bookings.dateTo}">đến</span>
+                                    <span th:text="${#temporals.format(bk.checkOutDate, 'dd-MM-yyyy')}">29-11-2026</span>
+                                </div>
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small pt-2 border-top" style="border-color: var(--ute-border) !important;">
+                                    <span>
+                                        <span th:text="#{profile.bookings.totalLabel}">Tổng:</span> <strong th:text="${#numbers.formatDecimal(bk.totalAmount, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</strong>
+                                        <span th:if="${bk.pointsUsed != null and bk.pointsUsed > 0}" class="text-success ms-2"
+                                              th:text="${#messages.msg('profile.bookings.redeemedPrefix') + ' ' + bk.pointsUsed + ' ' + #messages.msg('profile.bookings.redeemedSuffix')}"></span>
+                                    </span>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span th:if="${bk.serviceCreditGranted != null and bk.serviceCreditGranted.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
+                                              style="color: var(--ute-bronze-dark);"
+                                              th:text="${'Credit: ' + #numbers.formatDecimal(bk.serviceCreditGranted, 0, 'COMMA', 0, 'POINT') + ' đ'}"></span>
+                                        <a th:if="${bk.status.name() != 'CANCELLED'}"
+                                           th:href="@{${bk.status.name() == 'PENDING' ? '/booking/payment' : '/booking/success'}(bookingCode=${bk.bookingCode})}"
+                                           class="text-decoration-none fw-semibold" style="color: var(--ute-forest);">
+                                            <span th:text="${bk.status.name() == 'PENDING' ? #messages.msg('profile.bookings.continueConfirm') : #messages.msg('profile.bookings.viewDetail')}">Xem chi tiết</span>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+</div>
+
+<th:block layout:fragment="custom-js">
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const avatarInput = document.getElementById('avatarFile');
+        const avatarImg = document.getElementById('memberAvatarPreview');
+        const avatarInit = document.getElementById('memberAvatarInitial');
+        if (avatarInput && avatarImg) {
+            avatarInput.addEventListener('change', function () {
+                const file = avatarInput.files && avatarInput.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function (ev) {
+                    avatarImg.src = ev.target.result;
+                    avatarImg.classList.remove('d-none');
+                    if (avatarInit) avatarInit.classList.add('d-none');
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        document.querySelectorAll('.js-toggle-pwd').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const input = document.getElementById(btn.getAttribute('data-target'));
+                if (!input) return;
+                const isPwd = input.getAttribute('type') === 'password';
+                input.setAttribute('type', isPwd ? 'text' : 'password');
+                btn.innerHTML = isPwd ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+            });
+        });
+    });
+</script>
+</th:block>
+</body>
+</html>

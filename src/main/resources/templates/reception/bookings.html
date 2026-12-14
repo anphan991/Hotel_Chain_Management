@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/reception}">
+<body>
+<main layout:fragment="content">
+    <div class="reception-content-header">
+        <div>
+            <p class="reception-eyebrow">FO06 · Quản lý đơn tại chi nhánh</p>
+            <h2>Theo dõi và tiếp nhận đơn phòng</h2>
+            <p>Tra cứu nhanh đơn đặt phòng theo ngày đến, trạng thái hoặc thông tin khách.</p>
+        </div>
+        <a class="btn reception-primary-button" th:href="@{/reception/walk-in}">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            Tạo đơn Walk-in
+        </a>
+    </div>
+
+    <div class="alert reception-success-alert" role="status" th:if="${createdCode != null}">
+        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+        <span>Đã tạo đơn tại quầy <strong th:text="${createdCode}">WI-20261121-ABC123</strong> và giữ phòng thành công.</span>
+    </div>
+    <div class="alert alert-success" role="status" th:if="${success}" th:text="${success}"></div>
+    <div class="alert alert-danger" role="alert" th:if="${error}" th:text="${error}"></div>
+
+    <section class="reception-panel" aria-labelledby="booking-filter-title">
+        <div class="reception-panel-heading">
+            <div>
+                <h3 id="booking-filter-title">Bộ lọc đơn đặt phòng</h3>
+                <p th:text="|Tìm thấy ${bookingPage.totalElements} đơn phù hợp|">Tìm thấy 0 đơn phù hợp</p>
+            </div>
+            <span class="reception-result-count" th:text="${bookingPage.totalElements}">0</span>
+        </div>
+
+        <form class="reception-filter-grid" method="get" th:action="@{/reception/bookings}">
+            <div>
+                <label class="form-label" for="arrivalDate">Ngày nhận phòng</label>
+                <input class="form-control" id="arrivalDate" name="arrivalDate" type="date" th:value="${arrivalDate}">
+            </div>
+            <div>
+                <label class="form-label" for="status">Trạng thái</label>
+                <select class="form-select" id="status" name="status">
+                    <option value="">Tất cả trạng thái</option>
+                    <option th:each="statusOption : ${bookingStatuses}"
+                            th:value="${statusOption}"
+                            th:selected="${selectedStatus != null and selectedStatus.name() == statusOption.name()}"
+                            th:text="${statusOption.name() == 'PENDING' ? 'Chờ xác nhận' :
+                                      statusOption.name() == 'CONFIRMED' ? 'Đã xác nhận' :
+                                      statusOption.name() == 'CHECKED_IN' ? 'Đã nhận phòng' :
+                                      statusOption.name() == 'CHECKED_OUT' ? 'Đã trả phòng' : 'Đã hủy'}">
+                        Trạng thái
+                    </option>
+                </select>
+            </div>
+            <div class="reception-filter-search">
+                <label class="form-label" for="keyword">Khách hàng hoặc mã đơn</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+                    <input class="form-control"
+                           id="keyword"
+                           name="keyword"
+                           type="search"
+                           maxlength="100"
+                           placeholder="Tên, SĐT hoặc mã đơn"
+                           th:value="${keyword}">
+                </div>
+            </div>
+            <div class="reception-filter-actions">
+                <button class="btn reception-secondary-button" type="submit">
+                    <i class="bi bi-funnel" aria-hidden="true"></i>
+                    Lọc đơn
+                </button>
+                <a class="btn reception-ghost-button" th:href="@{/reception/bookings}">Đặt lại</a>
+            </div>
+        </form>
+    </section>
+
+    <section class="reception-panel reception-table-panel" aria-labelledby="booking-list-title">
+        <div class="reception-panel-heading">
+            <div>
+                <h3 id="booking-list-title">Danh sách đơn</h3>
+                <p>Dữ liệu thuộc chi nhánh hiện tại, mới nhất hiển thị trước.</p>
+            </div>
+            <span class="reception-page-indicator" th:if="${bookingPage.totalPages > 0}"
+                  th:text="|Trang ${bookingPage.number + 1}/${bookingPage.totalPages}|">Trang 1/1</span>
+        </div>
+
+        <div class="table-responsive" th:if="${!bookingPage.empty}">
+            <table class="table reception-table align-middle mb-0">
+                <caption class="visually-hidden">Danh sách đơn đặt phòng của chi nhánh hiện tại</caption>
+                <thead>
+                <tr>
+                    <th scope="col">Mã đơn</th>
+                    <th scope="col">Khách hàng</th>
+                    <th scope="col">Phòng</th>
+                    <th scope="col">Lưu trú</th>
+                    <th scope="col" class="text-end">Tiền cọc</th>
+                    <th scope="col">Trạng thái</th>
+                    <th scope="col" class="text-end">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="booking : ${bookingPage.content}">
+                    <td>
+                        <strong class="reception-code" th:text="${booking.bookingCode}">WI-20261121-ABC123</strong>
+                    </td>
+                    <td>
+                        <span class="reception-cell-title" th:text="${booking.customerName}">Nguyễn Văn A</span>
+                        <small th:text="${booking.customerPhone}">0900000000</small>
+                        <small class="d-inline-block mt-1 px-2 py-0 rounded-pill border bg-light text-dark fw-semibold"
+                               th:if="${booking.vipRankLabel != null}"
+                               th:text="|Hạng ${booking.vipRankLabel}|">Hạng STANDARD</small>
+                    </td>
+                    <td>
+                        <span class="reception-cell-title" th:text="|Phòng ${booking.roomNumber}|">Phòng 101</span>
+                        <small th:text="${booking.roomTypeName}">Standard Room</small>
+                    </td>
+                    <td>
+                        <span class="reception-cell-title"
+                              th:text="${#temporals.format(booking.checkInDate, 'dd/MM/yyyy')}">21/11/2026</span>
+                        <small th:text="|đến ${#temporals.format(booking.checkOutDate, 'dd/MM/yyyy')}|">đến 22/11/2026</small>
+                    </td>
+                    <td class="text-end reception-money"
+                        th:text="|${#numbers.formatDecimal(booking.depositAmount, 0, 'POINT', 0, 'COMMA')} ₫|">500.000 ₫</td>
+                    <td>
+                        <span class="reception-status"
+                              th:classappend="${booking.statusClass}">
+                            <i class="bi bi-circle-fill" aria-hidden="true"></i>
+                            <span th:text="${booking.statusLabel}">Đã xác nhận</span>
+                        </span>
+                    </td>
+                    <td>
+                        <div class="reception-row-actions">
+                            <button class="btn reception-table-action"
+                                    type="button"
+                                    title="Xem chi tiết đơn"
+                                    aria-label="Xem chi tiết đơn"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#booking-detail-modal"
+                                    data-booking-detail
+                                    th:attr="data-booking-code=${booking.bookingCode},
+                                             data-customer-name=${booking.customerName},
+                                             data-customer-phone=${booking.customerPhone},
+                                             data-room-number=${booking.roomNumber},
+                                             data-room-type=${booking.roomTypeName},
+                                             data-check-in=${booking.checkInDate},
+                                             data-check-out=${booking.checkOutDate},
+                                             data-deposit=${booking.depositAmount},
+                                             data-vip-rank=${booking.vipRankLabel},
+                                             data-service-credit=${booking.serviceCreditGranted},
+                                             data-flexible-hours=${booking.flexibleHoursGranted},
+                                             data-requested-perks=${booking.requestedPerks},
+                                             data-status-label=${booking.statusLabel},
+                                             data-status-class=${booking.statusClass}">
+                                <i class="bi bi-eye" aria-hidden="true"></i>
+                                <span class="visually-hidden">Xem chi tiết</span>
+                            </button>
+                            <a class="btn reception-table-action" th:if="${booking.status.name() == 'CONFIRMED'}"
+                               th:href="@{/reception/check-in/{id}(id=${booking.id})}" title="Tiến hành Check-in">
+                                <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+                                <span class="visually-hidden">Tiến hành Check-in</span>
+                            </a>
+                            <a class="btn reception-table-action" th:if="${booking.status.name() == 'CHECKED_IN'}"
+                               th:href="@{/reception/check-out/{id}(id=${booking.id})}" title="Tiến hành Check-out">
+                                <i class="bi bi-receipt" aria-hidden="true"></i>
+                                <span class="visually-hidden">Tiến hành Check-out</span>
+                            </a>
+                            <a class="btn reception-table-action" th:if="${booking.status.name() == 'CHECKED_OUT'}"
+                               th:href="@{/reception/invoices/{id}/print(id=${booking.id})}" title="In hóa đơn">
+                                <i class="bi bi-printer" aria-hidden="true"></i>
+                                <span class="visually-hidden">In hóa đơn</span>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="reception-empty-state" th:if="${bookingPage.empty}">
+            <span><i class="bi bi-journal-x" aria-hidden="true"></i></span>
+            <h4>Chưa có đơn phù hợp</h4>
+            <p>Thử thay đổi bộ lọc hoặc tạo đơn Walk-in mới cho khách tại quầy.</p>
+            <a class="btn reception-primary-button" th:href="@{/reception/walk-in}">Tạo đơn Walk-in</a>
+        </div>
+
+        <nav class="reception-pagination" aria-label="Phân trang danh sách đơn" th:if="${bookingPage.totalPages > 1}">
+            <a class="btn reception-page-button"
+               th:classappend="${bookingPage.first} ? ' disabled'"
+               th:aria-disabled="${bookingPage.first}"
+               th:href="@{/reception/bookings(page=${bookingPage.number - 1},size=${bookingPage.size},arrivalDate=${arrivalDate},status=${selectedStatus},keyword=${keyword})}">
+                <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                Trước
+            </a>
+            <span th:text="|${bookingPage.number + 1} / ${bookingPage.totalPages}|">1 / 2</span>
+            <a class="btn reception-page-button"
+               th:classappend="${bookingPage.last} ? ' disabled'"
+               th:aria-disabled="${bookingPage.last}"
+               th:href="@{/reception/bookings(page=${bookingPage.number + 1},size=${bookingPage.size},arrivalDate=${arrivalDate},status=${selectedStatus},keyword=${keyword})}">
+                Sau
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+        </nav>
+    </section>
+
+    <div class="modal fade" id="booking-detail-modal" tabindex="-1" aria-labelledby="booking-detail-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content reception-detail-modal">
+                <div class="modal-header">
+                    <div>
+                        <p class="reception-eyebrow mb-1">Chi tiết đơn đặt phòng</p>
+                        <h2 class="modal-title fs-5" id="booking-detail-title" data-detail-booking-code>--</h2>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <dl class="reception-detail-list">
+                        <div><dt>Khách hàng</dt><dd data-detail-customer>--</dd></div>
+                        <div><dt>Số điện thoại</dt><dd data-detail-phone>--</dd></div>
+                        <div><dt>Phòng</dt><dd data-detail-room>--</dd></div>
+                        <div><dt>Ngày nhận</dt><dd data-detail-check-in>--</dd></div>
+                        <div><dt>Ngày trả</dt><dd data-detail-check-out>--</dd></div>
+                        <div><dt>Tiền cọc</dt><dd data-detail-deposit>--</dd></div>
+                        <div><dt>Hạng thành viên</dt><dd data-detail-vip-rank>--</dd></div>
+                        <div><dt>Credit dịch vụ</dt><dd data-detail-service-credit>--</dd></div>
+                        <div><dt>Nhận/trả linh hoạt</dt><dd data-detail-flexible-hours>--</dd></div>
+                        <div><dt>Đặc quyền yêu cầu</dt><dd data-detail-perks>--</dd></div>
+                        <div><dt>Trạng thái</dt><dd><span class="reception-status" data-detail-status>--</span></dd></div>
+                    </dl>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn reception-secondary-button" data-bs-dismiss="modal">Đóng</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<th:block layout:fragment="custom-js">
+    <script th:src="@{/js/reception-bookings.js}"></script>
+</th:block>
+</body>
+</html>

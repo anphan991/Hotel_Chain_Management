@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>403 Không có quyền truy cập</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container py-5 my-5 text-center">
+        <div class="mx-auto" style="max-width: 580px;">
+            <div class="font-serif display-1 fw-normal mb-2" style="color: var(--ute-bronze);">403</div>
+            <h2 class="font-serif fw-normal mb-3">Không có quyền truy cập nội dung này</h2>
+            <p class="text-muted small mb-2"
+               th:text="${message != null ? message : 'Tài khoản hiện tại không có quyền thực hiện thao tác hoặc truy cập dữ liệu yêu cầu.'}">
+                Tài khoản hiện tại không có quyền thực hiện thao tác hoặc truy cập dữ liệu yêu cầu.
+            </p>
+            <p class="small text-muted mb-4" sec:authorize="isAuthenticated()">
+                Đang đăng nhập với tài khoản: <strong sec:authentication="name">user</strong>.
+                Nếu bạn đang kiểm thử nhiều vai trò song song trên cùng trình duyệt, cookie phiên đăng nhập được dùng chung giữa các tab — hãy mở cửa sổ Ẩn danh cho tài khoản thứ hai hoặc đăng xuất để đổi vai trò.
+            </p>
+            <div class="d-flex flex-wrap justify-content-center gap-3">
+                <a th:href="@{/}" class="btn btn-ute-outline btn-sm">
+                    Về trang chủ
+                </a>
+                <a sec:authorize="hasRole('CUSTOMER')" th:href="@{/customer/bookings}" class="btn btn-ute-primary btn-sm">
+                    Đơn đặt phòng của tôi
+                </a>
+                <form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post" class="m-0">
+                    <button type="submit" class="btn btn-ute-forest btn-sm">
+                        Đăng xuất để đổi tài khoản
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

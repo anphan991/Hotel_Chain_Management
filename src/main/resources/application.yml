@@ -6,9 +6,9 @@ spring:
       - optional:file:.env[.properties]
       - optional:classpath:application-local.yml
   profiles:
-    # Chọn DB: mysql (mặc định) | postgres | sqlserver
+    # Chọn DB: postgres (mặc định) | mysql | sqlserver
     # Profile "local" để nạp cấu hình cá nhân từ application-local.yml (được .gitignore chặn)
-    active: ${SPRING_PROFILES_ACTIVE:mysql,local}
+    active: ${SPRING_PROFILES_ACTIVE:postgres,local}
 
   jpa:
     hibernate:
@@ -46,6 +46,22 @@ server:
   port: ${SERVER_PORT:8080}
 
 app:
+  base-url: ${APP_BASE_URL:http://localhost:8080}
+
+  invoice:
+    # Giá phòng/dịch vụ đã gồm VAT; đặt mức phù hợp với thời điểm và từng nghiệp vụ khi triển khai thực tế.
+    vat-percent: ${APP_INVOICE_VAT_PERCENT:8}
+
+  payos:
+    client-id: ${PAYOS_CLIENT_ID:}
+    api-key: ${PAYOS_API_KEY:}
+    checksum-key: ${PAYOS_CHECKSUM_KEY:}
+    api-base-url: ${PAYOS_API_BASE_URL:https://api-merchant.payos.vn}
+    hold-minutes: ${PAYOS_HOLD_MINUTES:15}
+
+  mail:
+    from: ${MAIL_FROM:${MAIL_USERNAME:no-reply@utehotel.vn}}
+
   jwt:
     secret: ${JWT_SECRET:change-me-to-a-long-random-base64-secret-at-least-256-bits}
     access-token-expiration-ms: ${JWT_ACCESS_EXP:3600000}      # 1 giờ
@@ -58,7 +74,17 @@ app:
     api-secret: ${CLOUDINARY_API_SECRET:}
     folder: ${CLOUDINARY_FOLDER:hotel-chain}
 
+  upload:
+    local-dir: ${APP_UPLOAD_LOCAL_DIR:uploads}
+
+  reviews:
+    auto-approve: ${REVIEWS_AUTO_APPROVE:false}
+
   websocket:
     endpoint: /ws
     app-prefix: /app
     broker-prefixes: /topic,/queue
+
+gemini:
+  api-key: ${GEMINI_API_KEY:}
+  api-url: ${GEMINI_API_URL:https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent}

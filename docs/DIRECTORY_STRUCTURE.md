@@ -90,19 +90,18 @@ LT_Web/
 
 ## 👥 Vai trò (Role)
 
-| Role | Phạm vi |
+| Role (`Role.java`) | Phạm vi |
 |---|---|
-| `ADMIN` | Toàn chuỗi |
-| `BRANCH_MANAGER` | 1 chi nhánh |
-| `RECEPTIONIST` | 1 chi nhánh |
-| `HOUSEKEEPER` | 1 chi nhánh |
-| `CUSTOMER` | Đặt phòng tại mọi chi nhánh |
+| `ROLE_ADMIN` | Toàn chuỗi |
+| `ROLE_MANAGER` | 1 chi nhánh |
+| `ROLE_RECEPTIONIST` | 1 chi nhánh |
+| `ROLE_HOUSEKEEPER` | 1 chi nhánh |
+| `ROLE_CUSTOMER` | Đặt phòng tại mọi chi nhánh |
 
-## 🔌 Kênh WebSocket dự kiến
+## 🔌 Kênh WebSocket STOMP (`/ws`)
 
-| Topic | Mục đích |
+| Topic / Queue | Mục đích |
 |---|---|
-| `/topic/branch/{branchId}/rooms` | Cập nhật trạng thái phòng realtime (sơ đồ phòng lễ tân) |
-| `/topic/branch/{branchId}/bookings` | Có đặt phòng mới / hủy |
-| `/topic/branch/{branchId}/housekeeping` | Phòng cần dọn sau check-out |
-| `/user/queue/notifications` | Thông báo riêng từng người dùng |
+| `/topic/branch/{branchId}/rooms` | Cập nhật trạng thái phòng & dọn phòng realtime (sơ đồ phòng lễ tân & buồng phòng) |
+| `/topic/branch/{branchId}/notifications` | Thông báo đơn đặt phòng mới / hủy tại chi nhánh |
+| `/user/queue/notifications` | Thông báo riêng từng người dùng (xác nhận cọc, đổi trạng thái đơn) |

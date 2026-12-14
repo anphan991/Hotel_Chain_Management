@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Quản lý tài khoản &amp; Phân quyền - UTEHotel</title>
+</head>
+<body>
+<div layout:fragment="content" class="py-5">
+    <div class="container">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+            <div>
+                <div class="ute-kicker-sage mb-1">Quản trị toàn chuỗi (UC25)</div>
+                <h2 class="font-serif fw-normal mb-1">Quản lý tài khoản &amp; Phân quyền</h2>
+                <p class="text-muted small mb-0">
+                    Phân quyền vai trò (RBAC) và chỉ định chi nhánh công tác. Chi nhánh chỉ được gán cho vai trò Quản lý chi nhánh.
+                </p>
+            </div>
+            <a th:href="@{/admin/accounts/new}" class="btn btn-ute-forest btn-sm">
+                <i class="bi bi-person-plus me-1"></i>Tạo tài khoản mới
+            </a>
+        </div>
+
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show rounded-1 small">
+            <i class="bi bi-check-circle-fill me-2"></i><span th:text="${successMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show rounded-1 small">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${errorMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <form th:action="@{/admin/accounts}" method="get" class="bg-white border p-3 mb-4"
+              style="border-color: var(--ute-border) !important;">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold text-muted small mb-1">Từ khóa</label>
+                    <input type="text" name="keyword" class="form-control form-control-sm" th:value="${keyword}"
+                           placeholder="Tên đăng nhập, họ tên hoặc email">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold text-muted small mb-1">Vai trò</label>
+                    <select name="role" class="form-select form-select-sm">
+                        <option value="">Tất cả vai trò</option>
+                        <option th:each="r : ${roles}" th:value="${r}" th:text="${r.displayName}"
+                                th:selected="${selectedRole != null and selectedRole == r}"></option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold text-muted small mb-1">Chi nhánh</label>
+                    <select name="branchId" class="form-select form-select-sm">
+                        <option value="">Tất cả chi nhánh</option>
+                        <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.branchName}"
+                                th:selected="${selectedBranchId != null and selectedBranchId == b.id}"></option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-ute-forest btn-sm w-100">
+                        <i class="bi bi-funnel me-1"></i>Lọc
+                    </button>
+                    <a th:href="@{/admin/accounts}" class="btn btn-ute-outline btn-sm w-100">Xóa lọc</a>
+                </div>
+            </div>
+        </form>
+
+        <div class="bg-white border" style="border-color: var(--ute-border) !important;">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead style="background-color: var(--ute-ivory);">
+                    <tr>
+                        <th class="ps-3">Tài khoản</th>
+                        <th>Vai trò</th>
+                        <th>Chi nhánh công tác</th>
+                        <th>Trạng thái</th>
+                        <th class="text-end pe-3">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="a : ${accounts.content}">
+                        <td class="ps-3">
+                            <div class="fw-semibold text-dark" th:text="${a.fullName}">Nguyễn Văn A</div>
+                            <div class="text-muted" style="font-size: 0.78rem;">
+                                <span th:text="${a.username}">username</span> · <span th:text="${a.email}">email</span>
+                            </div>
+                        </td>
+                        <td><span class="ute-member-badge" th:text="${a.roleLabel}">Vai trò</span></td>
+                        <td>
+                            <span th:if="${a.branchName != null}" th:text="${a.branchName}">Chi nhánh</span>
+                            <span th:if="${a.branchName == null}" class="text-muted fst-italic">Không gán</span>
+                            <span th:if="${a.branchEditable}" class="badge bg-light text-dark ms-1 border">chỉnh sửa được</span>
+                        </td>
+                        <td>
+                            <span th:if="${a.active}" class="badge bg-success-subtle text-success-emphasis">Hoạt động</span>
+                            <span th:if="${!a.active}" class="badge bg-secondary-subtle text-secondary-emphasis">Tạm khóa</span>
+                            <span th:if="${a.passwordResetPending}"
+                                  class="badge bg-warning-subtle text-warning-emphasis ms-1">Chờ đổi mật khẩu</span>
+                        </td>
+                        <td class="text-end pe-3">
+                            <div class="d-inline-flex gap-1">
+                                <a th:href="@{/admin/accounts/{id}/edit(id=${a.id})}"
+                                   class="btn btn-outline-secondary btn-sm" title="Chỉnh sửa">
+                                    <i class="bi bi-pencil-square"></i>
+                                </a>
+                                <button type="button" class="btn btn-outline-secondary btn-sm"
+                                        data-bs-toggle="modal" th:attr="data-bs-target=${'#resetPwd' + a.id}"
+                                        title="Cấp lại mật khẩu">
+                                    <i class="bi bi-key"></i>
+                                </button>
+                                <form th:action="@{/admin/accounts/{id}/toggle-active(id=${a.id})}" method="post" class="m-0">
+                                    <button type="submit"
+                                            class="btn btn-sm"
+                                            th:classappend="${a.active} ? 'btn-outline-danger' : 'btn-outline-success'"
+                                            th:title="${a.active} ? 'Tạm khóa tài khoản' : 'Mở khóa tài khoản'">
+                                        <i class="bi" th:classappend="${a.active} ? 'bi-lock' : 'bi-unlock'"></i>
+                                    </button>
+                                </form>
+                            </div>
+
+                            <div class="modal fade" th:id="${'resetPwd' + a.id}" tabindex="-1">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <form class="modal-content border-0" th:action="@{/admin/accounts/{id}/reset-password(id=${a.id})}" method="post">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title font-serif fw-normal">Cấp lại mật khẩu</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body text-start">
+                                            <p class="text-muted small">
+                                                Nhập mật khẩu tạm cho tài khoản <strong th:text="${a.username}"></strong>.
+                                                Hệ thống sẽ gửi email chứa liên kết để người dùng tự đặt mật khẩu mới.
+                                            </p>
+                                            <label class="form-label fw-semibold text-muted small">Mật khẩu tạm (tối thiểu 6 ký tự)</label>
+                                            <input type="text" name="temporaryPassword" class="form-control form-control-sm"
+                                                   minlength="6" required>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-ute-outline btn-sm" data-bs-dismiss="modal">Hủy</button>
+                                            <button type="submit" class="btn btn-ute-forest btn-sm">
+                                                <i class="bi bi-envelope-paper me-1"></i>Cấp &amp; gửi email
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr th:if="${accounts.totalElements == 0}">
+                        <td colspan="5" class="text-center text-muted py-4">Không có tài khoản nào phù hợp.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <nav class="mt-3" th:if="${accounts.totalPages > 1}">
+            <ul class="pagination pagination-sm justify-content-center mb-0">
+                <li class="page-item" th:classappend="${accounts.first} ? 'disabled'">
+                    <a class="page-link"
+                       th:href="@{/admin/accounts(page=${accounts.number - 1}, role=${selectedRole}, branchId=${selectedBranchId}, keyword=${keyword})}">Trước</a>
+                </li>
+                <li class="page-item disabled">
+                    <span class="page-link" th:text="|Trang ${accounts.number + 1}/${accounts.totalPages}|"></span>
+                </li>
+                <li class="page-item" th:classappend="${accounts.last} ? 'disabled'">
+                    <a class="page-link"
+                       th:href="@{/admin/accounts(page=${accounts.number + 1}, role=${selectedRole}, branchId=${selectedBranchId}, keyword=${keyword})}">Sau</a>
+                </li>
+            </ul>
+        </nav>
+
+    </div>
+</div>
+</body>
+</html>

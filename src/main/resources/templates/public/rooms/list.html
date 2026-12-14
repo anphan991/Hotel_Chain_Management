@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Tra cứu phòng trống - UTEHotel Collection</title>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <!-- PAGE BANNER (PUB02 / UC05) -->
+    <section class="page-banner-editorial text-white py-4">
+        <div class="container py-2">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-2 small">
+                    <li class="breadcrumb-item"><a th:href="@{/}" class="text-white-50 text-decoration-none" th:text="#{nav.home}">Trang chủ</a></li>
+                    <li th:if="${selectedBranch != null}" class="breadcrumb-item">
+                        <a th:href="@{/branches/{id}(id=${selectedBranch.id})}" class="text-white-50 text-decoration-none"
+                           th:text="${@i18n.branchName(selectedBranch.branchName)}">Chi nhánh</a>
+                    </li>
+                    <li class="breadcrumb-item active text-white" aria-current="page" th:text="#{rooms.breadcrumbCurrent}">Tra cứu phòng trống</li>
+                </ol>
+            </nav>
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+                <div>
+                    <h2 class="font-serif fw-normal mb-1">
+                        <span th:if="${selectedBranch != null}" th:text="${#messages.msg('rooms.bannerTitlePrefix') + ' ' + @i18n.branchName(selectedBranch.branchName)}">Phòng trống</span>
+                        <span th:if="${selectedBranch == null}" th:text="#{rooms.bannerTitleAll}">Tra cứu phòng trống và biểu giá toàn chuỗi</span>
+                    </h2>
+                    <p class="text-white-50 small mb-0">
+                        Check-in: <strong class="text-white" th:text="${filter.checkIn != null ? #temporals.format(filter.checkIn, 'dd-MM-yyyy') : ''}">20-12-2026</strong>
+                        - Check-out: <strong class="text-white" th:text="${filter.checkOut != null ? #temporals.format(filter.checkOut, 'dd-MM-yyyy') : ''}">22-12-2026</strong>
+                        - <strong class="text-white" th:text="${filter.numGuests}">2</strong> <span th:text="${filter.numGuests == 1 ? #messages.msg('common.guest') : #messages.msg('common.guests')}">khách</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-4">
+        <div class="container">
+
+            <!-- THÔNG BÁO LỖI VALIDATION KHOẢNG NGÀY (UC05 Exception Flow 2a) -->
+            <div th:if="${validationError != null}" class="alert alert-danger border-0 rounded-1 d-flex align-items-center mb-4" role="alert">
+                <i class="bi bi-exclamation-octagon-fill fs-5 me-3"></i>
+                <div>
+                    <div class="fw-semibold" th:text="#{rooms.filter.invalidDates}">Khoảng ngày tìm kiếm chưa hợp lệ</div>
+                    <div class="small" th:text="${validationError}">Ngày trả phòng phải sau ngày nhận phòng</div>
+                </div>
+            </div>
+
+            <form th:action="@{/rooms}" method="get" id="roomFilterForm"
+                  hx-get="/rooms"
+                  hx-target="#roomResultsContainer"
+                  hx-select="#roomResultsContainer"
+                  hx-swap="outerHTML"
+                  hx-push-url="true">
+
+                <!-- THANH TÌM KIẾM NHANH TRÊN CÙNG (Flatpickr Range Enabled) -->
+                <div class="booking-slab p-3 p-lg-4 mb-4">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-lg-4 col-md-6 booking-slab-field">
+                            <label class="ute-kicker d-block mb-1" style="font-size: 0.65rem;" th:text="#{home.search.branchLabel}">Điểm đến / Chi nhánh</label>
+                            <select name="branchId" class="form-select form-select-sm"
+                                    onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">
+                                <option value="" th:text="#{rooms.filter.allBranches}">Tất cả chi nhánh</option>
+                                <option th:each="b : ${branches}"
+                                        th:value="${b.id}"
+                                        th:selected="${filter.branchId != null and filter.branchId == b.id}"
+                                        th:text="${@i18n.branchName(b.branchName) + ' (' + @i18n.city(b.city) + ')'}">
+                                    Hà Nội
+                                </option>
+                            </select>
+                        </div>
+                        <div class="col-lg-2 col-md-3 col-6 booking-slab-field">
+                            <label class="ute-kicker d-block mb-1" style="font-size: 0.65rem;">Check-in</label>
+                            <input type="date" name="checkIn" class="form-control form-control-sm"
+                                   th:min="${minDate}" th:value="${filter.checkIn}" required>
+                        </div>
+                        <div class="col-lg-2 col-md-3 col-6 booking-slab-field">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="ute-kicker d-block mb-0" style="font-size: 0.65rem;" th:text="#{home.search.checkOut}">Check-out</label>
+                                <span class="badge rounded-0" data-nights-badge
+                                      style="background-color: var(--ute-forest); font-size: 0.62rem;"
+                                      th:text="${'1 ' + #messages.msg('common.night')}">1 đêm</span>
+                            </div>
+                            <input type="date" name="checkOut" class="form-control form-control-sm"
+                                   th:min="${filter.checkIn}" th:value="${filter.checkOut}" required>
+                        </div>
+                        <div class="col-lg-2 col-md-6 booking-slab-field border-lg-0">
+                            <label class="ute-kicker d-block mb-1" style="font-size: 0.65rem;" th:text="#{home.search.guests}">Số khách</label>
+                            <select name="numGuests" class="form-select form-select-sm"
+                                    onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">
+                                <option th:each="g : ${#numbers.sequence(1, 6)}"
+                                        th:value="${g}"
+                                        th:selected="${filter.numGuests != null and filter.numGuests == g}"
+                                        th:text="${g + ' ' + (g == 1 ? #messages.msg('common.guest') : #messages.msg('common.guests'))}">2 khách</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-2 col-md-6">
+                            <button type="submit" class="btn btn-ute-forest w-100 py-2" th:title="#{rooms.breadcrumbCurrent}">
+                                <i class="bi bi-search me-1"></i><span th:text="#{rooms.filter.submit}">Tìm phòng</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-4">
+                    <!-- SIDEBAR BỘ LỌC BÊN TRÁI (Task B1.2 + Live HTMX Filtering) -->
+                    <div class="col-lg-3">
+                        <div class="bg-white border p-4 sticky-booking-sidebar" style="border-color: var(--ute-border) !important;">
+                            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom" style="border-color: var(--ute-border) !important;">
+                                <div class="ute-kicker-sage mb-0" th:text="#{rooms.filter.sidebarTitle}">Bộ lọc tìm kiếm</div>
+                                <a th:href="@{/rooms}" class="small text-decoration-none text-muted" th:text="#{rooms.filter.reset}">Đặt lại</a>
+                            </div>
+
+                            <!-- Khoảng giá + Quick Preset Pills -->
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold small" th:text="#{rooms.filter.priceLabel}">Khoảng giá mỗi đêm (VNĐ)</label>
+                                <div class="row g-2 mb-2">
+                                    <div class="col-6">
+                                        <input type="number" name="minPrice" id="filterMinPrice" class="form-control form-control-sm"
+                                               th:placeholder="#{rooms.filter.priceMin}" placeholder="Từ" step="100000" min="0"
+                                               th:value="${filter.minPrice}">
+                                    </div>
+                                    <div class="col-6">
+                                        <input type="number" name="maxPrice" id="filterMaxPrice" class="form-control form-control-sm"
+                                               th:placeholder="#{rooms.filter.priceMax}" placeholder="Đến" step="100000" min="0"
+                                               th:value="${filter.maxPrice}">
+                                    </div>
+                                </div>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <button type="button" class="btn btn-ute-outline btn-sm py-1 px-2" style="font-size: 0.66rem;"
+                                            onclick="document.getElementById('filterMinPrice').value='';document.getElementById('filterMaxPrice').value='1500000';this.form.requestSubmit();"
+                                            th:text="#{rooms.filter.under15}">
+                                        Dưới 1.5Tr
+                                    </button>
+                                    <button type="button" class="btn btn-ute-outline btn-sm py-1 px-2" style="font-size: 0.66rem;"
+                                            onclick="document.getElementById('filterMinPrice').value='1500000';document.getElementById('filterMaxPrice').value='3000000';this.form.requestSubmit();"
+                                            th:text="#{rooms.filter.mid1530}">
+                                        1.5Tr - 3Tr
+                                    </button>
+                                    <button type="button" class="btn btn-ute-outline btn-sm py-1 px-2" style="font-size: 0.66rem;"
+                                            onclick="document.getElementById('filterMinPrice').value='3000000';document.getElementById('filterMaxPrice').value='';this.form.requestSubmit();"
+                                            th:text="#{rooms.filter.over30}">
+                                        Trên 3Tr
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Số giường -->
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold small" th:text="#{rooms.filter.minBeds}">Số giường tối thiểu</label>
+                                <select name="numBeds" class="form-select form-select-sm"
+                                        onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">
+                                    <option value="" th:text="#{rooms.filter.allBeds}">Tất cả cấu hình giường</option>
+                                    <option value="1" th:selected="${filter.numBeds != null and filter.numBeds == 1}" th:text="#{rooms.filter.bedsFrom1}">Từ 1 giường</option>
+                                    <option value="2" th:selected="${filter.numBeds != null and filter.numBeds == 2}" th:text="#{rooms.filter.bedsFrom2}">Từ 2 giường</option>
+                                    <option value="3" th:selected="${filter.numBeds != null and filter.numBeds == 3}" th:text="#{rooms.filter.bedsFrom3}">Từ 3 giường (Villa)</option>
+                                </select>
+                            </div>
+
+                            <!-- Diện tích -->
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold small" th:text="#{rooms.filter.minArea}">Diện tích tối thiểu (m²)</label>
+                                <select name="minArea" class="form-select form-select-sm"
+                                        onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">
+                                    <option value="" th:text="#{rooms.filter.allArea}">Tất cả diện tích</option>
+                                    <option value="25" th:selected="${filter.minArea != null and filter.minArea == 25}" th:text="#{rooms.filter.area25}">Từ 25 m²</option>
+                                    <option value="35" th:selected="${filter.minArea != null and filter.minArea == 35}" th:text="#{rooms.filter.area35}">Từ 35 m²</option>
+                                    <option value="60" th:selected="${filter.minArea != null and filter.minArea == 60}" th:text="#{rooms.filter.area60}">Từ 60 m² (Suite / Villa)</option>
+                                </select>
+                            </div>
+
+                            <!-- Tiện nghi phòng -->
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold small d-block mb-2" th:text="#{rooms.filter.amenities}">Tiện nghi phòng</label>
+                                <div class="form-check mb-2" th:each="am : ${amenities}">
+                                    <input class="form-check-input" type="checkbox"
+                                           name="amenityIds"
+                                           th:id="${'amenity_' + am.id}"
+                                           th:value="${am.id}"
+                                           onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()"
+                                           th:checked="${filter.amenityIds != null and #lists.contains(filter.amenityIds, am.id)}">
+                                    <label class="form-check-label small" th:for="${'amenity_' + am.id}">
+                                        <i th:class="${'bi ' + am.iconClass + ' me-1'}" style="color: var(--ute-forest);"></i>
+                                        <span th:text="${@i18n.amenityName(am.amenityName)}">Wifi tốc độ cao</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-ute-primary w-100" th:text="#{rooms.filter.apply}">
+                                Áp dụng bộ lọc
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- DANH SÁCH KẾT QUẢ PHÒNG TRỐNG (HTMX Swap Container) -->
+                    <div class="col-lg-9" id="roomResultsContainer">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom" style="border-color: var(--ute-border) !important;">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <span class="text-secondary small">
+                                    <span th:text="#{rooms.results.foundPrefix}">Tìm thấy</span> <strong class="text-dark" th:text="${roomPage.totalElements}">0</strong> <span th:text="#{rooms.results.foundSuffix}">hạng phòng còn trống</span>
+                                </span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <label class="small text-muted text-nowrap mb-0" for="resultsSortBySelect" th:text="#{rooms.results.sortLabel}">Sắp xếp:</label>
+                                <select name="sortBy" id="resultsSortBySelect" class="form-select form-select-sm" style="min-width: 175px;"
+                                        onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">
+                                    <option value="price_asc" th:selected="${filter.sortBy == 'price_asc'}" th:text="#{rooms.results.sort.priceAsc}">Giá: Thấp đến cao</option>
+                                    <option value="price_desc" th:selected="${filter.sortBy == 'price_desc'}" th:text="#{rooms.results.sort.priceDesc}">Giá: Cao đến thấp</option>
+                                    <option value="rating_desc" th:selected="${filter.sortBy == 'rating_desc'}" th:text="#{rooms.results.sort.ratingDesc}">Đánh giá cao nhất</option>
+                                    <option value="area_desc" th:selected="${filter.sortBy == 'area_desc'}" th:text="#{rooms.results.sort.areaDesc}">Diện tích lớn nhất</option>
+                                    <option value="capacity_desc" th:selected="${filter.sortBy == 'capacity_desc'}" th:text="#{rooms.results.sort.capacityDesc}">Sức chứa tối đa</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- KHI KHÔNG CÓ PHÒNG TRỐNG -->
+                        <div th:if="${#lists.isEmpty(rooms)}" class="bg-white border p-5 text-center" style="border-color: var(--ute-border) !important;">
+                            <div class="mx-auto" style="max-width: 480px;">
+                                <i class="bi bi-calendar-x display-5 d-block mb-3" style="color: var(--ute-bronze);"></i>
+                                <h5 class="font-serif mb-2" th:text="#{rooms.results.emptyTitle}">Rất tiếc, không còn phòng trống trong khoảng thời gian này</h5>
+                                <p class="text-muted small mb-4" th:text="#{rooms.results.emptyDesc}">
+                                    Gợi ý: Bạn hãy thử chọn lại ngày Check-in hoặc Check-out khác, giảm tiêu chí lọc hoặc tìm kiếm trên toàn hệ thống.
+                                </p>
+                                <a th:href="@{/rooms}" class="btn btn-ute-primary btn-sm" th:text="#{rooms.results.emptyAction}">
+                                    Xem tất cả hạng phòng
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- DANH SÁCH THẺ HẠNG PHÒNG -->
+                        <div class="ute-card overflow-hidden mb-4" th:each="room : ${rooms}">
+                            <div class="row g-0">
+                                <div class="col-md-4 ute-img-zoom-wrap">
+                                    <img th:src="${room.primaryImageUrl}"
+                                         class="w-100 h-100" style="min-height: 245px; object-fit: cover;"
+                                         th:alt="${@i18n.roomName(room.typeName)}">
+                                    <span class="ute-collection-pill position-absolute top-0 start-0 m-3"
+                                          th:text="${@i18n.city(room.branchCity)}">Đà Nẵng</span>
+                                    <span th:if="${room.hasSeasonalPrice}"
+                                          class="ute-collection-pill position-absolute bottom-0 start-0 m-3"
+                                          style="background-color: rgba(123, 96, 59, 0.92);"
+                                          th:text="${@i18n.seasonalName(room.seasonalPriceName)}">Giá mùa lễ hội</span>
+
+                                    <!-- Floating Wishlist Action Button -->
+                                    <div class="room-card-floating-actions">
+                                        <button type="button" class="btn-card-icon"
+                                                th:title="#{common.saveWishlist}"
+                                                th:attr="data-wishlist-id=${room.id},
+                                                         data-room-name=${@i18n.roomName(room.typeName)},
+                                                         data-room-branch=${@i18n.branchName(room.branchName)},
+                                                         data-room-price=${#numbers.formatDecimal(room.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ' + #messages.msg('common.perNight')},
+                                                         data-room-image=${room.primaryImageUrl}">
+                                            <i class="bi bi-heart"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="col-md-8">
+                                    <div class="p-4 d-flex flex-column h-100">
+                                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-1">
+                                            <div>
+                                                <a th:href="@{/branches/{id}(id=${room.branchId})}"
+                                                   class="ute-kicker text-decoration-none" th:text="${@i18n.branchName(room.branchName)}">Chi Nhánh</a>
+                                                <h4 class="font-serif fw-normal mt-1 mb-1">
+                                                    <a th:href="@{/rooms/{id}(id=${room.id}, checkIn=${filter.checkIn}, checkOut=${filter.checkOut}, numGuests=${filter.numGuests})}"
+                                                       class="text-dark text-decoration-none" th:text="${@i18n.roomName(room.typeName)}">
+                                                        Superior Sea View
+                                                    </a>
+                                                </h4>
+                                            </div>
+                                            <div class="small fw-semibold">
+                                                <i class="bi bi-star-fill text-warning me-1"></i>
+                                                <strong th:text="${room.averageRating}">5.0</strong>
+                                                (<span th:text="${room.reviewCount}">1</span> <span th:text="#{common.reviews}">đánh giá</span>)
+                                            </div>
+                                        </div>
+
+                                        <div class="d-flex flex-wrap gap-3 text-secondary small mb-2">
+                                            <span><i class="bi bi-arrows-fullscreen me-1"></i><strong th:text="${room.areaM2 + ' m²'}">34 m²</strong></span>
+                                            <span><i class="bi bi-people me-1"></i><span th:text="#{home.rooms.maxGuestsPrefix}">Tối đa</span> <strong th:text="${room.maxCapacity}">2</strong> <span th:text="${room.maxCapacity == 1 ? #messages.msg('common.guest') : #messages.msg('common.guests')}">khách</span></span>
+                                            <span><i class="bi bi-lamp me-1"></i><strong th:text="${room.numBeds}">1</strong> <span th:text="${room.numBeds == 1 ? #messages.msg('common.bed') : #messages.msg('common.beds')}">giường</span></span>
+                                            <span class="fw-semibold" style="color: var(--ute-forest);">
+                                                <i class="bi bi-check-circle me-1"></i><span th:text="#{home.rooms.remaining}">Còn</span> <span th:text="${room.availableRoomCount}">3</span>/<span th:text="${room.totalRoomCount}">3</span> <span th:text="#{rooms.results.availableSuffix}">phòng trống</span>
+                                            </span>
+                                        </div>
+
+                                        <p class="text-muted small mb-3" style="line-height: 1.6;" th:text="${@i18n.roomDesc(room.typeCode, room.description)}">Mô tả chi tiết hạng phòng...</p>
+
+                                        <div class="d-flex flex-wrap gap-2 mb-3">
+                                            <span th:each="am : ${room.amenities}"
+                                                  class="badge amenity-badge px-2 py-1 fw-normal">
+                                                <i th:class="${'bi ' + am.iconClass + ' me-1'}" style="color: var(--ute-forest);"></i>
+                                                <span th:text="${@i18n.amenityName(am.amenityName)}">Wifi tốc độ cao</span>
+                                            </span>
+                                        </div>
+
+                                        <div class="mt-auto pt-3 border-top d-flex flex-wrap justify-content-between align-items-end gap-3" style="border-color: var(--ute-border) !important;">
+                                            <div>
+                                                <div th:if="${room.hasSeasonalPrice}" class="text-muted text-decoration-line-through small">
+                                                    <span th:text="#{rooms.results.origPrice}">Giá gốc:</span> <span th:text="${#numbers.formatDecimal(room.basePrice, 0, 'COMMA', 0, 'POINT') + ' đ' + #messages.msg('common.perNight')}">1,200,000 đ/đêm</span>
+                                                </div>
+
+                                                <div>
+                                                    <div class="d-flex align-items-baseline gap-1">
+                                                        <span class="fs-4 fw-bold text-dark"
+                                                              th:text="${#numbers.formatDecimal(room.effectivePrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                                                            1,200,000 đ
+                                                        </span>
+                                                        <span class="text-muted small" th:text="#{common.perNightSpaced}">/ đêm</span>
+                                                    </div>
+                                                    <div class="text-secondary small">
+                                                        <span th:text="#{rooms.results.totalPrefix}">Tổng</span> <strong th:text="${room.totalNights}">1</strong> <span th:text="${room.totalNights == 1 ? #messages.msg('common.night') : #messages.msg('common.nights')}">đêm</span>:
+                                                        <strong class="text-dark"
+                                                                th:text="${#numbers.formatDecimal(room.estimatedTotalPrice, 0, 'COMMA', 0, 'POINT') + ' đ'}">1,200,000 đ</strong>
+                                                        <span th:text="#{rooms.results.taxIncluded}">(Đã gồm thuế phí)</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="d-flex gap-2">
+                                                <a th:href="@{/rooms/{id}(id=${room.id}, checkIn=${filter.checkIn}, checkOut=${filter.checkOut}, numGuests=${filter.numGuests})}"
+                                                   class="btn btn-ute-outline btn-sm" th:text="#{common.details}">
+                                                    Xem chi tiết
+                                                </a>
+                                                <a th:href="@{/booking/checkout(branchId=${room.branchId}, roomTypeId=${room.id}, checkIn=${filter.checkIn}, checkOut=${filter.checkOut}, quantity=1, numGuests=${filter.numGuests})}"
+                                                   class="btn btn-ute-forest btn-sm" th:text="#{rooms.results.bookBtn}">
+                                                    Đặt phòng
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- PHÂN TRANG -->
+                        <nav th:if="${roomPage.totalPages > 1}" aria-label="Phân trang kết quả phòng" class="mt-4">
+                            <ul class="pagination justify-content-center">
+                                <li class="page-item" th:classappend="${roomPage.first ? 'disabled' : ''}">
+                                    <button type="submit" name="page" th:value="${roomPage.number - 1}" class="page-link">
+                                        <i class="bi bi-chevron-left"></i> <span th:text="#{rooms.results.prev}">Trước</span>
+                                    </button>
+                                </li>
+                                <li class="page-item"
+                                    th:each="p : ${#numbers.sequence(0, roomPage.totalPages - 1)}"
+                                    th:classappend="${p == roomPage.number ? 'active' : ''}">
+                                    <button type="submit" name="page" th:value="${p}" class="page-link" th:text="${p + 1}">1</button>
+                                </li>
+                                <li class="page-item" th:classappend="${roomPage.last ? 'disabled' : ''}">
+                                    <button type="submit" name="page" th:value="${roomPage.number + 1}" class="page-link">
+                                        <span th:text="#{rooms.results.next}">Sau</span> <i class="bi bi-chevron-right"></i>
+                                    </button>
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </form>
+
+        </div>
+    </section>
+
+</div>
+</body>
+</html>

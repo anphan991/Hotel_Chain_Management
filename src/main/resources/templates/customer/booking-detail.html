@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${pageTitle}">Chi tiết đơn đặt phòng - UTEHotel Collection</title>
+</head>
+<body>
+<div layout:fragment="content">
+
+    <section class="page-banner-editorial text-white py-4">
+        <div class="container py-2">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-2 small">
+                    <li class="breadcrumb-item"><a th:href="@{/}" class="text-white-50 text-decoration-none" th:text="#{nav.home}">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a th:href="@{/customer/bookings}" class="text-white-50 text-decoration-none" th:text="#{bookings.breadcrumb}">Đơn đặt phòng của tôi</a></li>
+                    <li class="breadcrumb-item active text-white" aria-current="page" th:text="${booking.bookingCode}">BK-000000</li>
+                </ol>
+            </nav>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+                <div>
+                    <div class="ute-kicker-light mb-1" th:text="#{booking.detail.kicker}">Chi tiết lịch trình lưu trú</div>
+                    <h1 class="h2 font-serif fw-normal mb-1">
+                        <span th:text="#{booking.detail.headingPrefix}">Đơn đặt phòng</span> <span th:text="${booking.bookingCode}">BK-000000</span>
+                    </h1>
+                    <p class="text-white-50 small mb-0" th:text="${@i18n.branchName(booking.branchName) + ' - ' + @i18n.address(booking.branchAddress)}">UTEHotel</p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a th:if="${booking.status.name() == 'CONFIRMED' or booking.status.name() == 'CHECKED_IN' or booking.status.name() == 'CHECKED_OUT'}"
+                       id="downloadInvoicePdfBtn"
+                       th:href="@{/customer/bookings/{id}/invoice(id=${booking.bookingId})}"
+                       class="btn btn-ute-bronze btn-sm text-nowrap">
+                        <i class="bi bi-file-earmark-pdf me-1"></i><span th:text="#{booking.action.downloadPdf}">Tải hóa đơn PDF</span>
+                    </a>
+                    <a th:href="@{/customer/bookings}" class="btn btn-ute-outline btn-sm text-white border-white border-opacity-50">
+                        <i class="bi bi-arrow-left me-1"></i><span th:text="#{booking.detail.backToList}">Quay lại danh sách</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-5">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <div th:replace="~{fragments/booking-card :: bookingCard(${booking})}"></div>
+
+                    <!-- Khối đánh giá đã gửi (nếu có) -->
+                    <div th:if="${existingReview != null}" class="bg-white border p-4 mt-4 shadow-sm"
+                         style="border-color: var(--ute-border) !important;">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <div class="ute-kicker-sage mb-1" th:text="#{booking.detail.reviewKicker}">Phản hồi của quý khách</div>
+                                <h5 class="font-serif fw-normal mb-0" th:text="#{booking.detail.reviewTitle}">Đánh giá đã gửi cho kỳ lưu trú này</h5>
+                            </div>
+                            <span class="badge rounded-1 px-2 py-1"
+                                  style="background-color: #EDF4EE; color: #1E2E24; border: 1px solid #C6DEC9;"
+                                  th:text="${@i18n.reviewStatus(existingReview.status, existingReview.statusLabel)}">Đang chờ Admin duyệt</span>
+                        </div>
+                        <div class="text-warning mb-2">
+                            <i class="bi bi-star-fill" th:each="i : ${#numbers.sequence(1, existingReview.ratingStars)}"></i>
+                        </div>
+                        <p class="text-secondary small mb-3" style="line-height: 1.65;" th:text="${existingReview.commentText}">Nhận xét</p>
+                        <div class="d-flex flex-wrap gap-2" th:if="${not #lists.isEmpty(existingReview.imageUrls)}">
+                            <img th:each="imgUrl : ${existingReview.imageUrls}"
+                                 th:src="${imgUrl}"
+                                 class="border"
+                                 style="width: 120px; height: 88px; object-fit: cover;"
+                                 alt="Ảnh đánh giá thực tế">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chính sách hủy và quyền lợi -->
+                <div class="col-lg-4">
+                    <div class="bg-white border p-4 shadow-sm mb-4" style="border-color: var(--ute-border) !important;">
+                        <div class="ute-kicker-sage mb-1" th:text="#{booking.detail.cancelKicker}">Chính sách hủy tự động (CUST02)</div>
+                        <h5 class="font-serif fw-normal mb-3" th:text="#{booking.detail.refundTitle}">Điều kiện hoàn tiền trả trước</h5>
+
+                        <div th:if="${booking.canCancelOnline and booking.refundEligibleIfCancelledNow}"
+                             class="p-3 small" style="background-color: #EDF4EE; border: 1px solid #C6DEC9; color: #1E2E24;">
+                            <strong th:text="#{booking.detail.eligibleTitle}">Đủ điều kiện hoàn 100% tiền cọc nếu hủy ngay</strong>
+                            <p class="mb-0 mt-1">
+                                <span th:text="#{booking.detail.eligibleDeadlinePrefix}">Thời hạn hủy miễn phí: trước</span>
+                                <strong th:text="${booking.freeCancellationDeadline != null ? #temporals.format(booking.freeCancellationDeadline, 'dd-MM-yyyy HH:mm') : ''}">01-12-2026</strong>
+                                <span th:text="#{booking.detail.eligibleDeadlineSuffix}">(48 giờ trước 14:00 ngày nhận phòng).</span>
+                            </p>
+                        </div>
+
+                        <div th:if="${booking.canCancelOnline and !booking.refundEligibleIfCancelledNow and booking.status.name() == 'CONFIRMED'}"
+                             class="p-3 small" style="background-color: #FEF2F2; border: 1px solid #FECACA; color: #7F1D1D;">
+                            <strong th:text="#{booking.detail.lateTitle}">Đang trong khung dưới 48 giờ trước nhận phòng</strong>
+                            <p class="mb-0 mt-1" th:text="#{booking.detail.lateDesc}">
+                                Nếu hủy lúc này, khoản trả trước sẽ không được hoàn lại theo quy định lưu trú. Hệ thống vẫn cho phép hủy nếu bạn xác nhận tiếp tục.
+                            </p>
+                        </div>
+
+                        <div th:if="${booking.status.name() == 'PENDING'}"
+                             class="p-3 small" style="background-color: #FAF6EE; border: 1px solid #E5D7BC; color: #5D513E;"
+                             th:text="#{booking.detail.pendingDesc}">
+                            Đơn đang ở trạng thái chờ xác nhận thanh toán. Bạn có thể hủy bất kỳ lúc nào mà không phát sinh phí.
+                        </div>
+
+                        <div th:if="${booking.status.name() == 'CHECKED_OUT'}"
+                             class="p-3 small" style="background-color: var(--ute-ivory); border: 1px solid var(--ute-border);"
+                             th:text="#{booking.detail.checkedOutDesc}">
+                            Kỳ lưu trú đã hoàn tất. Quý khách có thể xem hóa đơn hoặc chia sẻ đánh giá trải nghiệm thực tế.
+                        </div>
+
+                        <div th:if="${booking.notes != null and !booking.notes.isBlank()}" class="mt-3 pt-3 border-top small" style="border-color: var(--ute-border) !important;">
+                            <div class="text-muted mb-1" th:text="#{booking.detail.notesLabel}">Ghi chú đơn đặt phòng:</div>
+                            <div class="text-dark" th:text="${@i18n.bookingNotes(booking.notes)}">Ghi chú</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div th:replace="~{fragments/booking-cancel-modal :: cancelModal(${isLoggedIn})}"></div>
+
+</div>
+</body>
+</html>
