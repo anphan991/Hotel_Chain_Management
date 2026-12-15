@@ -13,6 +13,7 @@ import com.hotel.chain.exception.DuplicateResourceException;
 import com.hotel.chain.exception.ResourceNotFoundException;
 import com.hotel.chain.exception.RoomUnavailableException;
 import com.hotel.chain.mapper.BookingMapper;
+import com.hotel.chain.mapper.HotelServiceMapper;
 import com.hotel.chain.repository.*;
 import com.hotel.chain.service.MembershipService;
 import com.hotel.chain.service.OnlineBookingService;
@@ -58,6 +59,7 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
     private final ReviewRepository reviewRepository;
     private final MembershipService membershipService;
     private final BookingMapper bookingMapper;
+    private final HotelServiceMapper hotelServiceMapper;
 
     public OnlineBookingServiceImpl(
         RoomSearchService roomSearchService,
@@ -73,7 +75,8 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         ServiceUsageRepository serviceUsageRepository,
         ReviewRepository reviewRepository,
         MembershipService membershipService,
-        BookingMapper bookingMapper
+        BookingMapper bookingMapper,
+        HotelServiceMapper hotelServiceMapper
     ) {
         this.roomSearchService = roomSearchService;
         this.roomTypeRepository = roomTypeRepository;
@@ -89,6 +92,7 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         this.reviewRepository = reviewRepository;
         this.membershipService = membershipService;
         this.bookingMapper = bookingMapper;
+        this.hotelServiceMapper = hotelServiceMapper;
     }
 
     @Override
@@ -104,14 +108,7 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             .filter(s -> isOnlineAddOnEligible(s, hasDetailedLaundry))
             .sorted(Comparator.comparingInt(this::onlineServiceDisplayOrder)
                 .thenComparing(s -> s.getServiceName() == null ? "" : s.getServiceName()))
-            .map(s -> OnlineServiceOptionDTO.builder()
-                .id(s.getId())
-                .serviceCode(s.getServiceCode())
-                .serviceName(s.getServiceName())
-                .categoryName(s.getCategory() != null ? s.getCategory().getCategoryName() : "Dịch vụ chi nhánh")
-                .unit(s.getUnit())
-                .unitPrice(s.getUnitPrice())
-                .build())
+            .map(hotelServiceMapper::toOnlineServiceOptionDto)
             .toList();
     }
 

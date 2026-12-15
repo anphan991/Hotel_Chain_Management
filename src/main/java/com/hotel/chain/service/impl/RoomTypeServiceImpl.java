@@ -3,10 +3,10 @@ package com.hotel.chain.service.impl;
 import com.hotel.chain.dto.request.RoomFormRequest;
 import com.hotel.chain.dto.request.RoomTypeFormRequest;
 import com.hotel.chain.entity.*;
-import com.hotel.chain.entity.enums.CleaningStatus;
 import com.hotel.chain.entity.enums.RoomStatus;
 import com.hotel.chain.exception.DuplicateResourceException;
 import com.hotel.chain.exception.ResourceNotFoundException;
+import com.hotel.chain.mapper.RoomTypeMapper;
 import com.hotel.chain.repository.*;
 import com.hotel.chain.dto.response.ImageUploadResultDTO;
 import com.hotel.chain.service.RoomTypeService;
@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.HashSet;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +37,7 @@ public class RoomTypeServiceImpl implements RoomTypeService {
     private static final List<String> ALLOWED_IMAGE_TYPES = List.of("image/jpeg", "image/png", "image/webp");
     private static final long MAX_IMAGE_SIZE_BYTES = 5L * 1024 * 1024;
     private final RoomRealtimeService realtime;
+    private final RoomTypeMapper roomTypeMapper;
 
     @Override
     @Transactional(readOnly = true)
@@ -56,6 +57,10 @@ public class RoomTypeServiceImpl implements RoomTypeService {
         HotelBranch branch = branchRepository.findById(branchId)
             .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy chi nhánh ID: " + branchId));
 
+        List<Amenity> selectedAmenities = (form.getAmenityIds() != null && !form.getAmenityIds().isEmpty())
+            ? amenityRepository.findAllById(form.getAmenityIds())
+            : Collections.emptyList();
+
         RoomType roomType;
         if (form.getId() != null) {
             roomType = getRoomTypeById(form.getId());
@@ -63,26 +68,9 @@ public class RoomTypeServiceImpl implements RoomTypeService {
             if (!roomType.getBranch().getId().equals(branchId)) {
                 throw new IllegalArgumentException("Bạn không có quyền sửa loại phòng của chi nhánh khác!");
             }
+            roomTypeMapper.updateRoomType(roomType, form, selectedAmenities);
         } else {
-            roomType = new RoomType();
-            roomType.setBranch(branch);
-        }
-
-        roomType.setTypeCode(form.getTypeCode().trim().toUpperCase());
-        roomType.setTypeName(form.getTypeName().trim());
-        roomType.setMaxCapacity(form.getMaxCapacity());
-        roomType.setNumBeds(form.getNumBeds());
-        roomType.setBasePrice(form.getBasePrice());
-        roomType.setAreaM2(form.getAreaM2());
-        roomType.setDescription(form.getDescription());
-        roomType.setIsActive(form.getIsActive() == null || form.getIsActive());
-
-        // Gán tiện nghi
-        if (form.getAmenityIds() != null && !form.getAmenityIds().isEmpty()) {
-            List<Amenity> selectedAmenities = amenityRepository.findAllById(form.getAmenityIds());
-            roomType.setAmenities(new HashSet<>(selectedAmenities));
-        } else {
-            roomType.getAmenities().clear();
+            roomType = roomTypeMapper.toNewRoomType(branch, form, selectedAmenities);
         }
 
         return roomTypeRepository.save(roomType);
@@ -113,16 +101,7 @@ public class RoomTypeServiceImpl implements RoomTypeService {
             throw new DuplicateResourceException("roomNumber", "Số phòng '" + form.getRoomNumber() + "' đã tồn tại tại chi nhánh này!");
         }
 
-        Room room = Room.builder()
-            .branch(branch)
-            .roomType(roomType)
-            .roomNumber(form.getRoomNumber().trim())
-            .floorNum(form.getFloorNum())
-            .status(RoomStatus.AVAILABLE)
-            .cleaningStatus(CleaningStatus.CLEAN)
-            .description(form.getDescription())
-            .build();
-
+        Room room = roomTypeMapper.toNewRoom(branch, roomType, form);
         return roomRepository.save(room);
     }
 
@@ -166,14 +145,13 @@ public class RoomTypeServiceImpl implements RoomTypeService {
             roomImageRepository.saveAll(existing);
         }
 
-        roomImageRepository.save(RoomImage.builder()
-            .roomType(roomType)
-            .imageUrl(uploadResult.getImageUrl())
-            .cloudinaryPublicId(uploadResult.getCloudinaryPublicId())
-            .caption(caption != null && !caption.isBlank() ? caption.trim() : roomType.getTypeName())
-            .isPrimary(isPrimary || existing.isEmpty())
-            .displayOrder(existing.size() + 1)
-            .build());
+        roomImageRepository.save(roomTypeMapper.toNewRoomImage(
+            roomType,
+            uploadResult,
+            caption,
+            isPrimary || existing.isEmpty(),
+            existing.size() + 1
+        ));
     }
 
     @Override

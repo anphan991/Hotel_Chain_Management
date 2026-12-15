@@ -7,6 +7,7 @@ import com.hotel.chain.dto.response.ChatbotResponse;
 import com.hotel.chain.dto.response.ChatbotRoomSuggestionDTO;
 import com.hotel.chain.dto.response.HotelServiceResponse;
 import com.hotel.chain.dto.response.RoomTypeSearchResultDTO;
+import com.hotel.chain.mapper.RoomTypeMapper;
 import com.hotel.chain.service.HotelServiceCatalogService;
 import com.hotel.chain.service.RoomSearchService;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +37,7 @@ public class HotelChatbotService {
     private final RoomSearchService roomSearchService;
     private final HotelServiceCatalogService serviceCatalogService;
     private final ChatbotGuardrail chatbotGuardrail;
+    private final RoomTypeMapper roomTypeMapper;
 
     public ChatbotResponse processUserMessage(ChatbotRequest request) {
         long startTime = System.currentTimeMillis();
@@ -102,19 +104,9 @@ public class HotelChatbotService {
             if (!results.isEmpty()) {
                 ctx.append("\nCác hạng phòng gợi ý (giá tham khảo cho ngày mai):\n");
                 for (RoomTypeSearchResultDTO r : results) {
-                    BigDecimal price = r.getEffectivePrice() != null ? r.getEffectivePrice() : r.getBasePrice();
-                    suggestedRooms.add(ChatbotRoomSuggestionDTO.builder()
-                        .id(r.getId())
-                        .typeName(r.getTypeName())
-                        .branchName(r.getBranchName())
-                        .branchCity(r.getBranchCity())
-                        .effectivePrice(price)
-                        .maxCapacity(r.getMaxCapacity())
-                        .areaM2(r.getAreaM2())
-                        .availableRoomCount(r.getAvailableRoomCount())
-                        .primaryImageUrl(r.getPrimaryImageUrl())
-                        .detailUrl("/rooms/" + r.getId())
-                        .build());
+                    ChatbotRoomSuggestionDTO suggestion = roomTypeMapper.toChatbotSuggestionDto(r);
+                    suggestedRooms.add(suggestion);
+                    BigDecimal price = suggestion.getEffectivePrice();
                     ctx.append(String.format(
                         "- Hạng phòng: %s | Chi nhánh: %s (%s) | Giá: %s VNĐ/đêm | Sức chứa: %s người | Diện tích: %s m² | Còn trống: %d phòng%n",
                         r.getTypeName(), r.getBranchName(), r.getBranchCity(), formatMoney(price),
