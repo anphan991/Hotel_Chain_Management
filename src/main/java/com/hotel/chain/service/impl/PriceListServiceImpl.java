@@ -1,9 +1,11 @@
 package com.hotel.chain.service.impl;
 
+import com.hotel.chain.dto.request.PriceListFormRequest;
 import com.hotel.chain.entity.HotelBranch;
 import com.hotel.chain.entity.PriceList;
 import com.hotel.chain.entity.RoomType;
 import com.hotel.chain.exception.ResourceNotFoundException;
+import com.hotel.chain.mapper.RoomTypeMapper;
 import com.hotel.chain.repository.HotelBranchRepository;
 import com.hotel.chain.repository.PriceListRepository;
 import com.hotel.chain.repository.RoomTypeRepository;
@@ -24,6 +26,7 @@ public class PriceListServiceImpl implements PriceListService {
     private final PriceListRepository priceListRepository;
     private final RoomTypeRepository roomTypeRepository;
     private final HotelBranchRepository branchRepository;
+    private final RoomTypeMapper roomTypeMapper;
 
     @Override
     @Transactional(readOnly = true)
@@ -38,7 +41,7 @@ public class PriceListServiceImpl implements PriceListService {
     }
 
     @Override
-    public PriceList savePriceList(Long branchId, com.hotel.chain.dto.request.PriceListFormRequest form) {
+    public PriceList savePriceList(Long branchId, PriceListFormRequest form) {
         HotelBranch branch = branchRepository.findById(branchId)
             .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy chi nhánh ID: " + branchId));
 
@@ -49,17 +52,10 @@ public class PriceListServiceImpl implements PriceListService {
         if (form.getId() != null) {
             priceList = priceListRepository.findById(form.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bảng giá ID: " + form.getId()));
+            roomTypeMapper.updatePriceList(priceList, roomType, form);
         } else {
-            priceList = new PriceList();
-            priceList.setBranch(branch);
+            priceList = roomTypeMapper.toNewPriceList(branch, roomType, form);
         }
-
-        priceList.setRoomType(roomType);
-        priceList.setPriceName(form.getPriceName().trim());
-        priceList.setStartDate(form.getStartDate());
-        priceList.setEndDate(form.getEndDate());
-        priceList.setPrice(form.getPrice());
-        priceList.setIsActive(form.getIsActive() != null ? form.getIsActive() : true);
 
         return priceListRepository.save(priceList);
     }
