@@ -4,8 +4,12 @@ import com.hotel.chain.dto.request.RoomSearchFilterRequest;
 import com.hotel.chain.dto.response.BranchSummaryDTO;
 import com.hotel.chain.dto.response.RoomTypeDetailDTO;
 import com.hotel.chain.dto.response.RoomTypeSearchResultDTO;
+import com.hotel.chain.entity.PriceList;
+import com.hotel.chain.entity.RoomType;
 import com.hotel.chain.exception.InvalidDateRangeException;
 import com.hotel.chain.repository.NewsletterSubscriberRepository;
+import com.hotel.chain.repository.PriceListRepository;
+import com.hotel.chain.repository.RoomTypeRepository;
 import com.hotel.chain.service.I18nTextService;
 import com.hotel.chain.service.QrInvoiceService;
 import com.hotel.chain.service.RoomSearchService;
@@ -55,6 +59,12 @@ class PublicPortalControllerTest {
 
     @Autowired
     private NewsletterSubscriberRepository newsletterSubscriberRepository;
+
+    @Autowired
+    private RoomTypeRepository roomTypeRepository;
+
+    @Autowired
+    private PriceListRepository priceListRepository;
 
     @Autowired
     private AsyncEmailSender asyncEmailSender;
@@ -145,53 +155,70 @@ class PublicPortalControllerTest {
         assertThat(danangBranches).isNotEmpty();
         Long danangId = danangBranches.get(0).getId();
 
-        LocalDate checkIn = LocalDate.of(2026, 12, 20);
-        LocalDate checkOut = LocalDate.of(2026, 12, 22);
-
-        RoomSearchFilterRequest filter = RoomSearchFilterRequest.builder()
-            .branchId(danangId)
-            .checkIn(checkIn)
-            .checkOut(checkOut)
-            .numGuests(2)
-            .build();
-
-        Page<RoomTypeSearchResultDTO> page = roomSearchService.searchAvailableRoomTypes(filter);
-        assertThat(page.getContent()).isNotEmpty();
-
-        RoomTypeSearchResultDTO supRoom = page.getContent().stream()
+        RoomType dnSupType = roomTypeRepository.findByBranchId(danangId).stream()
             .filter(r -> "DN-SUP".equals(r.getTypeCode()))
             .findFirst()
             .orElseThrow();
-        assertThat(supRoom.isHasSeasonalPrice()).isTrue();
-        assertThat(supRoom.getEffectivePrice()).isEqualByComparingTo(new BigDecimal("1450000.00"));
-        assertThat(supRoom.getMemberPrice()).isEqualByComparingTo(new BigDecimal("1233000"));
-        assertThat(supRoom.getTotalNights()).isEqualTo(2L);
-        assertThat(supRoom.getEstimatedTotalPrice()).isEqualByComparingTo(new BigDecimal("2900000.00"));
-        assertThat(supRoom.getRequiredDeposit()).isEqualByComparingTo(new BigDecimal("1450000.00"));
+        LocalDate checkIn = LocalDate.now().plusYears(2);
+        LocalDate checkOut = checkIn.plusDays(2);
+        PriceList seasonalPrice = priceListRepository.save(PriceList.builder()
+            .branch(dnSupType.getBranch())
+            .roomType(dnSupType)
+            .priceName("Festive Season Future Test")
+            .startDate(checkIn)
+            .endDate(checkOut)
+            .price(new BigDecimal("1450000.00"))
+            .isActive(true)
+            .build());
 
-        mockMvc.perform(get("/rooms")
-                .param("branchId", danangId.toString())
-                .param("checkIn", "2026-12-20")
-                .param("checkOut", "2026-12-22")
-                .param("numGuests", "2"))
-            .andExpect(status().isOk())
-            .andExpect(view().name("public/rooms/list"))
-            .andExpect(model().attributeExists("roomPage", "rooms", "filter"));
+        try {
+            RoomSearchFilterRequest filter = RoomSearchFilterRequest.builder()
+                .branchId(danangId)
+                .checkIn(checkIn)
+                .checkOut(checkOut)
+                .numGuests(2)
+                .build();
+
+            Page<RoomTypeSearchResultDTO> page = roomSearchService.searchAvailableRoomTypes(filter);
+            assertThat(page.getContent()).isNotEmpty();
+
+            RoomTypeSearchResultDTO supRoom = page.getContent().stream()
+                .filter(r -> "DN-SUP".equals(r.getTypeCode()))
+                .findFirst()
+                .orElseThrow();
+            assertThat(supRoom.isHasSeasonalPrice()).isTrue();
+            assertThat(supRoom.getEffectivePrice()).isEqualByComparingTo(new BigDecimal("1450000.00"));
+            assertThat(supRoom.getMemberPrice()).isEqualByComparingTo(new BigDecimal("1233000"));
+            assertThat(supRoom.getTotalNights()).isEqualTo(2L);
+            assertThat(supRoom.getEstimatedTotalPrice()).isEqualByComparingTo(new BigDecimal("2900000.00"));
+            assertThat(supRoom.getRequiredDeposit()).isEqualByComparingTo(new BigDecimal("1450000.00"));
+
+            mockMvc.perform(get("/rooms")
+                    .param("branchId", danangId.toString())
+                    .param("checkIn", checkIn.toString())
+                    .param("checkOut", checkOut.toString())
+                    .param("numGuests", "2"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("public/rooms/list"))
+                .andExpect(model().attributeExists("roomPage", "rooms", "filter"));
+        } finally {
+            priceListRepository.deleteById(seasonalPrice.getId());
+        }
     }
 
     @Test
     @DisplayName("UC05 Exception Flow 2a: Ngày trả phòng nhỏ hơn hoặc bằng ngày nhận phòng báo lỗi")
     void validateDateRangeShouldRejectInvalidDates() throws Exception {
-        LocalDate checkIn = LocalDate.of(2026, 12, 25);
-        LocalDate checkOut = LocalDate.of(2026, 12, 24);
+        LocalDate checkIn = LocalDate.now().plusDays(5);
+        LocalDate checkOut = LocalDate.now().plusDays(4);
 
         assertThatThrownBy(() -> roomSearchService.validateDateRange(checkIn, checkOut))
             .isInstanceOf(InvalidDateRangeException.class)
             .hasMessageContaining("Ngày trả phòng phải sau ngày nhận phòng");
 
         mockMvc.perform(get("/api/public/rooms/search")
-                .param("checkIn", "2026-12-25")
-                .param("checkOut", "2026-12-24"))
+                .param("checkIn", checkIn.toString())
+                .param("checkOut", checkOut.toString()))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.success").value(false))
             .andExpect(jsonPath("$.errorCode").value("VALIDATION_FAILED"));
@@ -204,8 +231,9 @@ class PublicPortalControllerTest {
         assertThat(featured).isNotEmpty();
         Long roomTypeId = featured.get(0).getId();
 
+        LocalDate checkIn = LocalDate.now().plusDays(5);
         RoomTypeDetailDTO detail = roomSearchService.getRoomTypeDetail(
-            roomTypeId, LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 22), 2
+            roomTypeId, checkIn, checkIn.plusDays(2), 2
         );
         assertThat(detail.getAmenities()).isNotEmpty();
         assertThat(detail.getImages()).isNotEmpty();
