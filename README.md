@@ -1,85 +1,209 @@
-# 🏨 UTEHotel - Hệ Thống Quản Lý Chuỗi Khách Sạn
+# UTEHotel - Hệ thống quản lý chuỗi khách sạn
 
-> **Đề tài môn học:** Lập trình Web & Kỹ nghệ Phần mềm (WEPR / CNPM) - Trường Đại học Sư phạm Kỹ thuật TP.HCM (HCMUTE).  
-> **Kiến trúc:** Monolith Spring Boot 3-Tier (Server-Side Rendering với Thymeleaf) kết hợp REST API AJAX, WebSocket STOMP và Cloud Services.
+Ứng dụng web quản lý chuỗi khách sạn đa chi nhánh UTEHotel, hỗ trợ tìm kiếm phòng, online booking giữ chỗ 15 phút, deposit payment 50% qua PayOS VietQR, tích điểm loyalty và membership tier, vận hành Front Office, điều phối Housekeeping qua WebSocket, report doanh thu chi nhánh và quản trị toàn chuỗi.
 
----
-
-## 🌟 Giới Thiệu Dự Án
-
-Website quản lý **chuỗi khách sạn UTEHotel** (hỗ trợ nhiều chi nhánh trên toàn quốc):
-- **Khách vãng lai (Guest) & Khách hàng (User):** Tìm kiếm phòng trống theo ngày và chi nhánh, xem chi tiết tiện nghi, đặt phòng và thanh toán đặt cọc trực tuyến qua VietQR PayOS, xem lịch sử và đánh giá sau lưu trú.
-- **Lễ tân chi nhánh (Receptionist):** Giao diện máy tính chuyên dụng với Sơ đồ phòng trực quan Realtime Room Grid (WebSocket STOMP), thủ tục Check-in (đối chiếu CCCD, gán phòng), ghi nhận dịch vụ minibar, Check-out quyết toán và in hóa đơn VAT.
-- **Quản lý chi nhánh (Manager):** Quản lý danh mục phòng, thiết lập bảng giá linh hoạt theo mùa vụ/lễ tết, quản lý dịch vụ chi nhánh, xem báo cáo doanh thu & công suất phòng biểu đồ Chart.js.
-- **Quản trị viên (Admin):** Quản trị chuỗi chi nhánh toàn quốc, cấp quyền tài khoản nhân sự, kiểm duyệt đánh giá, xem báo cáo so sánh doanh thu các chi nhánh.
-- **Trợ lý ảo Chatbot AI:** Tích hợp Google Gemini API tư vấn chọn phòng và giải đáp chính sách khách sạn 24/7.
+Hệ thống được xây dựng trên nền tảng Spring Boot 3.3.5 (Java 17), Thymeleaf, Spring Security 6, Spring Data JPA và WebSocket STOMP.
 
 ---
 
-## 🛠️ Công Nghệ Sử Dụng
+## Tổng quan dự án
 
-- **Backend:** Spring Boot 3.3 (Java 17), Spring MVC, Spring Data JPA, Spring Security 6.
-- **Frontend:** Thymeleaf + Layout Dialect, Bootstrap 5, Bootstrap Icons, JavaScript (Fetch API, SockJS, STOMP.js, Chart.js).
-- **Cơ sở dữ liệu:** Đa hệ quản trị CSDL qua Spring Profiles (`postgresql` / `mysql` / `sqlserver`).
-- **Bảo mật:** JWT (jjwt 0.12) lưu trong Cookie `HttpOnly` cho Web views và Header `Bearer` cho REST API `/api/**`.
-- **Realtime:** WebSocket STOMP qua SockJS fallback (cập nhật màu sắc sơ đồ phòng tức thì).
-- **Lưu trữ đám mây:** Cloudinary CDN (tải lên và quản lý ảnh phòng, ảnh chi nhánh, avatar; tự động fallback lưu cục bộ `/uploads/**` khi chưa cấu hình Cloudinary).
-- **Cổng thanh toán:** PayOS (thanh toán cọc 50% quét mã VietQR tự động qua Webhook callback, giữ phòng 15 phút).
-- **Trí tuệ nhân tạo:** Google Gemini 2.5 Flash API (`gemini-2.5-flash` + `ChatbotGuardrail` tư vấn phòng).
-- **DevOps:** Docker, Docker Compose, Maven Wrapper.
+Toàn bộ dữ liệu nghiệp vụ được tổ chức theo cấu trúc: chuỗi khách sạn -> branch -> room type -> room, gắn với price list, service, booking, invoice và payment của từng chi nhánh:
 
----
+- **3 branch mẫu được seed tự động:** UTEHotel Heritage Hà Nội (`CN-HANOI`), UTEHotel Sanctuary Đà Nẵng (`CN-DANANG`) và UTEHotel Riverside Sài Gòn (`CN-SAIGON`).
+- **4 membership tier:** `STANDARD` (0%), `SILVER` (5%), `GOLD` (10%) và `PLATINUM` (15%), hỗ trợ chain-wide policy, branch override, tích lũy và redeem loyalty points, service credit, flexible check-in/check-out hours và ưu tiên upgrade phòng.
+- **Đa ngôn ngữ (i18n):** Hỗ trợ chuyển đổi UI tiếng Việt và tiếng Anh (`?lang=vi` hoặc `?lang=en`) qua cookie `UTEHOTEL_LANG`.
 
-## 🚀 Hướng Dẫn Cài Đặt & Khởi Chạy Nhanh
+### Luồng booking, deposit payment và lưu trú
 
-```bash
-# 1. Sao chép file cấu hình môi trường mẫu
-cp .env.example .env
+```mermaid
+flowchart LR
+    Search["Tìm room trống<br/>(branch, ngày, số khách)"]
+    Hold["Room hold 15 phút<br/>Tạo booking PENDING"]
+    PayOS["Deposit payment 50%<br/>PayOS VietQR / Sandbox"]
+    Confirmed["Booking CONFIRMED<br/>Tạo Invoice, Payment, QR"]
+    Cancel["Booking CANCELLED<br/>Refund points (mốc 48h trước check-in)"]
+    Stay["Front Office Check-in<br/>Gán phòng, ghi nhận service usage"]
+    Out["Check-out<br/>Settlement PDF, cộng loyalty points, review"]
 
-# 2. Khởi chạy cơ sở dữ liệu qua Docker Compose (mặc định PostgreSQL)
-docker compose -f docker/docker-compose.yml up -d postgres
-
-# 3. Chạy ứng dụng Spring Boot bằng Maven Wrapper
-./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres
-# (Hoặc dùng profile: -Dspring-boot.run.profiles=mysql hoặc sqlserver)
+    Search --> Hold
+    Hold -->|Hết hạn hold hoặc hủy| Cancel
+    Hold --> PayOS
+    PayOS -->|Webhook / status sync| Confirmed
+    Confirmed -->|Online cancel| Cancel
+    Confirmed --> Stay
+    Stay --> Out
 ```
 
-- **Website truy cập tại:** `http://localhost:8080`
-- **Tài khoản demo được seed tự động bởi `DatabaseSeeder` (mật khẩu chung `123456`):**
-  - **Admin:** `admin` / `123456`
-  - **Manager:** `manager_hn` hoặc `manager_dn` / `123456`
-  - **Receptionist:** `reception_hn` hoặc `reception_dn` / `123456`
-  - **Housekeeper:** `housekeeper_hn` / `123456`
-  - **Customer:** `customer1` / `123456`
+### Vòng đời room và phối hợp Front Office với Housekeeping
+
+```mermaid
+flowchart LR
+    Ready["AVAILABLE / CLEAN<br/>Sẵn sàng đón khách"]
+    Res["RESERVED<br/>Đã giữ hoặc đặt trước"]
+    Occ["OCCUPIED<br/>Khách đang lưu trú"]
+    Dirty["DIRTY<br/>Cần dọn phòng"]
+    Cleaning["CLEANING<br/>Housekeeper đang dọn"]
+    Maint["MAINTENANCE<br/>Đang bảo trì"]
+
+    Ready -->|Online booking| Res
+    Res -->|Check-in| Occ
+    Ready -->|Walk-in booking| Occ
+    Occ -->|Check-out hoặc báo cần dọn| Dirty
+    Ready -->|Báo cần dọn| Dirty
+    Dirty -->|Housekeeper nhận dọn| Cleaning
+    Cleaning -->|Hoàn tất dọn qua /ws| Ready
+    Ready <-->|Khóa hoặc mở bảo trì| Maint
+```
+
+Mỗi khi trạng thái room hoặc yêu cầu dọn phòng thay đổi, backend broadcast message qua WebSocket STOMP (`/ws`) tới `/topic/branch/{branchId}/rooms` và `/user/queue/notifications` để màn hình Room Grid (`/reception/room-grid`) và Housekeeping dashboard (`/housekeeping/dashboard`) cập nhật ngay mà không cần reload trang.
 
 ---
 
-## 📚 Bộ Hồ Sơ Tài Liệu Dự Án (Documentation)
+## Phân hệ chức năng theo role
 
-Toàn bộ hệ thống tài liệu phân tích, thiết kế, kiến trúc và quản lý dự án được lưu trữ chi tiết trong thư mục `docs/`:
+| Role | Chức năng chính | Route chính |
+| :--- | :--- | :--- |
+| **Guest** | Xem danh sách branch, tìm kiếm và lọc room theo ngày/giá/amenity, xem review, booking lookup (QR, PDF), đăng ký newsletter, hỏi AI chatbot | `/`, `/branches/**`, `/rooms/**`, `/lookup`, `/api/chatbot/chat` |
+| **Customer** (`ROLE_CUSTOMER`) | Online booking giữ chỗ 15 phút, deposit payment 50% qua PayOS, chọn add-on service, redeem loyalty points, hủy booking theo quy tắc 48h, wishlist, gửi review kèm ảnh | `/booking/checkout`, `/booking/payment`, `/customer/bookings`, `/customer/wishlist`, `/customer/profile` |
+| **Receptionist** (`ROLE_RECEPTIONIST`) | Theo dõi Room Grid theo chi nhánh, walk-in booking, check-in đối chiếu CCCD, ghi nhận service usage, check-out settlement và in VAT invoice | `/reception/dashboard`, `/reception/room-grid`, `/reception/bookings`, `/reception/walk-in`, `/reception/check-in/{bookingId}`, `/reception/check-out/{bookingId}` |
+| **Housekeeper** (`ROLE_HOUSEKEEPER`) | Nhận notification phòng cần dọn và cập nhật trạng thái dọn phòng đồng bộ về Front Office | `/housekeeping/dashboard`, `/housekeeping/rooms/data` |
+| **Manager** (`ROLE_MANAGER`) | Quản lý room type, room, seasonal price list, branch service, staff account thuộc chi nhánh, VIP policy override, revenue chart (Chart.js) và export `.xlsx` | `/manager/dashboard`, `/manager/rooms`, `/manager/pricing`, `/manager/services`, `/manager/staff`, `/manager/vip-policy`, `/manager/reports/revenue`, `/manager/reports/revenue/export` |
+| **Admin** (`ROLE_ADMIN`) | Chain executive dashboard, quản lý branch, quản trị account và RBAC toàn hệ thống, shared catalog (amenity, service category), global VIP policy, review moderation | `/admin/dashboard`, `/admin/branches`, `/admin/accounts`, `/admin/catalog`, `/admin/vip-policy`, `/admin/reviews` |
 
-### 1. Phân Tích Yêu Cầu & Nghiệp Vụ (Requirements & Analysis)
-- [docs/PERSONA.md](docs/PERSONA.md): 6 Chân dung người dùng đại diện 4 vai trò chính (Guest, Customer, Manager, Admin) và 5 vai trò RBAC.
-- [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md): Bảng đặc tả 44 yêu cầu chức năng & phi chức năng (`REQ-001`–`REQ-044`) với tiêu chuẩn GIVEN-WHEN-THEN và MoSCoW.
-- [docs/USE_CASES.md](docs/USE_CASES.md): Danh mục chuẩn 35 Use Case (`UC01`–`UC35`), quan hệ include/extend và sơ đồ Use Case Diagram (Mermaid).
-- [docs/UC_SPECIFICATIONS.md](docs/UC_SPECIFICATIONS.md): Đặc tả chi tiết 12 trường cho toàn bộ 35 Use Case (`UC01`–`UC35`).
+---
 
-### 2. Thiết Kế Hệ Thống & Cơ Sở Dữ Liệu (System Design & Modeling)
-- [docs/ENTITY.md](docs/ENTITY.md): Mô hình thực thể nghiệp vụ (Domain Class Model) với 20 Java `@Entity` classes (+ bảng nối `room_type_amenities`) và Class Diagram (Mermaid).
-- [docs/ERD.md](docs/ERD.md): Thiết kế cơ sở dữ liệu quan hệ chuẩn hóa (21 bảng RDBMS khớp 100% `database/schema.sql`, quan hệ 1-N, 1-1, N-M, Indexes) kèm ERD Diagram (Mermaid).
-- [docs/UI_SPECIFICATION.md](docs/UI_SPECIFICATION.md): Đặc tả 41 màn hình giao diện (`AUTH`, `PUB`, `BK`, `CUST`, `FO`, `MGR`, `ADM`, `SYS`), phân loại 5 dạng màn hình, Screen Flow Diagram và đánh giá Heuristic Nielsen.
-- [docs/API_SPECIFICATION.md](docs/API_SPECIFICATION.md): Hợp đồng giao tiếp (API Contract) cho REST API (`/api/**`, gồm Chatbot AI & Upload), Spring MVC routes và WebSocket STOMP (`/ws`).
-- [docs/SEQUENCE_DIAGRAM.md](docs/SEQUENCE_DIAGRAM.md): 35 Biểu đồ tuần tự (Sequence Diagrams) khớp mã `UC01`–`UC35` bằng mã Mermaid theo chuẩn đồ án mẫu.
+## Kiến trúc và tech stack
 
-### 3. Kế Hoạch Dự Án & Quản Lý Nhóm (Project Management & Sprints)
-- [docs/ROLES.md](docs/ROLES.md): Ma trận phân công trách nhiệm (RACI Matrix) và phạm vi thư mục code độc lập cho 4 thành viên A, B, C, D.
-- [docs/SPRINT_1.md](docs/SPRINT_1.md): Kế hoạch Sprint 1 (Tuần 1 & 2) - Nền tảng cơ sở, Xác thực & Khám phá phòng.
-- [docs/SPRINT_2.md](docs/SPRINT_2.md): Kế hoạch Sprint 2 (Tuần 3 & 4) - Luồng giao dịch cốt lõi, Cọc PayOS, Check-in/out & Chatbot AI.
-- [docs/SPRINT_3.md](docs/SPRINT_3.md): Kế hoạch Sprint 3 (Tuần 5 & 6) - Realtime WebSocket STOMP, Báo cáo Chart.js & Đóng gói nghiệm thu.
+Codebase áp dụng kiến trúc 3-tier (Controller -> Service -> Repository), kết hợp tầng Mapper thuần Java (`12` class trong `com.hotel.chain.mapper`, không phụ thuộc Repository) cho việc map Entity và DTO.
 
-### 4. Hướng Dẫn Kỹ Thuật & Phát Triển (Technical Guides)
-- [docs/SETUP.md](docs/SETUP.md): Hướng dẫn thiết lập môi trường phát triển (Java 17, Docker, PostgreSQL/MySQL/SQL Server).
-- [docs/PAYOS_INTEGRATION_GUIDE.md](docs/PAYOS_INTEGRATION_GUIDE.md): Hướng dẫn cấu hình PayOS thật, Webhook HMAC và cơ chế giữ phòng 15 phút.
-- [docs/CI_CD_SETUP.md](docs/CI_CD_SETUP.md): Hướng dẫn pipeline GitHub Actions CI/CD và quy tắc bảo vệ nhánh.
-- [docs/DIRECTORY_STRUCTURE.md](docs/DIRECTORY_STRUCTURE.md): Quy ước cấu trúc thư mục mã nguồn chuẩn Spring Boot 3 tầng và phân quyền 5 vai trò RBAC.
-- [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md): Quy trình phân nhánh Gitflow, chuẩn đặt tên commit và quy tắc pull request nhóm.
+| Thành phần | Công nghệ / Thư viện | Chi tiết sử dụng trong dự án |
+| :--- | :--- | :--- |
+| **Backend** | Java 17, Spring Boot 3.3.5, Spring MVC | `30` Web MVC controllers (SSR) và `8` REST controllers (`/api/**`) |
+| **Frontend** | Thymeleaf, Layout Dialect, Bootstrap 5.3 | `63` HTML template, Fetch API, Flatpickr, Swiper, Leaflet, Chart.js |
+| **Security** | Spring Security 6, `jjwt` 0.12.6 | JWT lưu trong HttpOnly cookie `ACCESS_TOKEN` cho web view, header `Bearer` cho API |
+| **Database** | Spring Data JPA, Hibernate | `21` JPA entity; chọn PostgreSQL, MySQL hoặc SQL Server qua Spring profile; H2 cho test |
+| **WebSocket** | Spring WebSocket STOMP, SockJS | Endpoint `/ws` đồng bộ Room Grid và push notification theo chi nhánh/tài khoản |
+| **Document và Export** | ZXing 3.5.3, OpenPDF 2.0.3, JDK OOXML | Tạo QR lookup, xuất PDF invoice và export báo cáo `.xlsx` thuần JDK |
+| **Tích hợp ngoài** | PayOS API v2, Cloudinary 1.39.0, Gemini 2.5 Flash | Có fallback sang PayOS Sandbox và lưu ảnh tại `/uploads/**` khi chưa cấu hình API key |
+| **API Docs** | SpringDoc OpenAPI 2.6.0 | Swagger UI tại `/swagger-ui.html` |
+
+---
+
+## Hướng dẫn cài đặt và chạy dự án
+
+### Yêu cầu môi trường
+
+- JDK 17 trở lên
+- Docker Desktop (hoặc instance PostgreSQL, MySQL, SQL Server chạy sẵn)
+- Maven Wrapper đi kèm repo (`./mvnw` hoặc `mvnw.cmd`)
+
+### 1. Cấu hình environment variables
+
+```bash
+cp .env.example .env
+# Windows PowerShell:
+# copy .env.example .env
+```
+
+`application.yml` tự động nạp file `.env` ở thư mục gốc và file tùy chọn `src/main/resources/application-local.yml`. Cả hai file này đều được bỏ qua trong `.gitignore`.
+
+| Environment variable | Mặc định | Mục đích |
+| :--- | :--- | :--- |
+| `SPRING_PROFILES_ACTIVE` | `postgres,local` | Profile database đang dùng: `postgres`, `mysql` hoặc `sqlserver` |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | `jdbc:postgresql://localhost:5432/hotel_chain_db` | Chuỗi kết nối và thông tin đăng nhập database |
+| `SERVER_PORT` | `8080` | Cổng chạy web server |
+| `APP_BASE_URL` | `http://localhost:8080` | Base URL cho link email xác nhận, QR lookup và PayOS `returnUrl` |
+| `JWT_SECRET` | Dev fallback trong `application.yml` | Secret key ký JWT (nên đặt chuỗi >= 256 bit trên môi trường deploy) |
+| `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` | Để trống | Để trống để chạy PayOS Sandbox; điền đủ để kết nối PayOS thật |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Để trống | Để trống để lưu file upload vào thư mục `uploads/` và phục vụ tại `/uploads/**` |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | Tùy chọn | Cấu hình SMTP gửi email thật cho register confirmation, OTP forgot password và booking |
+| `GEMINI_API_KEY` | Tùy chọn | Bật phản hồi trực tiếp từ Google Gemini 2.5 Flash cho chatbot AI |
+
+### 2. Khởi chạy database và ứng dụng
+
+```bash
+# Chạy PostgreSQL qua Docker Compose (có thể thay bằng mysql hoặc sqlserver)
+docker compose -f docker/docker-compose.yml up -d postgres
+
+# Chạy ứng dụng Spring Boot (Linux / macOS)
+./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres
+
+# Chạy ứng dụng Spring Boot (Windows PowerShell)
+.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=postgres
+```
+
+Hoặc chạy full stack container (PostgreSQL cùng Spring Boot app):
+
+```bash
+docker compose -f docker/docker-compose.yml --profile full up -d --build
+```
+
+Sau khi ứng dụng khởi động:
+- Web portal: `http://localhost:8080`
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
+
+### 3. Chạy test suite
+
+Bộ test chạy độc lập bằng H2 in-memory (profile `test`), không cần kết nối database ngoài:
+
+```bash
+./mvnw -B clean verify
+```
+
+Trên Windows sử dụng JDK 22 trở lên, thêm ByteBuddy agent cho Mockito nếu cần:
+
+```powershell
+.\mvnw.cmd -B clean verify '-DargLine=-javaagent:C:/Users/<USER>/.m2/repository/net/bytebuddy/byte-buddy-agent/1.14.19/byte-buddy-agent-1.14.19.jar -XX:+EnableDynamicAgentLoading'
+```
+
+---
+
+## Tài khoản demo
+
+Khi chạy trên database trống, `DatabaseSeeder` tự động seed dữ liệu 3 chi nhánh mẫu, room type, room, service, booking mẫu và các account bên dưới (mật khẩu chung: `123456`):
+
+| Role | Username | Email | Branch |
+| :--- | :--- | :--- | :--- |
+| **Admin** | `admin` | `admin@hotelchain.vn` | Toàn chuỗi |
+| **Manager** | `manager_hn` | `manager.hn@hotelchain.vn` | Hà Nội |
+| **Manager** | `manager_dn` | `manager.dn@hotelchain.vn` | Đà Nẵng |
+| **Receptionist** | `reception_hn` | `reception.hn@hotelchain.vn` | Hà Nội |
+| **Receptionist** | `reception_dn` | `reception.dn@hotelchain.vn` | Đà Nẵng |
+| **Housekeeper** | `housekeeper_hn` | `hk.hn@hotelchain.vn` | Hà Nội |
+| **Customer** | `customer1` | `khach1@gmail.com` | Khách hàng |
+
+---
+
+## Cấu trúc thư mục và tài liệu
+
+```text
+hotel_management/
+├── database/                   # schema.sql (21 bảng), seed_data.sql (MySQL), demo/, migration/ (001-007)
+├── docker/                     # Dockerfile, docker-compose.yml (postgres, mysql, sqlserver, profile full)
+├── docs/                       # tài liệu phân tích, thiết kế hệ thống, sprint plan và hướng dẫn setup
+└── src/
+    ├── main/java/com/hotel/chain/
+    │   ├── chatbot/            # HotelChatbotService và chatbot guardrail
+    │   ├── config/             # SecurityConfig, WebMvcConfig, WebSocketConfig, DatabaseSeeder
+    │   ├── controller/         # api/ (REST) và web/ (pub, auth, customer, reception, housekeeping, manager, admin)
+    │   ├── dto/                # request/, response/, common/
+    │   ├── entity/             # 21 JPA entities, base/ và enums/
+    │   ├── exception/          # GlobalExceptionHandler và custom exceptions
+    │   ├── mapper/             # 12 Spring @Component mapper thuần Java
+    │   ├── repository/         # Spring Data JPA repositories và projections
+    │   ├── security/           # JWT provider/filter, CustomUserDetailsService, login handlers
+    │   ├── service/            # service interfaces, impl/, Excel OOXML exporter, QR và PDF invoice
+    │   ├── storage/            # CloudinaryStorageService kèm fallback local /uploads/**
+    │   └── websocket/          # cấu hình và payload đồng bộ qua STOMP
+    └── main/resources/
+        ├── i18n/               # message bundle tiếng Việt và tiếng Anh
+        ├── static/             # CSS, JS (room-grid, housekeeping, notifications, chatbot)
+        └── templates/          # 63 Thymeleaf template và fragment
+```
+
+Danh mục tài liệu trong thư mục `docs/`:
+- Phân tích nghiệp vụ: [REQUIREMENTS.md](docs/REQUIREMENTS.md), [USE_CASES.md](docs/USE_CASES.md), [UC_SPECIFICATIONS.md](docs/UC_SPECIFICATIONS.md), [PERSONA.md](docs/PERSONA.md)
+- Thiết kế hệ thống: [ENTITY.md](docs/ENTITY.md), [ERD.md](docs/ERD.md), [UI_SPECIFICATION.md](docs/UI_SPECIFICATION.md), [API_SPECIFICATION.md](docs/API_SPECIFICATION.md), [SEQUENCE_DIAGRAM.md](docs/SEQUENCE_DIAGRAM.md)
+- Setup và workflow: [SETUP.md](docs/SETUP.md), [PAYOS_INTEGRATION_GUIDE.md](docs/PAYOS_INTEGRATION_GUIDE.md), [CI_CD_SETUP.md](docs/CI_CD_SETUP.md), [DIRECTORY_STRUCTURE.md](docs/DIRECTORY_STRUCTURE.md), [GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md)
+- Kế hoạch sprint: [ROLES.md](docs/ROLES.md), [SPRINT_1.md](docs/SPRINT_1.md), [SPRINT_2.md](docs/SPRINT_2.md), [SPRINT_3.md](docs/SPRINT_3.md), [SPRINT_4.md](docs/SPRINT_4.md), [SPRINT_5.md](docs/SPRINT_5.md)
