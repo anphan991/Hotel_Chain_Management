@@ -11,6 +11,7 @@ import com.hotel.chain.entity.Customer;
 import com.hotel.chain.entity.HotelBranch;
 import com.hotel.chain.entity.Invoice;
 import com.hotel.chain.entity.LoyaltyTransaction;
+import com.hotel.chain.entity.PriceList;
 import com.hotel.chain.entity.RoomType;
 import com.hotel.chain.entity.enums.BookingStatus;
 import com.hotel.chain.entity.enums.InvoiceStatus;
@@ -24,6 +25,7 @@ import com.hotel.chain.repository.CustomerRepository;
 import com.hotel.chain.repository.HotelBranchRepository;
 import com.hotel.chain.repository.InvoiceRepository;
 import com.hotel.chain.repository.LoyaltyTransactionRepository;
+import com.hotel.chain.repository.PriceListRepository;
 import com.hotel.chain.repository.RoomTypeRepository;
 import com.hotel.chain.service.FrontOfficeService;
 import com.hotel.chain.service.MembershipService;
@@ -93,6 +95,9 @@ class TieredMembershipPolicyTest {
     private LoyaltyTransactionRepository transactionRepository;
 
     @Autowired
+    private PriceListRepository priceListRepository;
+
+    @Autowired
     private MembershipService membershipService;
 
     @Autowired
@@ -128,8 +133,8 @@ class TieredMembershipPolicyTest {
         RoomType dnSup = findRoomType("CN-DANANG", "DN-SUP");
         RoomType hnStd = findRoomType("CN-HANOI", "HN-STD");
 
-        LocalDate normalIn = LocalDate.of(2027, 2, 10);
-        LocalDate normalOut = LocalDate.of(2027, 2, 12);
+        LocalDate normalIn = LocalDate.now().plusDays(30);
+        LocalDate normalOut = normalIn.plusDays(2);
 
         // 1. Khách vãng lai -> giá tiêu chuẩn, 0% giảm giá
         String guestQuotePayload = String.format(
@@ -209,28 +214,44 @@ class TieredMembershipPolicyTest {
             .andExpect(jsonPath("$.data.tierDiscountPercent").value(10))
             .andExpect(jsonPath("$.data.serviceCreditGranted").value(200000));
 
-        // 5. Giai đoạn mùa vụ Festive Season 2026 (20-22/12/2026) -> chặn giảm %, giữ nguyên giá 1.450.000 đ/đêm,
+        // 5. Giai đoạn mùa vụ Festive Season tương lai -> chặn giảm %, giữ nguyên giá 1.450.000 đ/đêm,
         //    tặng thêm +350 điểm thưởng và 200.000 đ credit mùa vụ (tổng credit 500.000 đ)
-        String seasonalPayload = String.format(
-            "{\"roomTypeId\":%d,\"checkInDate\":\"2026-12-20\",\"checkOutDate\":\"2026-12-22\",\"quantity\":1,\"numGuests\":2}",
-            dnSup.getId()
-        );
-        mockMvc.perform(post("/api/bookings/quote")
-                .cookie(goldCookie)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(seasonalPayload))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.hasSeasonalPrice").value(true))
-            .andExpect(jsonPath("$.data.seasonalDiscountBlocked").value(true))
-            .andExpect(jsonPath("$.data.tierDiscountPercent").value(0))
-            .andExpect(jsonPath("$.data.tierDiscountAmount").value(0))
-            .andExpect(jsonPath("$.data.grossNightlyPrice").value(1450000))
-            .andExpect(jsonPath("$.data.effectiveNightlyPrice").value(1450000))
-            .andExpect(jsonPath("$.data.finalTotalAmount").value(2900000))
-            .andExpect(jsonPath("$.data.seasonalBonusPoints").value(350))
-            .andExpect(jsonPath("$.data.baseServiceCredit").value(300000))
-            .andExpect(jsonPath("$.data.seasonalBonusCredit").value(200000))
-            .andExpect(jsonPath("$.data.serviceCreditGranted").value(500000));
+        LocalDate seasonalIn = LocalDate.now().plusYears(2);
+        LocalDate seasonalOut = seasonalIn.plusDays(2);
+        PriceList seasonalPrice = priceListRepository.save(PriceList.builder()
+            .branch(dnSup.getBranch())
+            .roomType(dnSup)
+            .priceName("Festive Season Policy Test")
+            .startDate(seasonalIn)
+            .endDate(seasonalOut)
+            .price(new BigDecimal("1450000.00"))
+            .isActive(true)
+            .build());
+
+        try {
+            String seasonalPayload = String.format(
+                "{\"roomTypeId\":%d,\"checkInDate\":\"%s\",\"checkOutDate\":\"%s\",\"quantity\":1,\"numGuests\":2}",
+                dnSup.getId(), seasonalIn, seasonalOut
+            );
+            mockMvc.perform(post("/api/bookings/quote")
+                    .cookie(goldCookie)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(seasonalPayload))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.hasSeasonalPrice").value(true))
+                .andExpect(jsonPath("$.data.seasonalDiscountBlocked").value(true))
+                .andExpect(jsonPath("$.data.tierDiscountPercent").value(0))
+                .andExpect(jsonPath("$.data.tierDiscountAmount").value(0))
+                .andExpect(jsonPath("$.data.grossNightlyPrice").value(1450000))
+                .andExpect(jsonPath("$.data.effectiveNightlyPrice").value(1450000))
+                .andExpect(jsonPath("$.data.finalTotalAmount").value(2900000))
+                .andExpect(jsonPath("$.data.seasonalBonusPoints").value(350))
+                .andExpect(jsonPath("$.data.baseServiceCredit").value(300000))
+                .andExpect(jsonPath("$.data.seasonalBonusCredit").value(200000))
+                .andExpect(jsonPath("$.data.serviceCreditGranted").value(500000));
+        } finally {
+            priceListRepository.deleteById(seasonalPrice.getId());
+        }
     }
 
     @Test
@@ -245,8 +266,8 @@ class TieredMembershipPolicyTest {
         int initialPoints = beforeCust.getSafeLoyaltyPoints();
         assertThat(initialPoints).isEqualTo(650);
 
-        LocalDate checkIn = LocalDate.of(2027, 2, 10);
-        LocalDate checkOut = LocalDate.of(2027, 2, 12);
+        LocalDate checkIn = LocalDate.now().plusDays(35);
+        LocalDate checkOut = checkIn.plusDays(2);
 
         String holdPayload = String.format(
             "{\"branchId\":%d,\"roomTypeId\":%d,\"quantity\":1,\"numGuests\":2,\"checkInDate\":\"%s\",\"checkOutDate\":\"%s\",\"pointsToRedeem\":200}",
@@ -331,8 +352,8 @@ class TieredMembershipPolicyTest {
         RoomType dnSup = findRoomType("CN-DANANG", "DN-SUP");
         Cookie goldCookie = loginAs("customer1", "123456");
 
-        LocalDate checkIn = LocalDate.of(2027, 3, 10);
-        LocalDate checkOut = LocalDate.of(2027, 3, 14); // 4 đêm x 1.080.000 = 4.320.000 đ
+        LocalDate checkIn = LocalDate.now().plusDays(45);
+        LocalDate checkOut = checkIn.plusDays(4); // 4 đêm x 1.080.000 = 4.320.000 đ
 
         String holdPayload = String.format(
             "{\"branchId\":%d,\"roomTypeId\":%d,\"quantity\":1,\"numGuests\":2,\"checkInDate\":\"%s\",\"checkOutDate\":\"%s\"}",
