@@ -166,6 +166,7 @@ public class AccountProfileServiceImpl implements AccountProfileService {
         }
 
         account.setPasswordHash(passwordEncoder.encode(newPassword));
+        account.bumpTokenVersion();
         Account savedAccount = accountRepository.save(account);
         refreshSecurityPrincipal(savedAccount);
     }

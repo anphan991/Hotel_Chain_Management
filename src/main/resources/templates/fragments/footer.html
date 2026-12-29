@@ -39,10 +39,10 @@
                 <p class="small text-white-50 mb-3" style="line-height: 1.75;" th:text="#{footer.brand.desc}">
                     Chuỗi Sanctuary Resorts, Heritage Boutique Hotels và City Residences chú trọng trải nghiệm Wellness, kiến trúc bản địa và phát triển bền vững tại Việt Nam.
                 </p>
-                <div class="d-flex gap-3 fs-5">
-                    <a href="#" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
-                    <a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
-                    <a href="#" aria-label="YouTube"><i class="bi bi-youtube"></i></a>
+                <div class="d-flex flex-wrap gap-3 small">
+                    <a th:href="@{/branches}" class="text-white-50 text-decoration-none"><i class="bi bi-buildings me-1"></i>Chi nhánh</a>
+                    <a th:href="@{/rooms}" class="text-white-50 text-decoration-none"><i class="bi bi-search me-1"></i>Đặt phòng</a>
+                    <a href="mailto:concierge@utehotel.vn" class="text-white-50 text-decoration-none"><i class="bi bi-envelope me-1"></i>Liên hệ</a>
                 </div>
             </div>
             <div class="col-lg-2 col-md-6">

@@ -18,11 +18,13 @@ import com.hotel.chain.service.AuthService;
 import com.hotel.chain.service.I18nTextService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.DisabledException;
@@ -109,6 +111,7 @@ public class AuthApiController {
     public ResponseEntity<?> login(
         @Valid @RequestBody LoginRequest request,
         BindingResult bindingResult,
+        HttpServletRequest httpRequest,
         HttpServletResponse response
     ) {
         if (bindingResult.hasErrors()) {
@@ -127,11 +130,14 @@ public class AuthApiController {
                 ? jwtTokenProvider.getRefreshTokenExpirationMs()
                 : jwtTokenProvider.getAccessTokenExpirationMs();
 
-            Cookie cookie = new Cookie(jwtTokenProvider.getCookieName(), token);
-            cookie.setHttpOnly(true);
-            cookie.setPath("/");
-            cookie.setMaxAge((int) Math.max(ttlMs / 1000, 3600));
-            response.addCookie(cookie);
+            ResponseCookie cookie = ResponseCookie.from(jwtTokenProvider.getCookieName(), token)
+                .httpOnly(true)
+                .secure(httpRequest.isSecure())
+                .sameSite("Lax")
+                .path("/")
+                .maxAge(Math.max(ttlMs / 1000, 3600))
+                .build();
+            response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
 
             CustomUserDetails user = (CustomUserDetails) authentication.getPrincipal();
             Map<String, Object> userPayload = new LinkedHashMap<>();
@@ -159,13 +165,19 @@ public class AuthApiController {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<ApiResponse<Void>> logout(HttpServletResponse response) {
+    public ResponseEntity<ApiResponse<Void>> logout(
+        HttpServletRequest httpRequest,
+        HttpServletResponse response
+    ) {
         SecurityContextHolder.clearContext();
-        Cookie cookie = new Cookie(jwtTokenProvider.getCookieName(), "");
-        cookie.setHttpOnly(true);
-        cookie.setPath("/");
-        cookie.setMaxAge(0);
-        response.addCookie(cookie);
+        ResponseCookie cookie = ResponseCookie.from(jwtTokenProvider.getCookieName(), "")
+            .httpOnly(true)
+            .secure(httpRequest.isSecure())
+            .sameSite("Lax")
+            .path("/")
+            .maxAge(0)
+            .build();
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
         return ResponseEntity.ok(ApiResponse.ok("Đăng xuất thành công", null));
     }
 

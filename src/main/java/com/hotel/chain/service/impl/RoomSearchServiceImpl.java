@@ -8,6 +8,7 @@ import com.hotel.chain.entity.enums.RoomStatus;
 import com.hotel.chain.exception.InvalidDateRangeException;
 import com.hotel.chain.exception.ResourceNotFoundException;
 import com.hotel.chain.mapper.ReviewMapper;
+import com.hotel.chain.mapper.RoomTypeMapper;
 import com.hotel.chain.repository.*;
 import com.hotel.chain.service.PriceListService;
 import com.hotel.chain.service.RoomSearchService;
@@ -33,8 +34,6 @@ public class RoomSearchServiceImpl implements RoomSearchService {
     private static final Set<BookingStatus> ACTIVE_BOOKING_STATUSES =
         EnumSet.of(BookingStatus.PENDING, BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN);
 
-    private static final BigDecimal DEPOSIT_RATE = new BigDecimal("0.50");
-
     private final HotelBranchRepository branchRepository;
     private final RoomTypeRepository roomTypeRepository;
     private final RoomRepository roomRepository;
@@ -43,6 +42,7 @@ public class RoomSearchServiceImpl implements RoomSearchService {
     private final PriceListService priceListService;
     private final ReviewRepository reviewRepository;
     private final ReviewMapper reviewMapper;
+    private final RoomTypeMapper roomTypeMapper;
 
     public RoomSearchServiceImpl(
         HotelBranchRepository branchRepository,
@@ -52,7 +52,8 @@ public class RoomSearchServiceImpl implements RoomSearchService {
         RoomImageRepository roomImageRepository,
         PriceListService priceListService,
         ReviewRepository reviewRepository,
-        ReviewMapper reviewMapper
+        ReviewMapper reviewMapper,
+        RoomTypeMapper roomTypeMapper
     ) {
         this.branchRepository = branchRepository;
         this.roomTypeRepository = roomTypeRepository;
@@ -62,6 +63,7 @@ public class RoomSearchServiceImpl implements RoomSearchService {
         this.priceListService = priceListService;
         this.reviewRepository = reviewRepository;
         this.reviewMapper = reviewMapper;
+        this.roomTypeMapper = roomTypeMapper;
     }
 
     @Override
@@ -241,28 +243,13 @@ public class RoomSearchServiceImpl implements RoomSearchService {
             .filter(r -> !bookedSet.contains(r.getId()))
             .count();
 
-        PriceCalculationResult priceCalc = calculatePriceForStay(roomType, effCheckIn, effCheckOut);
+        RoomTypeMapper.PriceCalculationSnapshot priceCalc = calculatePriceForStay(roomType, effCheckIn, effCheckOut);
 
         List<RoomImage> rawImages = roomImageRepository.findByRoomTypeIdOrderByDisplayOrderAscIdAsc(roomTypeId);
-        List<RoomImageDTO> images = mapRoomImages(roomType, rawImages);
-        String primaryImageUrl = images.stream()
-            .filter(img -> Boolean.TRUE.equals(img.getIsPrimary()))
-            .map(RoomImageDTO::getImageUrl)
-            .findFirst()
-            .orElseGet(() -> images.isEmpty() ? resolveFallbackRoomImage(roomType.getTypeCode()) : images.get(0).getImageUrl());
-
-        List<AmenityDTO> amenities = mapAmenities(roomType.getAmenities());
+        List<RoomImageDTO> images = roomTypeMapper.toRoomImageDtos(roomType, rawImages);
 
         List<PriceList> seasonalList = priceListService.getPriceListsByRoomType(roomTypeId);
-        List<PriceAdjustmentDTO> seasonalDtos = seasonalList.stream()
-            .map(pl -> PriceAdjustmentDTO.builder()
-                .id(pl.getId())
-                .priceName(pl.getPriceName())
-                .startDate(pl.getStartDate())
-                .endDate(pl.getEndDate())
-                .price(pl.getPrice())
-                .build())
-            .collect(Collectors.toList());
+        List<PriceAdjustmentDTO> seasonalDtos = roomTypeMapper.toPriceAdjustmentDtos(seasonalList);
 
         List<Review> approvedReviews = reviewRepository.findAllByRoomTypeIdAndStatusWithCustomer(roomTypeId, "APPROVED");
         double avgRating = approvedReviews.isEmpty()
@@ -290,43 +277,19 @@ public class RoomSearchServiceImpl implements RoomSearchService {
             .limit(3)
             .collect(Collectors.toList());
 
-        HotelBranch branch = roomType.getBranch();
-        return RoomTypeDetailDTO.builder()
-            .id(roomType.getId())
-            .branchId(branch.getId())
-            .branchCode(branch.getBranchCode())
-            .branchName(branch.getBranchName())
-            .branchCity(branch.getCity())
-            .branchAddress(branch.getAddress())
-            .branchPhone(branch.getPhone())
-            .branchEmail(branch.getEmail())
-            .branchStarRating(branch.getStarRating() != null ? branch.getStarRating() : 5)
-            .typeCode(roomType.getTypeCode())
-            .typeName(roomType.getTypeName())
-            .maxCapacity(roomType.getMaxCapacity())
-            .numBeds(roomType.getNumBeds())
-            .areaM2(roomType.getAreaM2() != null ? roomType.getAreaM2() : 30)
-            .description(roomType.getDescription())
-            .basePrice(roomType.getBasePrice())
-            .effectivePrice(priceCalc.effectiveNightlyPrice)
-            .memberPrice(calculateMemberRate(priceCalc.effectiveNightlyPrice))
-            .hasSeasonalPrice(priceCalc.hasSeasonalPrice)
-            .seasonalPriceName(priceCalc.seasonalPriceName)
-            .totalNights(priceCalc.totalNights)
-            .estimatedTotalPrice(priceCalc.totalPrice)
-            .requiredDeposit(priceCalc.totalPrice.multiply(DEPOSIT_RATE).setScale(2, RoundingMode.HALF_UP))
-            .availableRoomCount(availableCount)
-            .totalRoomCount(operationalRooms.size())
-            .primaryImageUrl(primaryImageUrl)
-            .images(images)
-            .amenities(amenities)
-            .seasonalPrices(seasonalDtos)
-            .averageRating(avgRating)
-            .reviewCount(approvedReviews.size())
-            .ratingCounts(ratingCounts)
-            .ratingPercentages(ratingPercentages)
-            .relatedRoomTypes(related)
-            .build();
+        return roomTypeMapper.toDetailDto(
+            roomType,
+            priceCalc,
+            availableCount,
+            operationalRooms.size(),
+            images,
+            seasonalDtos,
+            avgRating,
+            approvedReviews.size(),
+            ratingCounts,
+            ratingPercentages,
+            related
+        );
     }
 
     @Override
@@ -358,13 +321,7 @@ public class RoomSearchServiceImpl implements RoomSearchService {
     @Cacheable("activeAmenities")
     public List<AmenityDTO> getAllActiveAmenities() {
         return amenityRepository.findByIsActiveTrueOrderByIdAsc().stream()
-            .map(a -> AmenityDTO.builder()
-                .id(a.getId())
-                .amenityCode(a.getAmenityCode())
-                .amenityName(a.getAmenityName())
-                .iconClass(a.getIconClass() != null ? a.getIconClass() : "bi-check-circle")
-                .description(a.getDescription())
-                .build())
+            .map(roomTypeMapper::toAmenityDto)
             .collect(Collectors.toList());
     }
 
@@ -464,60 +421,33 @@ public class RoomSearchServiceImpl implements RoomSearchService {
 
             LocalDate calcCheckIn = hasValidDateRange ? filter.getCheckIn() : LocalDate.now();
             LocalDate calcCheckOut = hasValidDateRange ? filter.getCheckOut() : calcCheckIn.plusDays(1);
-            PriceCalculationResult priceCalc = calculatePriceForStay(rt, calcCheckIn, calcCheckOut);
+            RoomTypeMapper.PriceCalculationSnapshot priceCalc = calculatePriceForStay(rt, calcCheckIn, calcCheckOut);
 
             // Filter by price range against effective nightly price
-            if (filter.getMinPrice() != null && priceCalc.effectiveNightlyPrice.compareTo(filter.getMinPrice()) < 0) {
+            if (filter.getMinPrice() != null && priceCalc.effectiveNightlyPrice().compareTo(filter.getMinPrice()) < 0) {
                 continue;
             }
-            if (filter.getMaxPrice() != null && priceCalc.effectiveNightlyPrice.compareTo(filter.getMaxPrice()) > 0) {
+            if (filter.getMaxPrice() != null && priceCalc.effectiveNightlyPrice().compareTo(filter.getMaxPrice()) > 0) {
                 continue;
             }
 
             List<RoomImage> rtImages = imagesByRoomType.getOrDefault(rt.getId(), Collections.emptyList());
-            List<RoomImageDTO> mappedImages = mapRoomImages(rt, rtImages);
-            String primaryImg = mappedImages.stream()
-                .filter(img -> Boolean.TRUE.equals(img.getIsPrimary()))
-                .map(RoomImageDTO::getImageUrl)
-                .findFirst()
-                .orElseGet(() -> mappedImages.isEmpty() ? resolveFallbackRoomImage(rt.getTypeCode()) : mappedImages.get(0).getImageUrl());
+            List<RoomImageDTO> mappedImages = roomTypeMapper.toRoomImageDtos(rt, rtImages);
 
             List<Review> rtReviews = reviewsByRoomType.getOrDefault(rt.getId(), Collections.emptyList());
             double avgRating = rtReviews.isEmpty()
                 ? 5.0
                 : Math.round(rtReviews.stream().mapToInt(Review::getRatingStars).average().orElse(5.0) * 10.0) / 10.0;
 
-            HotelBranch branch = rt.getBranch();
-            results.add(RoomTypeSearchResultDTO.builder()
-                .id(rt.getId())
-                .branchId(branch.getId())
-                .branchCode(branch.getBranchCode())
-                .branchName(branch.getBranchName())
-                .branchCity(branch.getCity())
-                .branchAddress(branch.getAddress())
-                .branchStarRating(branch.getStarRating() != null ? branch.getStarRating() : 5)
-                .typeCode(rt.getTypeCode())
-                .typeName(rt.getTypeName())
-                .maxCapacity(rt.getMaxCapacity())
-                .numBeds(rt.getNumBeds())
-                .areaM2(rt.getAreaM2() != null ? rt.getAreaM2() : 30)
-                .description(rt.getDescription())
-                .basePrice(rt.getBasePrice())
-                .effectivePrice(priceCalc.effectiveNightlyPrice)
-                .memberPrice(calculateMemberRate(priceCalc.effectiveNightlyPrice))
-                .hasSeasonalPrice(priceCalc.hasSeasonalPrice)
-                .seasonalPriceName(priceCalc.seasonalPriceName)
-                .totalNights(priceCalc.totalNights)
-                .estimatedTotalPrice(priceCalc.totalPrice)
-                .requiredDeposit(priceCalc.totalPrice.multiply(DEPOSIT_RATE).setScale(2, RoundingMode.HALF_UP))
-                .availableRoomCount(availableRooms)
-                .totalRoomCount(totalRooms)
-                .primaryImageUrl(primaryImg)
-                .imageUrls(mappedImages.stream().map(RoomImageDTO::getImageUrl).collect(Collectors.toList()))
-                .amenities(mapAmenities(rt.getAmenities()))
-                .averageRating(avgRating)
-                .reviewCount(rtReviews.size())
-                .build());
+            results.add(roomTypeMapper.toSearchResultDto(
+                rt,
+                priceCalc,
+                availableRooms,
+                totalRooms,
+                mappedImages,
+                avgRating,
+                rtReviews.size()
+            ));
         }
 
         sortSearchResults(results, filter.getSortBy());
@@ -537,14 +467,14 @@ public class RoomSearchServiceImpl implements RoomSearchService {
         }
     }
 
-    private PriceCalculationResult calculatePriceForStay(RoomType roomType, LocalDate checkIn, LocalDate checkOut) {
+    private RoomTypeMapper.PriceCalculationSnapshot calculatePriceForStay(RoomType roomType, LocalDate checkIn, LocalDate checkOut) {
         long nights = Math.max(1, ChronoUnit.DAYS.between(checkIn, checkOut));
         List<PriceList> activeSeasonalPrices = priceListService.getPriceListsByRoomType(roomType.getId());
 
         if (activeSeasonalPrices.isEmpty()) {
             BigDecimal nightly = roomType.getBasePrice();
             BigDecimal total = nightly.multiply(BigDecimal.valueOf(nights));
-            return new PriceCalculationResult(nightly, total, nights, false, null);
+            return new RoomTypeMapper.PriceCalculationSnapshot(nightly, total, nights, false, null);
         }
 
         BigDecimal total = BigDecimal.ZERO;
@@ -570,72 +500,7 @@ public class RoomSearchServiceImpl implements RoomSearchService {
         }
 
         BigDecimal effectiveNightly = total.divide(BigDecimal.valueOf(nights), 2, RoundingMode.HALF_UP);
-        return new PriceCalculationResult(effectiveNightly, total, nights, hasSeasonal, seasonalName);
-    }
-
-    private List<AmenityDTO> mapAmenities(Set<Amenity> amenities) {
-        if (amenities == null || amenities.isEmpty()) {
-            return Collections.emptyList();
-        }
-        return amenities.stream()
-            .filter(a -> !Boolean.FALSE.equals(a.getIsActive()))
-            .sorted(Comparator.comparing(Amenity::getId))
-            .map(a -> AmenityDTO.builder()
-                .id(a.getId())
-                .amenityCode(a.getAmenityCode())
-                .amenityName(a.getAmenityName())
-                .iconClass(a.getIconClass() != null ? a.getIconClass() : "bi-check-circle")
-                .description(a.getDescription())
-                .build())
-            .collect(Collectors.toList());
-    }
-
-    private List<RoomImageDTO> mapRoomImages(RoomType roomType, List<RoomImage> rawImages) {
-        if (rawImages != null && !rawImages.isEmpty()) {
-            return rawImages.stream()
-                .map(img -> RoomImageDTO.builder()
-                    .id(img.getId())
-                    .imageUrl(img.getImageUrl())
-                    .caption(img.getCaption() != null ? img.getCaption() : roomType.getTypeName())
-                    .isPrimary(Boolean.TRUE.equals(img.getIsPrimary()))
-                    .displayOrder(img.getDisplayOrder() != null ? img.getDisplayOrder() : 0)
-                    .build())
-                .collect(Collectors.toList());
-        }
-        // Fallback gallery if DB does not have room_images rows for this roomType
-        String primary = resolveFallbackRoomImage(roomType.getTypeCode());
-        return List.of(
-            RoomImageDTO.builder()
-                .id(1L)
-                .imageUrl(primary)
-                .caption(roomType.getTypeName() + " - Không gian phòng ngủ chính")
-                .isPrimary(true)
-                .displayOrder(1)
-                .build(),
-            RoomImageDTO.builder()
-                .id(2L)
-                .imageUrl("https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1000&q=80")
-                .caption(roomType.getTypeName() + " - Góc thư giãn cùng tầm nhìn")
-                .isPrimary(false)
-                .displayOrder(2)
-                .build(),
-            RoomImageDTO.builder()
-                .id(3L)
-                .imageUrl("https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=1000&q=80")
-                .caption(roomType.getTypeName() + " - Phòng tắm cẩm thạch cao cấp")
-                .isPrimary(false)
-                .displayOrder(3)
-                .build()
-        );
-    }
-
-    private BigDecimal calculateMemberRate(BigDecimal effectivePrice) {
-        if (effectivePrice == null) {
-            return BigDecimal.ZERO;
-        }
-        return effectivePrice.multiply(new BigDecimal("0.85"))
-            .divide(new BigDecimal("1000"), 0, RoundingMode.HALF_UP)
-            .multiply(new BigDecimal("1000"));
+        return new RoomTypeMapper.PriceCalculationSnapshot(effectiveNightly, total, nights, hasSeasonal, seasonalName);
     }
 
     private double[] resolveBranchCoordinates(HotelBranch branch) {
@@ -694,41 +559,5 @@ public class RoomSearchServiceImpl implements RoomSearchService {
             return "https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?auto=format&fit=crop&w=1000&q=80";
         }
         return "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1000&q=80";
-    }
-
-    private String resolveFallbackRoomImage(String typeCode) {
-        String code = typeCode != null ? typeCode.toUpperCase() : "";
-        if (code.contains("VIL")) {
-            return "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1000&q=80";
-        }
-        if (code.contains("SUI")) {
-            return "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1000&q=80";
-        }
-        if (code.contains("DLX") || code.contains("SUP")) {
-            return "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1000&q=80";
-        }
-        return "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=1000&q=80";
-    }
-
-    private static class PriceCalculationResult {
-        private final BigDecimal effectiveNightlyPrice;
-        private final BigDecimal totalPrice;
-        private final long totalNights;
-        private final boolean hasSeasonalPrice;
-        private final String seasonalPriceName;
-
-        private PriceCalculationResult(
-            BigDecimal effectiveNightlyPrice,
-            BigDecimal totalPrice,
-            long totalNights,
-            boolean hasSeasonalPrice,
-            String seasonalPriceName
-        ) {
-            this.effectiveNightlyPrice = effectiveNightlyPrice;
-            this.totalPrice = totalPrice;
-            this.totalNights = totalNights;
-            this.hasSeasonalPrice = hasSeasonalPrice;
-            this.seasonalPriceName = seasonalPriceName;
-        }
     }
 }

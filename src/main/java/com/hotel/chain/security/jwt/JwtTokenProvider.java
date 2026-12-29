@@ -1,5 +1,6 @@
 package com.hotel.chain.security.jwt;
 
+import com.hotel.chain.security.CustomUserDetails;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
@@ -41,25 +42,30 @@ public class JwtTokenProvider {
         String roles = authentication.getAuthorities().stream()
             .map(GrantedAuthority::getAuthority)
             .collect(Collectors.joining(","));
+        Integer tokenVersion = authentication.getPrincipal() instanceof CustomUserDetails custom
+            ? custom.getTokenVersion()
+            : null;
         long ttl = rememberMe ? refreshTokenExpirationMs : accessTokenExpirationMs;
-        return buildJwt(username, roles, ttl);
+        return buildJwt(username, roles, tokenVersion, ttl);
     }
 
     public String generateToken(String username, String role, boolean rememberMe) {
         long ttl = rememberMe ? refreshTokenExpirationMs : accessTokenExpirationMs;
-        return buildJwt(username, role, ttl);
+        return buildJwt(username, role, null, ttl);
     }
 
-    private String buildJwt(String subject, String roles, long ttlMs) {
+    private String buildJwt(String subject, String roles, Integer tokenVersion, long ttlMs) {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + ttlMs);
-        return Jwts.builder()
+        var builder = Jwts.builder()
             .subject(subject)
             .claim("roles", roles)
             .issuedAt(now)
-            .expiration(expiry)
-            .signWith(secretKey)
-            .compact();
+            .expiration(expiry);
+        if (tokenVersion != null) {
+            builder.claim("tv", tokenVersion);
+        }
+        return builder.signWith(secretKey).compact();
     }
 
     public String getUsernameFromToken(String token) {
@@ -69,6 +75,16 @@ public class JwtTokenProvider {
             .parseSignedClaims(token)
             .getPayload();
         return claims.getSubject();
+    }
+
+    public Integer getTokenVersionFromToken(String token) {
+        Claims claims = Jwts.parser()
+            .verifyWith(secretKey)
+            .build()
+            .parseSignedClaims(token)
+            .getPayload();
+        Object rawTv = claims.get("tv");
+        return rawTv instanceof Number num ? num.intValue() : null;
     }
 
     public boolean validateToken(String token) {

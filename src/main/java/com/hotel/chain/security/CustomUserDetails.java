@@ -19,6 +19,7 @@ public class CustomUserDetails implements UserDetails {
     private final Role role;
     private final Long branchId;
     private final String avatarUrl;
+    private final int tokenVersion;
     private final boolean active;
     private final Collection<? extends GrantedAuthority> authorities;
 
@@ -31,6 +32,7 @@ public class CustomUserDetails implements UserDetails {
         this.role = account.getRole();
         this.branchId = account.getBranch() != null ? account.getBranch().getId() : null;
         this.avatarUrl = account.getAvatarUrl();
+        this.tokenVersion = account.getSafeTokenVersion();
         this.active = Boolean.TRUE.equals(account.getIsActive());
         this.authorities = List.of(new SimpleGrantedAuthority(account.getRole().name()));
     }
@@ -57,6 +59,10 @@ public class CustomUserDetails implements UserDetails {
 
     public String getAvatarUrl() {
         return avatarUrl;
+    }
+
+    public int getTokenVersion() {
+        return tokenVersion;
     }
 
     @Override

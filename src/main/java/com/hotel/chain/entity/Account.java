@@ -57,4 +57,24 @@ public class Account extends BaseEntity {
 
     @Column(name = "password_reset_token_expires_at")
     private LocalDateTime passwordResetTokenExpiresAt;
+
+    @Column(name = "password_reset_attempts")
+    @Builder.Default
+    private Integer passwordResetAttempts = 0;
+
+    @Column(name = "token_version")
+    @Builder.Default
+    private Integer tokenVersion = 0;
+
+    public int getSafePasswordResetAttempts() {
+        return passwordResetAttempts != null ? passwordResetAttempts : 0;
+    }
+
+    public int getSafeTokenVersion() {
+        return tokenVersion != null ? tokenVersion : 0;
+    }
+
+    public void bumpTokenVersion() {
+        this.tokenVersion = getSafeTokenVersion() + 1;
+    }
 }

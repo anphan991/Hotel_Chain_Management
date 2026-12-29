@@ -22,16 +22,24 @@ public interface HotelServiceRepository extends JpaRepository<HotelService, Long
         JOIN FETCH hs.branch b
         WHERE b.id = :branchId
           AND (:categoryId IS NULL OR c.id = :categoryId)
-          AND (:keyword IS NULL OR :keyword = ''
-               OR LOWER(hs.serviceName) LIKE LOWER(CONCAT('%', :keyword, '%'))
-               OR LOWER(hs.serviceCode) LIKE LOWER(CONCAT('%', :keyword, '%')))
+          AND (:hasKeyword = false
+               OR LOWER(hs.serviceName) LIKE CONCAT('%', :keywordLower, '%')
+               OR LOWER(hs.serviceCode) LIKE CONCAT('%', :keywordLower, '%'))
         ORDER BY c.id ASC, hs.id ASC
         """)
-    List<HotelService> findByBranchWithFilter(
+    List<HotelService> findByBranchWithFilterInternal(
         @Param("branchId") Long branchId,
         @Param("categoryId") Long categoryId,
-        @Param("keyword") String keyword
+        @Param("hasKeyword") boolean hasKeyword,
+        @Param("keywordLower") String keywordLower
     );
+
+    default List<HotelService> findByBranchWithFilter(Long branchId, Long categoryId, String keyword) {
+        String safeKeyword = (keyword != null && !keyword.isBlank())
+            ? keyword.trim().toLowerCase(java.util.Locale.ROOT)
+            : "";
+        return findByBranchWithFilterInternal(branchId, categoryId, !safeKeyword.isEmpty(), safeKeyword);
+    }
 
     @Query("""
         SELECT hs

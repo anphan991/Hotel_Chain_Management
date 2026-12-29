@@ -5,6 +5,7 @@ import com.hotel.chain.exception.FrontOfficeOperationException;
 import com.hotel.chain.security.CustomUserDetails;
 import com.hotel.chain.service.FrontOfficeService;
 import com.hotel.chain.service.FrontOfficeWorkflowService;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -115,6 +116,9 @@ public class FrontOfficeWorkflowController {
 
     private void shell(Model model, CustomUserDetails user, String activeMenu, String pageTitle) {
         if (user == null) throw new FrontOfficeOperationException("Phiên đăng nhập không hợp lệ.");
+        if (user.getBranchId() == null) {
+            throw new AccessDeniedException("Tài khoản hiện tại chưa được gán chi nhánh để thao tác tại bàn lễ tân.");
+        }
         model.addAttribute("pageTitle", pageTitle);
         model.addAttribute("activeMenu", activeMenu);
         model.addAttribute("staffName", user.getFullName());

@@ -1,14 +1,17 @@
 package com.hotel.chain.service.impl;
 
+import com.hotel.chain.dto.request.PriceListFormRequest;
 import com.hotel.chain.entity.HotelBranch;
 import com.hotel.chain.entity.PriceList;
 import com.hotel.chain.entity.RoomType;
 import com.hotel.chain.exception.ResourceNotFoundException;
+import com.hotel.chain.mapper.RoomTypeMapper;
 import com.hotel.chain.repository.HotelBranchRepository;
 import com.hotel.chain.repository.PriceListRepository;
 import com.hotel.chain.repository.RoomTypeRepository;
 import com.hotel.chain.service.PriceListService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +27,7 @@ public class PriceListServiceImpl implements PriceListService {
     private final PriceListRepository priceListRepository;
     private final RoomTypeRepository roomTypeRepository;
     private final HotelBranchRepository branchRepository;
+    private final RoomTypeMapper roomTypeMapper;
 
     @Override
     @Transactional(readOnly = true)
@@ -38,43 +42,50 @@ public class PriceListServiceImpl implements PriceListService {
     }
 
     @Override
-    public PriceList savePriceList(Long branchId, com.hotel.chain.dto.request.PriceListFormRequest form) {
+    public PriceList savePriceList(Long branchId, PriceListFormRequest form) {
         HotelBranch branch = branchRepository.findById(branchId)
             .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy chi nhánh ID: " + branchId));
 
         RoomType roomType = roomTypeRepository.findById(form.getRoomTypeId())
             .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy loại phòng ID: " + form.getRoomTypeId()));
+        if (roomType.getBranch() == null || !roomType.getBranch().getId().equals(branchId)) {
+            throw new AccessDeniedException("Không có quyền thiết lập bảng giá cho hạng phòng của chi nhánh khác.");
+        }
 
         PriceList priceList;
         if (form.getId() != null) {
             priceList = priceListRepository.findById(form.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bảng giá ID: " + form.getId()));
+            if (priceList.getBranch() == null || !priceList.getBranch().getId().equals(branchId)) {
+                throw new AccessDeniedException("Không có quyền chỉnh sửa bảng giá của chi nhánh khác.");
+            }
+            roomTypeMapper.updatePriceList(priceList, roomType, form);
         } else {
-            priceList = new PriceList();
-            priceList.setBranch(branch);
+            priceList = roomTypeMapper.toNewPriceList(branch, roomType, form);
         }
-
-        priceList.setRoomType(roomType);
-        priceList.setPriceName(form.getPriceName().trim());
-        priceList.setStartDate(form.getStartDate());
-        priceList.setEndDate(form.getEndDate());
-        priceList.setPrice(form.getPrice());
-        priceList.setIsActive(form.getIsActive() != null ? form.getIsActive() : true);
 
         return priceListRepository.save(priceList);
     }
 
     @Override
-    public void togglePriceListStatus(Long id) {
+    public void togglePriceListStatus(Long branchId, Long id) {
         PriceList pl = priceListRepository.findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bảng giá"));
+        if (pl.getBranch() == null || !pl.getBranch().getId().equals(branchId)) {
+            throw new AccessDeniedException("Không có quyền thay đổi bảng giá của chi nhánh khác.");
+        }
         pl.setIsActive(!Boolean.TRUE.equals(pl.getIsActive()));
         priceListRepository.save(pl);
     }
 
     @Override
-    public void deletePriceList(Long id) {
-        priceListRepository.deleteById(id);
+    public void deletePriceList(Long branchId, Long id) {
+        PriceList pl = priceListRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bảng giá"));
+        if (pl.getBranch() == null || !pl.getBranch().getId().equals(branchId)) {
+            throw new AccessDeniedException("Không có quyền xóa bảng giá của chi nhánh khác.");
+        }
+        priceListRepository.delete(pl);
     }
 
     @Override

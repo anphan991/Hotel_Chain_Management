@@ -10,7 +10,9 @@ import com.hotel.chain.dto.response.OnlineBookingResponseDTO;
 import com.hotel.chain.dto.response.OnlineServiceOptionDTO;
 import com.hotel.chain.dto.response.SessionBookingsSummaryDTO;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Nghiệp vụ đặt phòng trực tuyến và giữ phòng tạm thời 15 phút (UC09 - Task B2.1).
@@ -35,13 +37,38 @@ public interface OnlineBookingService {
     /**
      * Lấy thông tin phiên giữ phòng đang còn hiệu lực.
      */
-    BookingHoldResponseDTO getActiveHold(String holdSessionId);
+    default BookingHoldResponseDTO getActiveHold(String holdSessionId) {
+        return getActiveHold(holdSessionId, null, Collections.emptySet());
+    }
+
+    BookingHoldResponseDTO getActiveHold(
+        String holdSessionId,
+        Long authenticatedAccountId,
+        Set<String> allowedGuestHoldIds
+    );
 
     /**
      * Tạo đơn đặt phòng trực tuyến (hoặc gộp thêm phòng vào đơn PENDING cùng chi nhánh và ngày ở)
      * với tiền cọc quy định 50%.
      */
-    OnlineBookingResponseDTO createOnlineBooking(OnlineBookingCreateRequest request, Long authenticatedAccountId);
+    default OnlineBookingResponseDTO createOnlineBooking(
+        OnlineBookingCreateRequest request,
+        Long authenticatedAccountId
+    ) {
+        return createOnlineBooking(
+            request,
+            authenticatedAccountId,
+            Collections.emptySet(),
+            Collections.emptySet()
+        );
+    }
+
+    OnlineBookingResponseDTO createOnlineBooking(
+        OnlineBookingCreateRequest request,
+        Long authenticatedAccountId,
+        Set<String> allowedGuestHoldIds,
+        Set<String> allowedGuestBookingCodes
+    );
 
     /**
      * Lấy thông tin khách hàng đang đăng nhập để tự động điền vào biểu mẫu đặt phòng.
@@ -66,16 +93,39 @@ public interface OnlineBookingService {
     /**
      * Tổng hợp toàn bộ các phòng đang chờ thanh toán (PENDING) trong phiên làm việc hoặc tài khoản.
      */
-    SessionBookingsSummaryDTO getSessionBookingsSummary(List<String> bookingCodes, Long authenticatedAccountId);
+    default SessionBookingsSummaryDTO getSessionBookingsSummary(
+        List<String> bookingCodes,
+        Long authenticatedAccountId
+    ) {
+        return getSessionBookingsSummary(bookingCodes, authenticatedAccountId, Collections.emptySet());
+    }
+
+    SessionBookingsSummaryDTO getSessionBookingsSummary(
+        List<String> bookingCodes,
+        Long authenticatedAccountId,
+        Set<String> allowedGuestBookingCodes
+    );
 
     /**
      * Gỡ bỏ 1 phòng khỏi đơn đang giữ chỗ (nếu là phòng cuối cùng thì hủy đơn PENDING để trả phòng).
      */
-    SessionBookingsSummaryDTO removePendingBookingItem(
+    default SessionBookingsSummaryDTO removePendingBookingItem(
         String bookingCode,
         Long detailId,
         List<String> sessionBookingCodes,
         Long authenticatedAccountId
+    ) {
+        return removePendingBookingItem(
+            bookingCode, detailId, sessionBookingCodes, authenticatedAccountId, Collections.emptySet()
+        );
+    }
+
+    SessionBookingsSummaryDTO removePendingBookingItem(
+        String bookingCode,
+        Long detailId,
+        List<String> sessionBookingCodes,
+        Long authenticatedAccountId,
+        Set<String> allowedGuestBookingCodes
     );
 
     /**

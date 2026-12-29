@@ -133,15 +133,20 @@ public class AuthController {
 
     @GetMapping("/change-password")
     public String changePasswordPage(
-        @RequestParam("token") String token,
+        @RequestParam(value = "token", required = false) String token,
         Model model
     ) {
+        boolean en = I18nTextService.isCurrentLocaleEn();
+        if (token == null || token.isBlank()) {
+            model.addAttribute("errorMessage", en
+                ? "Password reset link is missing or invalid."
+                : "Liên kết đổi mật khẩu không hợp lệ hoặc bị thiếu mã xác thực.");
+        }
         if (!model.containsAttribute("changePasswordRequest")) {
             model.addAttribute("changePasswordRequest",
-                ChangePasswordByTokenRequest.builder().token(token).build());
+                ChangePasswordByTokenRequest.builder().token(token != null ? token.trim() : "").build());
         }
-        model.addAttribute("pageTitle",
-            I18nTextService.isCurrentLocaleEn() ? "Change Account Password" : "Đổi mật khẩu tài khoản");
+        model.addAttribute("pageTitle", en ? "Change Account Password" : "Đổi mật khẩu tài khoản");
         return "auth/change-password";
     }
 

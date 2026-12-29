@@ -134,13 +134,24 @@ public class AccountAdminServiceImpl implements AccountAdminService {
         account.setFullName(form.getFullName().trim());
         account.setEmail(email);
         account.setPhone(StringUtils.hasText(form.getPhone()) ? form.getPhone().trim() : null);
+        boolean roleOrBranchChanged = account.getRole() != form.getRole();
         account.setRole(form.getRole());
-        // Chi nhánh công tác chỉ được thay đổi với vai trò Quản lý chi nhánh;
-        // các vai trò khác giữ nguyên chi nhánh hiện có (chỉ xem trên dashboard).
-        if (form.getRole() == Role.ROLE_MANAGER) {
-            account.setBranch(requireManagerBranch(form.getBranchId()));
+        if (isBranchScopedRole(form.getRole())) {
+            HotelBranch targetBranch = requireBranchForStaff(form.getBranchId(), form.getRole());
+            if (account.getBranch() == null || !account.getBranch().getId().equals(targetBranch.getId())) {
+                roleOrBranchChanged = true;
+            }
+            account.setBranch(targetBranch);
+        } else {
+            if (account.getBranch() != null) {
+                roleOrBranchChanged = true;
+            }
+            account.setBranch(null);
         }
         account.setIsActive(Boolean.TRUE.equals(form.getIsActive()));
+        if (roleOrBranchChanged || !Boolean.TRUE.equals(account.getIsActive())) {
+            account.bumpTokenVersion();
+        }
         accountRepository.save(account);
     }
 
@@ -154,6 +165,9 @@ public class AccountAdminServiceImpl implements AccountAdminService {
                 "Bạn không thể tự khóa tài khoản của chính mình để đảm bảo an toàn vận hành.");
         }
         account.setIsActive(nextActive);
+        if (!nextActive) {
+            account.bumpTokenVersion();
+        }
         accountRepository.save(account);
     }
 
@@ -169,6 +183,7 @@ public class AccountAdminServiceImpl implements AccountAdminService {
         account.setPasswordHash(passwordEncoder.encode(temporaryPassword));
         account.setPasswordResetToken(resetToken);
         account.setPasswordResetTokenExpiresAt(LocalDateTime.now().plusHours(PASSWORD_RESET_TTL_HOURS));
+        account.bumpTokenVersion();
         accountRepository.save(account);
 
         emailService.sendPasswordChangeEmail(
@@ -180,20 +195,26 @@ public class AccountAdminServiceImpl implements AccountAdminService {
             .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản #" + accountId));
     }
 
-    /**
-     * Khi tạo mới, chi nhánh công tác chỉ được gán cho vai trò Quản lý chi nhánh.
-     */
-    private HotelBranch resolveAssignableBranch(Role role, Long branchId) {
-        if (role != Role.ROLE_MANAGER) {
-            return null;
-        }
-        return requireManagerBranch(branchId);
+    private boolean isBranchScopedRole(Role role) {
+        return role == Role.ROLE_MANAGER
+            || role == Role.ROLE_RECEPTIONIST
+            || role == Role.ROLE_HOUSEKEEPER;
     }
 
-    private HotelBranch requireManagerBranch(Long branchId) {
+    /**
+     * Gán chi nhánh công tác cho quản lý, lễ tân và buồng phòng.
+     */
+    private HotelBranch resolveAssignableBranch(Role role, Long branchId) {
+        if (!isBranchScopedRole(role)) {
+            return null;
+        }
+        return requireBranchForStaff(branchId, role);
+    }
+
+    private HotelBranch requireBranchForStaff(Long branchId, Role role) {
         if (branchId == null) {
             throw new IllegalArgumentException(
-                "Vai trò Quản lý chi nhánh bắt buộc phải chọn chi nhánh công tác.");
+                "Vai trò " + role.getDisplayName() + " bắt buộc phải chọn chi nhánh công tác.");
         }
         return branchRepository.findById(branchId)
             .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy chi nhánh #" + branchId));

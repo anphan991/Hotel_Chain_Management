@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -115,6 +116,8 @@ class OnlineBookingControllerTest {
         LocalDate checkIn = LocalDate.now().plusDays(20);
         LocalDate checkOut = checkIn.plusDays(2);
 
+        MockHttpSession guestSession = new MockHttpSession();
+
         // 1. Khách vãng lai dù gửi rateType=MEMBER vẫn phải bị tính giá tiêu chuẩn
         String holdPayload = String.format(
             "{\"branchId\":%d,\"roomTypeId\":%d,\"quantity\":1,\"numGuests\":2,\"checkInDate\":\"%s\",\"checkOutDate\":\"%s\",\"rateType\":\"MEMBER\"}",
@@ -122,6 +125,7 @@ class OnlineBookingControllerTest {
         );
 
         MvcResult holdResult = mockMvc.perform(post("/api/bookings/hold")
+                .session(guestSession)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(holdPayload))
             .andExpect(status().isOk())
@@ -137,8 +141,12 @@ class OnlineBookingControllerTest {
         assertThat(holdJson.path("nightlyPrice").decimalValue()).isEqualByComparingTo(room.getEffectivePrice());
         assertThat(requiredDeposit).isEqualByComparingTo(totalAmount.multiply(new BigDecimal("0.50")));
 
-        // 2. Kiểm tra GET /api/bookings/hold/{holdSessionId}
+        // 2. Khách cùng phiên xem được hold; request lạ không có session/cookie bị từ chối
         mockMvc.perform(get("/api/bookings/hold/{id}", holdSessionId))
+            .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/api/bookings/hold/{id}", holdSessionId)
+                .session(guestSession))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.success").value(true))
             .andExpect(jsonPath("$.data.holdSessionId").value(holdSessionId));
@@ -166,6 +174,7 @@ class OnlineBookingControllerTest {
         );
 
         MvcResult createResult = mockMvc.perform(post("/api/bookings/create")
+                .session(guestSession)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(createPayload))
             .andExpect(status().isCreated())
@@ -398,8 +407,8 @@ class OnlineBookingControllerTest {
         String createPayload = String.format(
             "{\"holdSessionId\":\"%s\",\"branchId\":%d,\"roomTypeId\":%d,\"quantity\":1,\"numGuests\":2,"
                 + "\"checkInDate\":\"%s\",\"checkOutDate\":\"%s\","
-                + "\"customerName\":\"Nguyễn Thành Viên\",\"customerEmail\":\"vip.addon@utehotel.vn\","
-                + "\"customerPhone\":\"0909123456\",\"customerIdentityCard\":\"079091112233\","
+                + "\"customerName\":\"Hoàng Văn Khách\",\"customerEmail\":\"khach1@gmail.com\","
+                + "\"customerPhone\":\"0912345678\",\"customerIdentityCard\":\"001200000123\","
                 + "\"notes\":\"Đón sân bay đúng giờ\",\"selectedServices\":%s}",
             holdSessionId, room.getBranchId(), room.getId(), checkIn, checkOut, servicesJson
         );

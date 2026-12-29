@@ -8,6 +8,7 @@ import com.hotel.chain.entity.HotelService;
 import com.hotel.chain.entity.ServiceCategory;
 import com.hotel.chain.exception.DuplicateResourceException;
 import com.hotel.chain.exception.ResourceNotFoundException;
+import com.hotel.chain.mapper.HotelServiceMapper;
 import com.hotel.chain.repository.HotelBranchRepository;
 import com.hotel.chain.repository.HotelServiceRepository;
 import com.hotel.chain.repository.ServiceCategoryRepository;
@@ -27,6 +28,7 @@ public class HotelServiceCatalogServiceImpl implements HotelServiceCatalogServic
     private final ServiceCategoryRepository categoryRepository;
     private final HotelServiceRepository hotelServiceRepository;
     private final HotelBranchRepository branchRepository;
+    private final HotelServiceMapper hotelServiceMapper;
 
     @Override
     @Transactional(readOnly = true)
@@ -42,15 +44,14 @@ public class HotelServiceCatalogServiceImpl implements HotelServiceCatalogServic
         if (form.getId() != null) {
             category = categoryRepository.findById(form.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy nhóm dịch vụ ID: " + form.getId()));
+            hotelServiceMapper.updateCategory(category, form);
         } else {
             if (categoryRepository.existsByCategoryNameIgnoreCase(cleanName)) {
                 throw new DuplicateResourceException("categoryName", "Nhóm dịch vụ '" + cleanName + "' đã tồn tại!");
             }
-            category = new ServiceCategory();
+            category = hotelServiceMapper.toNewCategory(form);
         }
 
-        category.setCategoryName(cleanName);
-        category.setDescription(form.getDescription() != null ? form.getDescription().trim() : null);
         return categoryRepository.save(category);
     }
 
@@ -73,7 +74,7 @@ public class HotelServiceCatalogServiceImpl implements HotelServiceCatalogServic
             throw new IllegalArgumentException("Đơn giá dịch vụ không được là số âm!");
         }
 
-        String normalizedCode = form.getServiceCode().trim().toUpperCase();
+        String normalizedCode = hotelServiceMapper.normalizeServiceCode(form.getServiceCode());
         HotelService service;
 
         if (form.getId() != null) {
@@ -87,20 +88,13 @@ public class HotelServiceCatalogServiceImpl implements HotelServiceCatalogServic
             if (hotelServiceRepository.existsByBranchIdAndServiceCodeIgnoreCaseAndIdNot(branchId, normalizedCode, form.getId())) {
                 throw new DuplicateResourceException("serviceCode", "Mã dịch vụ '" + normalizedCode + "' đã tồn tại tại chi nhánh này!");
             }
+            hotelServiceMapper.updateHotelService(service, category, form);
         } else {
             if (hotelServiceRepository.existsByBranchIdAndServiceCodeIgnoreCase(branchId, normalizedCode)) {
                 throw new DuplicateResourceException("serviceCode", "Mã dịch vụ '" + normalizedCode + "' đã tồn tại tại chi nhánh này!");
             }
-            service = new HotelService();
-            service.setBranch(branch);
+            service = hotelServiceMapper.toNewHotelService(branch, category, form);
         }
-
-        service.setCategory(category);
-        service.setServiceCode(normalizedCode);
-        service.setServiceName(form.getServiceName().trim());
-        service.setUnit(form.getUnit().trim());
-        service.setUnitPrice(form.getUnitPrice());
-        service.setIsActive(form.getIsActive() == null || form.getIsActive());
 
         return hotelServiceRepository.save(service);
     }
@@ -121,19 +115,8 @@ public class HotelServiceCatalogServiceImpl implements HotelServiceCatalogServic
     @Override
     @Transactional(readOnly = true)
     public List<HotelServiceResponse> getActiveServicesByBranch(Long branchId) {
-        return hotelServiceRepository.findActiveByBranchIdWithCategory(branchId).stream()
-            .map(hs -> HotelServiceResponse.builder()
-                .id(hs.getId())
-                .branchId(hs.getBranch().getId())
-                .branchName(hs.getBranch().getBranchName())
-                .categoryId(hs.getCategory().getId())
-                .categoryName(hs.getCategory().getCategoryName())
-                .serviceCode(hs.getServiceCode())
-                .serviceName(hs.getServiceName())
-                .unit(hs.getUnit())
-                .unitPrice(hs.getUnitPrice())
-                .isActive(hs.getIsActive())
-                .build())
-            .toList();
+        return hotelServiceMapper.toHotelServiceResponses(
+            hotelServiceRepository.findActiveByBranchIdWithCategory(branchId)
+        );
     }
 }

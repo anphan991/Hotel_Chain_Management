@@ -10,23 +10,28 @@
 <!--/*@thymesVar id="successMessage" type="java.lang.String"*/-->
 <!--/*@thymesVar id="errorMessage" type="java.lang.String"*/-->
 <head>
-  <title>Quản Lý Loại Phòng & Phòng - UTEHotel</title>
+  <title>Quản lý loại phòng và phòng - UTEHotel</title>
 </head>
 <body>
 <div layout:fragment="content" class="container py-4">
 
   <!-- Header Section -->
-  <div class="d-flex justify-content-between align-items-center mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
-      <span class="badge bg-success mb-1">Khu Vực Quản Lý Chi Nhánh</span>
-      <h2 class="font-serif fw-bold mb-0">Quản Lý Danh Mục Phòng & Hạng Phòng</h2>
+      <span class="badge bg-success mb-1" th:text="${branchName != null ? branchName : 'Khu vực quản lý chi nhánh'}">Khu vực quản lý chi nhánh</span>
+      <h2 class="font-serif fw-bold mb-0">Quản lý danh mục phòng và hạng phòng</h2>
     </div>
-    <div class="d-flex gap-2">
-      <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createRoomTypeModal">
-        <i class="bi bi-plus-circle me-1"></i> Thêm Hạng Phòng
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <form th:if="${canSwitchBranch}" th:action="@{/manager/rooms}" method="get" class="d-flex align-items-center">
+        <select name="branchId" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option th:each="b : ${allBranches}" th:value="${b.id}" th:text="${b.branchName}" th:selected="${b.id == branchId}"></option>
+        </select>
+      </form>
+      <button type="button" class="btn btn-primary" onclick="openCreateRoomTypeModal()">
+        <i class="bi bi-plus-circle me-1"></i> Thêm hạng phòng
       </button>
       <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#createRoomModal">
-        <i class="bi bi-door-open me-1"></i> Thêm Phòng Cụ Thể
+        <i class="bi bi-door-open me-1"></i> Thêm phòng cụ thể
       </button>
     </div>
   </div>
@@ -73,6 +78,7 @@
                 <th>Tiện Nghi</th>
                 <th>Trạng Thái</th>
                 <th>Ảnh</th>
+                <th class="text-end">Thao tác</th>
               </tr>
               </thead>
               <tbody>
@@ -96,15 +102,73 @@
                   <span class="badge bg-light text-dark border me-1">
                     <i class="bi bi-images me-1"></i><span th:text="${roomImagesMap != null and roomImagesMap.get(rt.id) != null ? #lists.size(roomImagesMap.get(rt.id)) : 0}">0</span>
                   </span>
-                  <button type="button" class="btn btn-sm btn-outline-primary"
+                  <button type="button" class="btn btn-sm btn-outline-primary me-1"
                           th:attr="data-rt-id=${rt.id},data-rt-name=${rt.typeName}"
                           onclick="openUploadImageModal(this)">
                     <i class="bi bi-cloud-arrow-up"></i> Tải ảnh
                   </button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary"
+                          th:attr="data-rt-id=${rt.id},data-rt-name=${rt.typeName}"
+                          onclick="openGalleryModal(this)">
+                    <i class="bi bi-collection"></i> Xem ảnh
+                  </button>
+                  <div th:id="'rt-gallery-source-' + ${rt.id}" class="d-none">
+                    <div th:if="${roomImagesMap == null or #lists.isEmpty(roomImagesMap.get(rt.id))}" class="text-muted small py-3 text-center">
+                      Chưa có ảnh nào cho hạng phòng này.
+                    </div>
+                    <div class="row g-3" th:if="${roomImagesMap != null and !#lists.isEmpty(roomImagesMap.get(rt.id))}">
+                      <div class="col-md-6" th:each="img : ${roomImagesMap.get(rt.id)}">
+                        <div class="border rounded p-2 h-100 d-flex flex-column justify-content-between">
+                          <div>
+                            <img th:src="${img.imageUrl}" alt="Ảnh hạng phòng" class="img-fluid rounded mb-2" style="height: 150px; width: 100%; object-fit: cover;">
+                            <div class="small fw-semibold mb-1" th:text="${img.caption != null ? img.caption : 'Ảnh hạng phòng'}"></div>
+                            <span th:if="${img.isPrimary}" class="badge bg-success mb-2">Ảnh đại diện</span>
+                          </div>
+                          <div class="d-flex gap-2 mt-2">
+                            <form th:unless="${img.isPrimary}"
+                                  th:action="@{/manager/room-types/{rtId}/images/{imgId}/primary(rtId=${rt.id}, imgId=${img.id})}"
+                                  method="post" class="d-inline">
+                              <input type="hidden" name="branchId" th:value="${branchId}" th:if="${canSwitchBranch}">
+                              <button type="submit" class="btn btn-sm btn-outline-primary">Đặt ảnh chính</button>
+                            </form>
+                            <form th:action="@{/manager/room-types/{rtId}/images/{imgId}/delete(rtId=${rt.id}, imgId=${img.id})}"
+                                  method="post" class="d-inline"
+                                  onsubmit="return confirm('Bạn có chắc muốn xóa ảnh này?');">
+                              <input type="hidden" name="branchId" th:value="${branchId}" th:if="${canSwitchBranch}">
+                              <button type="submit" class="btn btn-sm btn-outline-danger">Xóa ảnh</button>
+                            </form>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td class="text-end text-nowrap">
+                  <button type="button" class="btn btn-sm btn-outline-dark me-1"
+                          th:attr="data-id=${rt.id},
+                                   data-code=${rt.typeCode},
+                                   data-name=${rt.typeName},
+                                   data-capacity=${rt.maxCapacity},
+                                   data-beds=${rt.numBeds},
+                                   data-area=${rt.areaM2},
+                                   data-price=${rt.basePrice},
+                                   data-desc=${rt.description},
+                                   data-active=${rt.isActive},
+                                   data-amenities=${#strings.listJoin(rt.amenities.![id], ',')}"
+                          onclick="openEditRoomTypeModal(this)">
+                    <i class="bi bi-pencil-square"></i> Sửa
+                  </button>
+                  <form th:action="@{/manager/room-types/{id}/toggle(id=${rt.id})}" method="post" class="d-inline">
+                    <input type="hidden" name="branchId" th:value="${branchId}" th:if="${canSwitchBranch}">
+                    <button type="submit" class="btn btn-sm"
+                            th:classappend="${rt.isActive ? 'btn-outline-warning text-dark' : 'btn-outline-success'}">
+                      <span th:text="${rt.isActive ? 'Tạm dừng' : 'Mở lại'}">Tạm dừng</span>
+                    </button>
+                  </form>
                 </td>
               </tr>
               <tr th:if="${#lists.isEmpty(roomTypes)}">
-                <td colspan="9" class="text-center py-4 text-muted">Chưa có loại phòng nào được thiết lập.</td>
+                <td colspan="10" class="text-center py-4 text-muted">Chưa có loại phòng nào được thiết lập.</td>
               </tr>
               </tbody>
             </table>
@@ -135,28 +199,34 @@
                 <td>Tầng <span th:text="${r.floorNum}">1</span></td>
                 <td th:text="${r.roomType.typeName}">Deluxe</td>
                 <td>
-                  <span th:if="${#strings.equals(r.status, 'AVAILABLE')}" class="badge bg-success">Phòng Trống</span>
-                  <span th:if="${#strings.equals(r.status, 'OCCUPIED')}" class="badge bg-danger">Có Khách</span>
-                  <span th:if="${#strings.equals(r.status, 'MAINTENANCE')}" class="badge bg-warning text-dark">Bảo Trì</span>
+                  <span th:if="${#strings.equals(r.status, 'AVAILABLE')}" class="badge bg-success">Phòng trống</span>
+                  <span th:if="${#strings.equals(r.status, 'OCCUPIED')}" class="badge bg-danger">Có khách</span>
+                  <span th:if="${#strings.equals(r.status, 'RESERVED')}" class="badge bg-info text-dark">Đã giữ chỗ</span>
+                  <span th:if="${#strings.equals(r.status, 'MAINTENANCE')}" class="badge bg-warning text-dark">Bảo trì</span>
                 </td>
                 <td>
-                  <span th:if="${#strings.equals(r.cleaningStatus, 'CLEAN')}" class="badge bg-info text-dark">Đã Dọn</span>
-                  <span th:if="${#strings.equals(r.cleaningStatus, 'CLEANING')}" class="badge bg-warning text-dark">Đang Dọn</span>
-                  <span th:if="${#strings.equals(r.cleaningStatus, 'DIRTY')}" class="badge bg-danger">Cần Dọn</span>
+                  <span th:if="${#strings.equals(r.cleaningStatus, 'CLEAN')}" class="badge bg-info text-dark">Đã dọn</span>
+                  <span th:if="${#strings.equals(r.cleaningStatus, 'CLEANING')}" class="badge bg-warning text-dark">Đang dọn</span>
+                  <span th:if="${#strings.equals(r.cleaningStatus, 'DIRTY')}" class="badge bg-danger">Cần dọn</span>
                 </td>
                 <td class="text-nowrap">
                   <form th:if="${#strings.equals(r.status, 'AVAILABLE') and #strings.equals(r.cleaningStatus, 'CLEAN')}"
                         th:action="@{/manager/rooms/{id}/dirty(id=${r.id})}" method="post" class="d-inline me-1">
+                    <input type="hidden" name="branchId" th:value="${branchId}" th:if="${canSwitchBranch}">
                     <button type="submit" class="btn btn-sm btn-outline-warning text-dark">
                       <i class="bi bi-brush me-1"></i>Báo cần dọn
                     </button>
                   </form>
-                  <form th:action="@{/manager/rooms/{id}/status(id=${r.id})}" method="post" class="d-inline">
+                  <form th:if="${#strings.equals(r.status, 'AVAILABLE') or #strings.equals(r.status, 'MAINTENANCE')}"
+                        th:action="@{/manager/rooms/{id}/status(id=${r.id})}" method="post" class="d-inline">
+                    <input type="hidden" name="branchId" th:value="${branchId}" th:if="${canSwitchBranch}">
                     <input type="hidden" name="status" th:value="${#strings.equals(r.status, 'AVAILABLE') ? 'MAINTENANCE' : 'AVAILABLE'}">
                     <button type="submit" class="btn btn-sm btn-outline-secondary">
-                      <span th:text="${#strings.equals(r.status, 'AVAILABLE') ? 'Bảo Trì' : 'Mở Phòng'}"></span>
+                      <span th:text="${#strings.equals(r.status, 'AVAILABLE') ? 'Bảo trì' : 'Mở phòng'}"></span>
                     </button>
                   </form>
+                  <span th:if="${#strings.equals(r.status, 'OCCUPIED') or #strings.equals(r.status, 'RESERVED')}"
+                        class="text-muted small">Đang phục vụ đơn</span>
                 </td>
               </tr>
               <tr th:if="${#lists.isEmpty(rooms)}">
@@ -170,13 +240,16 @@
     </div>
   </div>
 
-  <!-- MODAL 1: THÊM HẠNG PHÒNG -->
+  <!-- MODAL 1: THÊM / SỬA HẠNG PHÒNG -->
   <div class="modal fade" id="createRoomTypeModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
       <div class="modal-content">
-        <form th:action="@{/manager/room-types/save}" th:object="${roomTypeForm}" method="post">
+        <form th:action="@{/manager/room-types/save}" th:object="${roomTypeForm}" method="post" id="roomTypeSaveForm">
+          <input type="hidden" name="branchId" th:value="${branchId}" th:if="${canSwitchBranch}">
+          <input type="hidden" th:field="*{id}" id="rtIdInput">
+          <input type="hidden" th:field="*{isActive}" id="rtActiveInput">
           <div class="modal-header">
-            <h5 class="modal-title font-serif">Thêm Mới Hạng Phòng</h5>
+            <h5 class="modal-title font-serif" id="roomTypeModalTitle">Thêm mới hạng phòng</h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
           </div>
           <div class="modal-body row g-3">
@@ -234,6 +307,7 @@
     <div class="modal-dialog">
       <div class="modal-content">
         <form th:action="@{/manager/rooms/save}" th:object="${roomForm}" method="post">
+          <input type="hidden" name="branchId" th:value="${branchId}" th:if="${canSwitchBranch}">
           <div class="modal-header">
             <h5 class="modal-title font-serif">Thêm Mới Phòng Vật Lý</h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -269,6 +343,8 @@
     <div class="modal-dialog">
       <div class="modal-content">
         <form id="uploadImageForm" method="post" enctype="multipart/form-data">
+          <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+          <input type="hidden" name="branchId" th:value="${branchId}" th:if="${canSwitchBranch}">
           <div class="modal-header">
             <h5 class="modal-title font-serif">Tải Ảnh Hạng Phòng: <span id="uploadRoomTypeName"></span></h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -296,15 +372,68 @@
     </div>
   </div>
 
+  <!-- MODAL 4: THƯ VIỆN ẢNH HẠNG PHÒNG -->
+  <div class="modal fade" id="galleryModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title font-serif">Thư viện ảnh: <span id="galleryRoomTypeName"></span></h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" id="galleryModalBody"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <th:block layout:fragment="custom-js">
 <script th:inline="javascript">
+  function openCreateRoomTypeModal() {
+    var form = document.getElementById('roomTypeSaveForm');
+    if (form) form.reset();
+    document.getElementById('rtIdInput').value = '';
+    document.getElementById('rtActiveInput').value = 'true';
+    document.getElementById('roomTypeModalTitle').textContent = 'Thêm mới hạng phòng';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('createRoomTypeModal')).show();
+  }
+
+  function openEditRoomTypeModal(btn) {
+    document.getElementById('rtIdInput').value = btn.dataset.id || '';
+    document.getElementById('rtActiveInput').value = btn.dataset.active !== 'false' ? 'true' : 'false';
+    document.getElementById('roomTypeModalTitle').textContent = 'Cập nhật hạng phòng';
+    var form = document.getElementById('roomTypeSaveForm');
+    form.querySelector('[name="typeCode"]').value = btn.dataset.code || '';
+    form.querySelector('[name="typeName"]').value = btn.dataset.name || '';
+    form.querySelector('[name="maxCapacity"]').value = btn.dataset.capacity || 2;
+    form.querySelector('[name="numBeds"]').value = btn.dataset.beds || 1;
+    form.querySelector('[name="areaM2"]').value = btn.dataset.area || 25;
+    form.querySelector('[name="basePrice"]').value = btn.dataset.price || 0;
+    form.querySelector('[name="description"]').value = btn.dataset.desc || '';
+
+    var selectedIds = (btn.dataset.amenities || '').split(',').filter(Boolean);
+    form.querySelectorAll('input[name="amenityIds"]').forEach(function (cb) {
+      cb.checked = selectedIds.indexOf(cb.value) !== -1;
+    });
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('createRoomTypeModal')).show();
+  }
+
   function openUploadImageModal(btn) {
     var form = document.getElementById('uploadImageForm');
     form.action = /*[[@{/manager/room-types/}]]*/ '/manager/room-types/' + btn.dataset.rtId + '/images';
     document.getElementById('uploadRoomTypeName').textContent = btn.dataset.rtName;
     bootstrap.Modal.getOrCreateInstance(document.getElementById('uploadImageModal')).show();
+  }
+
+  function openGalleryModal(btn) {
+    document.getElementById('galleryRoomTypeName').textContent = btn.dataset.rtName;
+    var source = document.getElementById('rt-gallery-source-' + btn.dataset.rtId);
+    var body = document.getElementById('galleryModalBody');
+    body.innerHTML = source ? source.innerHTML : '';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('galleryModal')).show();
   }
 
   document.addEventListener('DOMContentLoaded', function () {

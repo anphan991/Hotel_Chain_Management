@@ -44,6 +44,7 @@ import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -385,7 +386,9 @@ class PayosPaymentFlowTest {
                 + "\"customerPhone\":\"0933445566\",\"customerIdentityCard\":\"079091112233\"}",
             dnSup.getBranch().getId(), dnSup.getId(), checkIn, checkOut
         );
+        MockHttpSession guestSession = new MockHttpSession();
         MvcResult gRes = mockMvc.perform(post("/api/bookings/create")
+                .session(guestSession)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(guestCreate))
             .andExpect(status().isCreated())
@@ -394,6 +397,7 @@ class PayosPaymentFlowTest {
             .path("data").path("bookingCode").asText();
 
         MvcResult guestPayRes = mockMvc.perform(post("/api/payments/create-payos-url")
+                .session(guestSession)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"bookingCode\":\"" + guestCode + "\"}"))
             .andExpect(status().isOk())
@@ -465,6 +469,7 @@ class PayosPaymentFlowTest {
 
         // Trang BK03 /booking/success hiển thị xác nhận đặt phòng thành công + data-refund-eligible="true" (do checkIn > 48h)
         mockMvc.perform(get("/booking/success")
+                .session(guestSession)
                 .param("bookingCode", guestCode))
             .andExpect(status().isOk())
             .andExpect(view().name("customer/success"))
@@ -613,20 +618,38 @@ class PayosPaymentFlowTest {
             targetRt.getBranch().getId(), targetRt.getId(), checkIn, checkOut, phone
         );
 
+        MockHttpSession guestSession = new MockHttpSession();
         MvcResult createRes = mockMvc.perform(post("/api/bookings/create")
+                .session(guestSession)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(createPayload))
             .andExpect(status().isCreated())
             .andReturn();
+        Cookie guestAccessCookie = createRes.getResponse().getCookie("UTE_GUEST_ACCESS");
+        assertThat(guestAccessCookie).isNotNull();
         String bookingCode = objectMapper.readTree(createRes.getResponse().getContentAsString())
             .path("data").path("bookingCode").asText();
 
+        // Request từ bên ngoài không có session/cookie bị chặn
         mockMvc.perform(post("/api/payments/create-payos-url")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"bookingCode\":\"" + bookingCode + "\"}"))
+            .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/payments/create-payos-url")
+                .session(guestSession)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"bookingCode\":\"" + bookingCode + "\"}"))
             .andExpect(status().isOk());
 
+        // Gọi sandbox-confirm không có session/cookie -> bị chặn 400
         mockMvc.perform(post("/api/payments/sandbox-confirm")
+                .param("bookingCode", bookingCode))
+            .andExpect(status().isBadRequest());
+
+        // Khách thật dùng cookie UTE_GUEST_ACCESS (không cần đăng nhập) xác nhận VietQR Sandbox bình thường
+        mockMvc.perform(post("/api/payments/sandbox-confirm")
+                .cookie(guestAccessCookie)
                 .param("bookingCode", bookingCode))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.data.paid").value(true));
@@ -743,7 +766,9 @@ class PayosPaymentFlowTest {
                 + "\"customerPhone\":\"0912345678\",\"customerIdentityCard\":\"079055667788\"}",
             dnSup.getBranch().getId(), dnSup.getId(), checkIn, checkOut
         );
+        MockHttpSession guestSession = new MockHttpSession();
         MvcResult guestOkRes = mockMvc.perform(post("/api/bookings/create")
+                .session(guestSession)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(guestSamePhonePayload))
             .andExpect(status().isCreated())
@@ -753,7 +778,18 @@ class PayosPaymentFlowTest {
 
         assertThat(payosGatewayService.isLiveConfigured()).isFalse();
 
+        // Request ngoài không có session/cookie bị chặn trên màn hình payment và API sandbox-confirm
         mockMvc.perform(get("/booking/payment")
+                .param("bookingCode", guestOkCode))
+            .andExpect(status().isOk())
+            .andExpect(view().name("customer/payment"))
+            .andExpect(model().attributeExists("paymentError"));
+        mockMvc.perform(post("/api/payments/sandbox-confirm")
+                .param("bookingCode", guestOkCode))
+            .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/booking/payment")
+                .session(guestSession)
                 .param("bookingCode", guestOkCode))
             .andExpect(status().isOk())
             .andExpect(view().name("customer/payment"))
@@ -762,6 +798,7 @@ class PayosPaymentFlowTest {
 
         // Kiểm tra endpoint dự phòng ảnh QR ZXing cho VietQR trả về PNG hợp lệ
         MvcResult qrImgRes = mockMvc.perform(get("/api/payments/vietqr-image")
+                .session(guestSession)
                 .param("bookingCode", guestOkCode))
             .andExpect(status().isOk())
             .andExpect(content().contentType(MediaType.IMAGE_PNG))
@@ -774,6 +811,7 @@ class PayosPaymentFlowTest {
         assertThat(qrImgBytes[3]).isEqualTo((byte) 0x47);
 
         mockMvc.perform(post("/api/payments/sandbox-confirm")
+                .session(guestSession)
                 .param("bookingCode", guestOkCode))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.data.paid").value(true));

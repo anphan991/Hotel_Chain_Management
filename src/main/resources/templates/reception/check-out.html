@@ -29,18 +29,29 @@
             <div><dt>Credit dịch vụ</dt><dd th:text="|- ${#numbers.formatDecimal(bill.serviceCredit(), 0, 'POINT', 0, 'COMMA')} ₫|"></dd></div>
             <div><dt>Tổng hóa đơn (đã gồm VAT)</dt><dd th:text="|${#numbers.formatDecimal(bill.total(), 0, 'POINT', 0, 'COMMA')} ₫|"></dd></div>
             <div><dt>Tiền cọc đã thu</dt><dd th:text="|- ${#numbers.formatDecimal(bill.deposit(), 0, 'POINT', 0, 'COMMA')} ₫|"></dd></div>
-            <div class="reception-bill-due"><dt>Còn phải thu</dt><dd th:text="|${#numbers.formatDecimal(bill.due(), 0, 'POINT', 0, 'COMMA')} ₫|"></dd></div>
+            <div class="reception-bill-due" th:if="${bill.refundAmount().signum() > 0}">
+                <dt>Cần hoàn cọc cho khách</dt>
+                <dd th:text="|${#numbers.formatDecimal(bill.refundAmount(), 0, 'POINT', 0, 'COMMA')} ₫|"></dd>
+            </div>
+            <div class="reception-bill-due" th:unless="${bill.refundAmount().signum() > 0}">
+                <dt>Còn phải thu</dt>
+                <dd th:text="|${#numbers.formatDecimal(bill.due(), 0, 'POINT', 0, 'COMMA')} ₫|"></dd>
+            </div>
         </dl>
     </section>
     <form method="post" th:action="@{/reception/check-out/{id}(id=${bill.bookingId()})}" class="reception-panel">
         <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-        <label class="form-label" for="paymentMethod">Phương thức đã thu khoản còn lại</label>
+        <label class="form-label" for="paymentMethod"
+               th:text="${bill.refundAmount().signum() > 0 ? 'Phương thức hoàn cọc cho khách' : 'Phương thức đã thu khoản còn lại'}">Phương thức thanh toán</label>
         <select class="form-select mb-3" id="paymentMethod" name="paymentMethod" required>
             <option value="">Chọn phương thức</option><option value="CASH">Tiền mặt</option>
             <option value="CREDIT_CARD">Thẻ POS</option><option value="BANK_TRANSFER">Chuyển khoản</option>
         </select>
-        <p class="text-muted">Chỉ xác nhận sau khi đã thu đủ số tiền còn lại. Phòng sẽ chuyển sang chờ dọn.</p>
-        <button class="btn reception-primary-button" type="submit">Hoàn tất trả phòng &amp; in hóa đơn</button>
+        <p class="text-muted"
+           th:text="${bill.refundAmount().signum() > 0
+               ? 'Tiền cọc vượt quá hóa đơn thực tế. Xác nhận sau khi đã hoàn cọc cho khách; phòng sẽ chuyển sang chờ dọn.'
+               : 'Chỉ xác nhận sau khi đã thu đủ số tiền còn lại. Phòng sẽ chuyển sang chờ dọn.'}">Chỉ xác nhận sau khi đã thu đủ số tiền còn lại.</p>
+        <button class="btn reception-primary-button" type="submit">Hoàn tất trả phòng và in hóa đơn</button>
     </form>
 </main>
 </body>

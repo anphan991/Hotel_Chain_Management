@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -86,50 +87,83 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
               OR (
                   b.paymentLocked = true
                   AND b.holdExpiresAt IS NOT NULL
-                  AND b.holdExpiresAt > CURRENT_TIMESTAMP
+                  AND b.holdExpiresAt > :now
               )
           )
           AND (bd.status IS NULL OR bd.status <> 'CANCELLED')
           AND NOT (b.checkOutDate <= :checkIn OR b.checkInDate >= :checkOut)
         """)
-    List<Long> findBookedRoomIds(
+    List<Long> findBookedRoomIdsAt(
         @Param("branchId") Long branchId,
         @Param("checkIn") LocalDate checkIn,
         @Param("checkOut") LocalDate checkOut,
-        @Param("activeStatuses") Collection<BookingStatus> activeStatuses
+        @Param("activeStatuses") Collection<BookingStatus> activeStatuses,
+        @Param("now") LocalDateTime now
     );
+
+    default List<Long> findBookedRoomIds(
+        Long branchId,
+        LocalDate checkIn,
+        LocalDate checkOut,
+        Collection<BookingStatus> activeStatuses
+    ) {
+        return findBookedRoomIdsAt(branchId, checkIn, checkOut, activeStatuses, LocalDateTime.now());
+    }
 
     @Query("""
         SELECT DISTINCT bd.room.id FROM BookingDetail bd JOIN bd.booking b
         WHERE bd.room.branch.id = :branchId AND b.id <> :bookingId
           AND b.status IN :activeStatuses
           AND (b.status <> com.hotel.chain.entity.enums.BookingStatus.PENDING
-               OR (b.paymentLocked = true AND b.holdExpiresAt > CURRENT_TIMESTAMP))
+               OR (b.paymentLocked = true AND b.holdExpiresAt IS NOT NULL AND b.holdExpiresAt > :now))
           AND (bd.status IS NULL OR bd.status <> 'CANCELLED')
           AND NOT (b.checkOutDate <= :checkIn OR b.checkInDate >= :checkOut)
         """)
-    List<Long> findBookedRoomIdsExcludingBooking(
+    List<Long> findBookedRoomIdsExcludingBookingAt(
         @Param("branchId") Long branchId,
         @Param("bookingId") Long bookingId,
         @Param("checkIn") LocalDate checkIn,
         @Param("checkOut") LocalDate checkOut,
-        @Param("activeStatuses") Collection<BookingStatus> activeStatuses
+        @Param("activeStatuses") Collection<BookingStatus> activeStatuses,
+        @Param("now") LocalDateTime now
     );
+
+    default List<Long> findBookedRoomIdsExcludingBooking(
+        Long branchId,
+        Long bookingId,
+        LocalDate checkIn,
+        LocalDate checkOut,
+        Collection<BookingStatus> activeStatuses
+    ) {
+        return findBookedRoomIdsExcludingBookingAt(
+            branchId, bookingId, checkIn, checkOut, activeStatuses, LocalDateTime.now());
+    }
 
     @Query("""
         SELECT DISTINCT bd.room.id FROM BookingDetail bd JOIN bd.booking b
         WHERE bd.room.branch.id = :branchId AND b.id <> :bookingId
           AND b.status IN :activeStatuses
           AND (b.status <> com.hotel.chain.entity.enums.BookingStatus.PENDING
-               OR (b.paymentLocked = true AND b.holdExpiresAt > CURRENT_TIMESTAMP))
+               OR (b.paymentLocked = true AND b.holdExpiresAt IS NOT NULL AND b.holdExpiresAt > :now))
           AND (bd.status IS NULL OR bd.status <> 'CANCELLED')
-          AND b.checkOutDate > CURRENT_DATE
+          AND b.checkOutDate > :today
         """)
-    List<Long> findFutureBookedRoomIdsExcludingBooking(
+    List<Long> findFutureBookedRoomIdsExcludingBookingAt(
         @Param("branchId") Long branchId,
         @Param("bookingId") Long bookingId,
-        @Param("activeStatuses") Collection<BookingStatus> activeStatuses
+        @Param("activeStatuses") Collection<BookingStatus> activeStatuses,
+        @Param("now") LocalDateTime now,
+        @Param("today") LocalDate today
     );
+
+    default List<Long> findFutureBookedRoomIdsExcludingBooking(
+        Long branchId,
+        Long bookingId,
+        Collection<BookingStatus> activeStatuses
+    ) {
+        return findFutureBookedRoomIdsExcludingBookingAt(
+            branchId, bookingId, activeStatuses, LocalDateTime.now(), LocalDate.now());
+    }
 
     @Query("""
         SELECT DISTINCT bd.room.id
@@ -143,16 +177,26 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
               OR (
                   b.paymentLocked = true
                   AND b.holdExpiresAt IS NOT NULL
-                  AND b.holdExpiresAt > CURRENT_TIMESTAMP
+                  AND b.holdExpiresAt > :now
               )
           )
           AND (bd.status IS NULL OR bd.status <> 'CANCELLED')
           AND NOT (b.checkOutDate <= :checkIn OR b.checkInDate >= :checkOut)
         """)
-    List<Long> findBookedRoomIdsByRoomType(
+    List<Long> findBookedRoomIdsByRoomTypeAt(
         @Param("roomTypeId") Long roomTypeId,
         @Param("checkIn") LocalDate checkIn,
         @Param("checkOut") LocalDate checkOut,
-        @Param("activeStatuses") Collection<BookingStatus> activeStatuses
+        @Param("activeStatuses") Collection<BookingStatus> activeStatuses,
+        @Param("now") LocalDateTime now
     );
+
+    default List<Long> findBookedRoomIdsByRoomType(
+        Long roomTypeId,
+        LocalDate checkIn,
+        LocalDate checkOut,
+        Collection<BookingStatus> activeStatuses
+    ) {
+        return findBookedRoomIdsByRoomTypeAt(roomTypeId, checkIn, checkOut, activeStatuses, LocalDateTime.now());
+    }
 }

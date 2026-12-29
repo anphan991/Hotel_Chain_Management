@@ -8,14 +8,17 @@ import com.hotel.chain.dto.response.*;
 import com.hotel.chain.entity.*;
 import com.hotel.chain.entity.enums.BookingStatus;
 import com.hotel.chain.entity.enums.InvoiceStatus;
+import com.hotel.chain.entity.enums.PaymentStatus;
 import com.hotel.chain.entity.enums.VipRank;
 import com.hotel.chain.exception.DuplicateResourceException;
 import com.hotel.chain.exception.ResourceNotFoundException;
 import com.hotel.chain.exception.RoomUnavailableException;
 import com.hotel.chain.mapper.BookingMapper;
+import com.hotel.chain.mapper.HotelServiceMapper;
 import com.hotel.chain.repository.*;
 import com.hotel.chain.service.MembershipService;
 import com.hotel.chain.service.OnlineBookingService;
+import com.hotel.chain.service.RoomHoldRegistry;
 import com.hotel.chain.service.RoomSearchService;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -28,7 +31,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class OnlineBookingServiceImpl implements OnlineBookingService {
@@ -41,9 +43,6 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         BookingStatus.CHECKED_IN
     );
 
-    private final Map<String, HoldSessionRecord> activeHolds = new ConcurrentHashMap<>();
-    private final Object holdLock = new Object();
-
     private final RoomSearchService roomSearchService;
     private final RoomTypeRepository roomTypeRepository;
     private final RoomRepository roomRepository;
@@ -53,11 +52,15 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
     private final BookingRepository bookingRepository;
     private final BookingDetailRepository bookingDetailRepository;
     private final InvoiceRepository invoiceRepository;
+    private final PaymentRepository paymentRepository;
     private final HotelServiceRepository hotelServiceRepository;
     private final ServiceUsageRepository serviceUsageRepository;
     private final ReviewRepository reviewRepository;
     private final MembershipService membershipService;
+    private final PayosGatewayService payosGatewayService;
+    private final RoomHoldRegistry roomHoldRegistry;
     private final BookingMapper bookingMapper;
+    private final HotelServiceMapper hotelServiceMapper;
 
     public OnlineBookingServiceImpl(
         RoomSearchService roomSearchService,
@@ -69,11 +72,15 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         BookingRepository bookingRepository,
         BookingDetailRepository bookingDetailRepository,
         InvoiceRepository invoiceRepository,
+        PaymentRepository paymentRepository,
         HotelServiceRepository hotelServiceRepository,
         ServiceUsageRepository serviceUsageRepository,
         ReviewRepository reviewRepository,
         MembershipService membershipService,
-        BookingMapper bookingMapper
+        PayosGatewayService payosGatewayService,
+        RoomHoldRegistry roomHoldRegistry,
+        BookingMapper bookingMapper,
+        HotelServiceMapper hotelServiceMapper
     ) {
         this.roomSearchService = roomSearchService;
         this.roomTypeRepository = roomTypeRepository;
@@ -84,11 +91,15 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         this.bookingRepository = bookingRepository;
         this.bookingDetailRepository = bookingDetailRepository;
         this.invoiceRepository = invoiceRepository;
+        this.paymentRepository = paymentRepository;
         this.hotelServiceRepository = hotelServiceRepository;
         this.serviceUsageRepository = serviceUsageRepository;
         this.reviewRepository = reviewRepository;
         this.membershipService = membershipService;
+        this.payosGatewayService = payosGatewayService;
+        this.roomHoldRegistry = roomHoldRegistry;
         this.bookingMapper = bookingMapper;
+        this.hotelServiceMapper = hotelServiceMapper;
     }
 
     @Override
@@ -104,14 +115,7 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             .filter(s -> isOnlineAddOnEligible(s, hasDetailedLaundry))
             .sorted(Comparator.comparingInt(this::onlineServiceDisplayOrder)
                 .thenComparing(s -> s.getServiceName() == null ? "" : s.getServiceName()))
-            .map(s -> OnlineServiceOptionDTO.builder()
-                .id(s.getId())
-                .serviceCode(s.getServiceCode())
-                .serviceName(s.getServiceName())
-                .categoryName(s.getCategory() != null ? s.getCategory().getCategoryName() : "Dịch vụ chi nhánh")
-                .unit(s.getUnit())
-                .unitPrice(s.getUnitPrice())
-                .build())
+            .map(hotelServiceMapper::toOnlineServiceOptionDto)
             .toList();
     }
 
@@ -211,8 +215,8 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         BigDecimal totalAmount = quote.getFinalTotalAmount();
         BigDecimal requiredDeposit = quote.getRequiredDeposit();
 
-        synchronized (holdLock) {
-            purgeExpiredHolds();
+        synchronized (roomHoldRegistry.getLock()) {
+            roomHoldRegistry.purgeExpired();
 
             List<Room> availableRooms = findAvailablePhysicalRoomsLocked(
                 roomType.getId(),
@@ -235,8 +239,9 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             LocalDateTime now = LocalDateTime.now();
             LocalDateTime expiresAt = now.plusMinutes(HOLD_DURATION_MINUTES);
 
-            HoldSessionRecord record = new HoldSessionRecord(
+            RoomHoldRegistry.HoldSessionRecord record = new RoomHoldRegistry.HoldSessionRecord(
                 holdSessionId,
+                authenticatedAccountId,
                 roomType.getBranch().getId(),
                 roomType.getBranch().getBranchName(),
                 roomType.getId(),
@@ -255,22 +260,30 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
                 quote,
                 expiresAt
             );
-            activeHolds.put(holdSessionId, record);
+            roomHoldRegistry.put(holdSessionId, record);
 
             return toHoldResponseDTO(record, now);
         }
     }
 
     @Override
-    public BookingHoldResponseDTO getActiveHold(String holdSessionId) {
+    public BookingHoldResponseDTO getActiveHold(
+        String holdSessionId,
+        Long authenticatedAccountId,
+        Set<String> allowedGuestHoldIds
+    ) {
         if (!StringUtils.hasText(holdSessionId)) {
             throw new ResourceNotFoundException("Không tìm thấy mã phiên giữ phòng.");
         }
-        synchronized (holdLock) {
-            purgeExpiredHolds();
-            HoldSessionRecord record = activeHolds.get(holdSessionId.trim());
+        String normalizedHoldId = holdSessionId.trim();
+        synchronized (roomHoldRegistry.getLock()) {
+            roomHoldRegistry.purgeExpired();
+            RoomHoldRegistry.HoldSessionRecord record = roomHoldRegistry.get(normalizedHoldId);
             if (record == null) {
                 throw new ResourceNotFoundException("Phiên giữ phòng đã hết hạn sau 15 phút hoặc không tồn tại.");
+            }
+            if (!canAccessHoldRecord(record, authenticatedAccountId, allowedGuestHoldIds)) {
+                throw new IllegalStateException("Phiên trình duyệt hiện tại không có quyền truy cập mã giữ phòng này.");
             }
             return toHoldResponseDTO(record, LocalDateTime.now());
         }
@@ -278,7 +291,12 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
 
     @Override
     @Transactional
-    public OnlineBookingResponseDTO createOnlineBooking(OnlineBookingCreateRequest request, Long authenticatedAccountId) {
+    public OnlineBookingResponseDTO createOnlineBooking(
+        OnlineBookingCreateRequest request,
+        Long authenticatedAccountId,
+        Set<String> allowedGuestHoldIds,
+        Set<String> allowedGuestBookingCodes
+    ) {
         roomSearchService.validateDateRange(request.getCheckInDate(), request.getCheckOutDate());
 
         int requestedQuantity = request.getQuantity() != null && request.getQuantity() > 0 ? request.getQuantity() : 1;
@@ -311,11 +329,15 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         LocalDateTime holdExpiresAt = LocalDateTime.now().plusMinutes(HOLD_DURATION_MINUTES);
         boolean useMemberRate = quote.isAuthenticatedMember();
 
-        synchronized (holdLock) {
-            purgeExpiredHolds();
-            HoldSessionRecord existingHold = StringUtils.hasText(request.getHoldSessionId())
-                ? activeHolds.get(request.getHoldSessionId().trim())
+        synchronized (roomHoldRegistry.getLock()) {
+            roomHoldRegistry.purgeExpired();
+            RoomHoldRegistry.HoldSessionRecord candidateHold = StringUtils.hasText(request.getHoldSessionId())
+                ? roomHoldRegistry.get(request.getHoldSessionId().trim())
                 : null;
+            RoomHoldRegistry.HoldSessionRecord existingHold =
+                (candidateHold != null && canAccessHoldRecord(candidateHold, authenticatedAccountId, allowedGuestHoldIds))
+                    ? candidateHold
+                    : null;
 
             boolean holdMatchesRequest = existingHold != null
                 && existingHold.memberApplied() == useMemberRate
@@ -328,12 +350,12 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
                 List<Room> roomsFromHold = roomRepository.findAllById(existingHold.lockedRoomIds());
                 if (roomsFromHold.size() < requestedQuantity || hasDbBookingOverlap(
                     existingHold.lockedRoomIds(), roomType.getId(), request.getCheckInDate(), request.getCheckOutDate())) {
-                    activeHolds.remove(existingHold.holdSessionId());
+                    roomHoldRegistry.remove(existingHold.holdSessionId());
                     throw new RoomUnavailableException("Phòng trong phiên giữ chỗ vừa được đặt hết. Vui lòng kiểm tra lại phòng trống.");
                 }
                 lockedPhysicalRooms = roomsFromHold;
                 holdExpiresAt = existingHold.expiresAt();
-                activeHolds.remove(existingHold.holdSessionId());
+                roomHoldRegistry.remove(existingHold.holdSessionId());
             } else {
                 List<Room> availableRooms = findAvailablePhysicalRoomsLocked(
                     roomType.getId(),
@@ -355,10 +377,13 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         String requestedPerksText = buildRequestedPerksText(request, quote);
 
         // Kiểm tra xem có đơn PENDING hiện tại cùng chi nhánh và cùng ngày để gộp chung phòng hay không
-        Booking mergeTarget = findMergeablePendingBooking(request, branch.getId(), authenticatedAccountId);
+        Booking mergeTarget = findMergeablePendingBooking(
+            request, branch.getId(), authenticatedAccountId, allowedGuestBookingCodes
+        );
         Booking savedBooking;
 
         if (mergeTarget != null) {
+            clearStalePayosLinkOnBooking(mergeTarget, "Cap nhat don dat phong truoc khi thanh toan");
             mergeTarget.setCustomer(customer);
             mergeTarget.setPaymentLocked(false);
             mergeTarget.setHoldExpiresAt(null);
@@ -385,13 +410,10 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             }
             persistSelectedServices(firstMergedDetail, resolvedServices);
             mergeMembershipSnapshot(mergeTarget, quote, requestedPerksText);
-            if (quote.getPointsUsed() > 0 && customer.getSafeLoyaltyPoints() >= quote.getPointsUsed()) {
-                int alreadyUsed = mergeTarget.getPointsUsed() != null ? mergeTarget.getPointsUsed() : 0;
-                BigDecimal alreadyDiscount = mergeTarget.getPointsDiscountAmount() != null
-                    ? mergeTarget.getPointsDiscountAmount() : BigDecimal.ZERO;
-                membershipService.reserveRedeemedPoints(customer, mergeTarget, quote.getPointsUsed(), quote.getPointsDiscountAmount());
-                mergeTarget.setPointsUsed(alreadyUsed + quote.getPointsUsed());
-                mergeTarget.setPointsDiscountAmount(alreadyDiscount.add(quote.getPointsDiscountAmount()));
+            if (quote.getPointsUsed() > 0) {
+                membershipService.reserveRedeemedPoints(
+                    customer, mergeTarget, quote.getPointsUsed(), quote.getPointsDiscountAmount()
+                );
                 bookingRepository.save(mergeTarget);
             }
             savedBooking = recalculatePendingBookingTotals(mergeTarget);
@@ -470,7 +492,15 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         }
 
         List<String> sessionCodes = collectSessionCodes(request, savedBooking.getBookingCode());
-        SessionBookingsSummaryDTO sessionSummary = getSessionBookingsSummary(sessionCodes, authenticatedAccountId);
+        LinkedHashSet<String> effectiveGuestCodes = new LinkedHashSet<>(
+            allowedGuestBookingCodes != null ? allowedGuestBookingCodes : Collections.emptySet()
+        );
+        if (authenticatedAccountId == null) {
+            effectiveGuestCodes.add(savedBooking.getBookingCode());
+        }
+        SessionBookingsSummaryDTO sessionSummary = getSessionBookingsSummary(
+            sessionCodes, authenticatedAccountId, effectiveGuestCodes
+        );
 
         List<BookingDetail> savedDetails = bookingDetailRepository.findByBookingId(savedBooking.getId()).stream()
             .filter(d -> !"CANCELLED".equalsIgnoreCase(d.getStatus()))
@@ -657,7 +687,11 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
 
     @Override
     @Transactional(readOnly = true)
-    public SessionBookingsSummaryDTO getSessionBookingsSummary(List<String> bookingCodes, Long authenticatedAccountId) {
+    public SessionBookingsSummaryDTO getSessionBookingsSummary(
+        List<String> bookingCodes,
+        Long authenticatedAccountId,
+        Set<String> allowedGuestBookingCodes
+    ) {
         Map<String, Booking> pendingMap = new LinkedHashMap<>();
 
         if (bookingCodes != null) {
@@ -665,7 +699,7 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
                 if (!StringUtils.hasText(rawCode)) continue;
                 String code = rawCode.trim();
                 bookingRepository.findByBookingCode(code)
-                    .filter(b -> canAccessPendingBooking(b, authenticatedAccountId))
+                    .filter(b -> canAccessPendingBooking(b, authenticatedAccountId, allowedGuestBookingCodes))
                     .ifPresent(b -> pendingMap.putIfAbsent(b.getBookingCode(), b));
             }
         }
@@ -717,7 +751,8 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         String bookingCode,
         Long detailId,
         List<String> sessionBookingCodes,
-        Long authenticatedAccountId
+        Long authenticatedAccountId,
+        Set<String> allowedGuestBookingCodes
     ) {
         Booking booking = bookingRepository.findByBookingCode(bookingCode)
             .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn đặt phòng " + bookingCode));
@@ -725,9 +760,13 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         if (booking.getStatus() != BookingStatus.PENDING) {
             throw new IllegalStateException("Chỉ có thể chỉnh sửa đơn đặt phòng đang ở trạng thái chờ thanh toán.");
         }
-        if (!canAccessPendingBooking(booking, authenticatedAccountId)) {
-            throw new IllegalStateException("Bạn không có quyền chỉnh sửa đơn đặt phòng của tài khoản khác.");
+        if (!canAccessPendingBooking(booking, authenticatedAccountId, allowedGuestBookingCodes)) {
+            throw new IllegalStateException("Bạn không có quyền chỉnh sửa đơn đặt phòng của tài khoản hoặc phiên khác.");
         }
+
+        clearStalePayosLinkOnBooking(booking, "Khach hang cap nhat phong trong lich trinh");
+        booking.setPaymentLocked(false);
+        booking.setHoldExpiresAt(null);
 
         List<BookingDetail> activeDetails = bookingDetailRepository.findByBookingId(booking.getId()).stream()
             .filter(d -> !"CANCELLED".equalsIgnoreCase(d.getStatus()))
@@ -761,24 +800,45 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             recalculatePendingBookingTotals(booking);
         }
 
-        return getSessionBookingsSummary(sessionBookingCodes, authenticatedAccountId);
+        return getSessionBookingsSummary(sessionBookingCodes, authenticatedAccountId, allowedGuestBookingCodes);
     }
 
-    private boolean canAccessPendingBooking(Booking booking, Long authenticatedAccountId) {
+    private boolean canAccessHoldRecord(
+        RoomHoldRegistry.HoldSessionRecord record,
+        Long authenticatedAccountId,
+        Set<String> allowedGuestHoldIds
+    ) {
+        if (record == null) {
+            return false;
+        }
+        if (record.ownerAccountId() != null) {
+            return authenticatedAccountId != null && authenticatedAccountId.equals(record.ownerAccountId());
+        }
+        return authenticatedAccountId == null
+            && allowedGuestHoldIds != null
+            && allowedGuestHoldIds.contains(record.holdSessionId());
+    }
+
+    private boolean canAccessPendingBooking(
+        Booking booking,
+        Long authenticatedAccountId,
+        Set<String> allowedGuestBookingCodes
+    ) {
         if (booking == null || booking.getStatus() != BookingStatus.PENDING) {
             return false;
         }
         Account ownerAccount = booking.getCustomer() != null ? booking.getCustomer().getAccount() : null;
-        if (authenticatedAccountId != null) {
-            return ownerAccount != null && authenticatedAccountId.equals(ownerAccount.getId());
+        if (ownerAccount != null) {
+            return authenticatedAccountId != null && authenticatedAccountId.equals(ownerAccount.getId());
         }
-        return ownerAccount == null;
+        return allowedGuestBookingCodes != null && allowedGuestBookingCodes.contains(booking.getBookingCode());
     }
 
     private Booking findMergeablePendingBooking(
         OnlineBookingCreateRequest request,
         Long branchId,
-        Long authenticatedAccountId
+        Long authenticatedAccountId,
+        Set<String> allowedGuestBookingCodes
     ) {
         List<String> candidateCodes = new ArrayList<>();
         if (StringUtils.hasText(request.getExistingBookingCode())) {
@@ -798,7 +858,8 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             Booking candidate = opt.get();
             Account ownerAccount = candidate.getCustomer() != null ? candidate.getCustomer().getAccount() : null;
             boolean sameOwner = authenticatedAccountId == null
-                ? ownerAccount == null
+                ? (ownerAccount == null && allowedGuestBookingCodes != null
+                    && allowedGuestBookingCodes.contains(candidate.getBookingCode()))
                 : (ownerAccount != null && ownerAccount.getId().equals(authenticatedAccountId));
 
             if (candidate.getStatus() == BookingStatus.PENDING
@@ -810,6 +871,27 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             }
         }
         return null;
+    }
+
+    private void clearStalePayosLinkOnBooking(Booking booking, String reason) {
+        if (booking == null) {
+            return;
+        }
+        Long oldOrderCode = booking.getPayosOrderCode();
+        if (oldOrderCode != null) {
+            payosGatewayService.cancelPaymentLink(oldOrderCode, reason);
+            List<Payment> pendingPayments = paymentRepository.findByTransactionCodeOrderByIdAsc(String.valueOf(oldOrderCode));
+            for (Payment p : pendingPayments) {
+                if (p.getPaymentStatus() == PaymentStatus.PENDING) {
+                    p.setPaymentStatus(PaymentStatus.FAILED);
+                    paymentRepository.save(p);
+                }
+            }
+        }
+        booking.setPayosOrderCode(null);
+        booking.setPayosPaymentLinkId(null);
+        booking.setPayosCheckoutUrl(null);
+        booking.setPayosQrCode(null);
     }
 
     private Booking recalculatePendingBookingTotals(Booking booking) {
@@ -1045,7 +1127,7 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         Set<Long> dbBookedIds = new HashSet<>(
             roomRepository.findBookedRoomIdsByRoomType(roomTypeId, checkIn, checkOut, ACTIVE_BOOKING_STATUSES)
         );
-        Set<Long> tempHeldIds = getHeldRoomIdsOverlapping(roomTypeId, checkIn, checkOut);
+        Set<Long> tempHeldIds = roomHoldRegistry.getHeldRoomIdsOverlappingForRoomType(roomTypeId, checkIn, checkOut);
 
         return operationalRooms.stream()
             .filter(r -> !dbBookedIds.contains(r.getId()))
@@ -1059,26 +1141,6 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             roomRepository.findBookedRoomIdsByRoomType(roomTypeId, checkIn, checkOut, ACTIVE_BOOKING_STATUSES)
         );
         return roomIds.stream().anyMatch(dbBookedIds::contains);
-    }
-
-    private Set<Long> getHeldRoomIdsOverlapping(Long roomTypeId, LocalDate checkIn, LocalDate checkOut) {
-        Set<Long> held = new HashSet<>();
-        for (HoldSessionRecord record : activeHolds.values()) {
-            if (!record.roomTypeId().equals(roomTypeId)) {
-                continue;
-            }
-            boolean overlaps = !(record.checkOutDate().compareTo(checkIn) <= 0
-                || record.checkInDate().compareTo(checkOut) >= 0);
-            if (overlaps) {
-                held.addAll(record.lockedRoomIds());
-            }
-        }
-        return held;
-    }
-
-    private void purgeExpiredHolds() {
-        LocalDateTime now = LocalDateTime.now();
-        activeHolds.entrySet().removeIf(entry -> !entry.getValue().expiresAt().isAfter(now));
     }
 
     private Customer resolveOrUpdateCustomer(OnlineBookingCreateRequest request, Long authenticatedAccountId) {
@@ -1137,8 +1199,12 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             customer = matched;
         } else {
             Optional<Customer> byGuestPhone = customerRepository.findFirstByPhoneAndAccountIsNullOrderByIdDesc(phone);
-            if (byGuestPhone.isPresent() && (!StringUtils.hasText(byGuestPhone.get().getIdentityCard())
-                || identityCard.equalsIgnoreCase(byGuestPhone.get().getIdentityCard()))) {
+            if (byGuestPhone.isPresent()
+                && ((StringUtils.hasText(byGuestPhone.get().getIdentityCard())
+                        && identityCard.equalsIgnoreCase(byGuestPhone.get().getIdentityCard().trim()))
+                    || (!StringUtils.hasText(byGuestPhone.get().getIdentityCard())
+                        && fullName.equalsIgnoreCase(byGuestPhone.get().getFullName() != null
+                            ? byGuestPhone.get().getFullName().trim() : "")))) {
                 customer = byGuestPhone.get();
             } else {
                 customer = Customer.builder().vipRank(VipRank.STANDARD).build();
@@ -1155,7 +1221,7 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
         return customerRepository.save(customer);
     }
 
-    private BookingHoldResponseDTO toHoldResponseDTO(HoldSessionRecord r, LocalDateTime now) {
+    private BookingHoldResponseDTO toHoldResponseDTO(RoomHoldRegistry.HoldSessionRecord r, LocalDateTime now) {
         return bookingMapper.toHoldResponseDto(r.toSnapshot(), now);
     }
 
@@ -1183,48 +1249,5 @@ public class OnlineBookingServiceImpl implements OnlineBookingService {
             number = "INV-" + datePart + "-" + randomPart;
         } while (invoiceRepository.existsByInvoiceNumber(number));
         return number;
-    }
-
-    private record HoldSessionRecord(
-        String holdSessionId,
-        Long branchId,
-        String branchName,
-        Long roomTypeId,
-        String roomTypeName,
-        Integer quantity,
-        Integer numGuests,
-        List<Long> lockedRoomIds,
-        List<String> lockedRoomNumbers,
-        LocalDate checkInDate,
-        LocalDate checkOutDate,
-        long totalNights,
-        boolean memberApplied,
-        BigDecimal nightlyPrice,
-        BigDecimal totalAmount,
-        BigDecimal requiredDeposit,
-        BookingPricingQuoteDTO pricingQuote,
-        LocalDateTime expiresAt
-    ) {
-        private BookingMapper.HoldSnapshot toSnapshot() {
-            return new BookingMapper.HoldSnapshot(
-                holdSessionId,
-                branchId,
-                branchName,
-                roomTypeId,
-                roomTypeName,
-                quantity,
-                numGuests,
-                lockedRoomIds,
-                lockedRoomNumbers,
-                checkInDate,
-                checkOutDate,
-                totalNights,
-                nightlyPrice,
-                totalAmount,
-                requiredDeposit,
-                pricingQuote,
-                expiresAt
-            );
-        }
     }
 }

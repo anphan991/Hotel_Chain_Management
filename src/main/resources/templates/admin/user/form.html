@@ -64,11 +64,11 @@
                     <div class="col-md-6">
                         <label class="form-label fw-semibold text-muted">Chi nhánh công tác</label>
                         <select class="form-select form-select-sm" th:field="*{branchId}" id="branchSelect">
-                            <option value="">— Không gán —</option>
+                            <option value="">Chưa gán chi nhánh</option>
                             <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.branchName}"></option>
                         </select>
                         <div class="text-muted mt-1" style="font-size:0.75rem;" id="branchHint">
-                            Chỉ vai trò Quản lý chi nhánh (ROLE_MANAGER) mới được chỉ định chi nhánh công tác.
+                            Các vai trò quản lý, lễ tân và buồng phòng cần chọn chi nhánh công tác.
                         </div>
                     </div>
 
@@ -123,13 +123,18 @@
         if (!roleSelect || !branchSelect) { return; }
 
         function syncBranchField() {
-            var isManager = roleSelect.value === 'ROLE_MANAGER';
-            branchSelect.disabled = !isManager;
-            branchSelect.required = isManager;
+            var isBranchStaff = roleSelect.value === 'ROLE_MANAGER'
+                || roleSelect.value === 'ROLE_RECEPTIONIST'
+                || roleSelect.value === 'ROLE_HOUSEKEEPER';
+            branchSelect.disabled = !isBranchStaff;
+            branchSelect.required = isBranchStaff;
+            if (!isBranchStaff) {
+                branchSelect.value = '';
+            }
             if (branchHint) {
-                branchHint.textContent = isManager
-                    ? 'Bắt buộc chọn chi nhánh công tác cho vai trò Quản lý chi nhánh.'
-                    : 'Chi nhánh chỉ được chỉ định cho vai trò Quản lý chi nhánh (ROLE_MANAGER); các vai trò khác chỉ hiển thị để xem.';
+                branchHint.textContent = isBranchStaff
+                    ? 'Bắt buộc chọn chi nhánh công tác cho vai trò quản lý, lễ tân hoặc buồng phòng.'
+                    : 'Tài khoản quản trị toàn chuỗi và khách hàng không gắn với chi nhánh cố định.';
             }
         }
 

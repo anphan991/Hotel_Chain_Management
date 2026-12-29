@@ -7,6 +7,7 @@ import com.hotel.chain.entity.Customer;
 import com.hotel.chain.entity.RoomType;
 import com.hotel.chain.entity.Wishlist;
 import com.hotel.chain.exception.ResourceNotFoundException;
+import com.hotel.chain.mapper.RoomTypeMapper;
 import com.hotel.chain.repository.CustomerRepository;
 import com.hotel.chain.repository.RoomTypeRepository;
 import com.hotel.chain.repository.WishlistRepository;
@@ -29,17 +30,20 @@ public class WishlistServiceImpl implements WishlistService {
     private final CustomerRepository customerRepository;
     private final RoomTypeRepository roomTypeRepository;
     private final RoomSearchService roomSearchService;
+    private final RoomTypeMapper roomTypeMapper;
 
     public WishlistServiceImpl(
         WishlistRepository wishlistRepository,
         CustomerRepository customerRepository,
         RoomTypeRepository roomTypeRepository,
-        RoomSearchService roomSearchService
+        RoomSearchService roomSearchService,
+        RoomTypeMapper roomTypeMapper
     ) {
         this.wishlistRepository = wishlistRepository;
         this.customerRepository = customerRepository;
         this.roomTypeRepository = roomTypeRepository;
         this.roomSearchService = roomSearchService;
+        this.roomTypeMapper = roomTypeMapper;
     }
 
     @Override
@@ -168,27 +172,7 @@ public class WishlistServiceImpl implements WishlistService {
     ) {
         try {
             RoomTypeDetailDTO detail = roomSearchService.getRoomTypeDetail(roomTypeId, checkIn, checkOut, 1);
-            return WishlistItemDTO.builder()
-                .roomTypeId(detail.getId())
-                .typeCode(detail.getTypeCode())
-                .typeName(detail.getTypeName())
-                .branchId(detail.getBranchId())
-                .branchName(detail.getBranchName())
-                .branchCity(detail.getBranchCity())
-                .basePrice(detail.getBasePrice())
-                .effectivePrice(detail.getEffectivePrice())
-                .hasSeasonalPrice(detail.isHasSeasonalPrice())
-                .seasonalPriceName(detail.getSeasonalPriceName())
-                .areaM2(detail.getAreaM2())
-                .maxCapacity(detail.getMaxCapacity())
-                .numBeds(detail.getNumBeds())
-                .primaryImageUrl(detail.getPrimaryImageUrl())
-                .averageRating(detail.getAverageRating())
-                .reviewCount(detail.getReviewCount())
-                .availableRoomCount(detail.getAvailableRoomCount())
-                .amenities(detail.getAmenities())
-                .addedAt(addedAt)
-                .build();
+            return roomTypeMapper.toWishlistItemDto(detail, addedAt);
         } catch (ResourceNotFoundException ex) {
             return null;
         }
