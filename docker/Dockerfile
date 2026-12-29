@@ -21,7 +21,8 @@ RUN chown appuser:appgroup /app/app.jar
 
 USER appuser
 
-ENV JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0" \
+ENV JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -Duser.timezone=Asia/Ho_Chi_Minh" \
+    TZ=Asia/Ho_Chi_Minh \
     SERVER_PORT=8080
 
 EXPOSE 8080

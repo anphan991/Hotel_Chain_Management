@@ -311,27 +311,40 @@ public class MembershipServiceImpl implements MembershipService {
         if (customer == null || booking == null || pointsToUse <= 0) {
             return;
         }
-        int currentPoints = customer.getSafeLoyaltyPoints();
+        Customer lockedCustomer = customer.getId() != null
+            ? customerRepository.findByIdForUpdate(customer.getId()).orElse(customer)
+            : customer;
+        int currentPoints = lockedCustomer.getSafeLoyaltyPoints();
         int safeDeduct = Math.min(currentPoints, pointsToUse);
         if (safeDeduct <= 0) {
             return;
         }
+        BigDecimal effectiveDiscount = discountAmount != null ? discountAmount : BigDecimal.ZERO;
+        if (safeDeduct < pointsToUse && effectiveDiscount.compareTo(BigDecimal.ZERO) > 0) {
+            effectiveDiscount = effectiveDiscount
+                .multiply(BigDecimal.valueOf(safeDeduct))
+                .divide(BigDecimal.valueOf(pointsToUse), 0, RoundingMode.FLOOR);
+        }
         int balanceAfter = currentPoints - safeDeduct;
-        customer.setLoyaltyPoints(balanceAfter);
-        customerRepository.save(customer);
+        lockedCustomer.setLoyaltyPoints(balanceAfter);
+        customerRepository.save(lockedCustomer);
 
-        booking.setPointsUsed(safeDeduct);
-        booking.setPointsDiscountAmount(discountAmount != null ? discountAmount : BigDecimal.ZERO);
+        int existingUsed = booking.getPointsUsed() != null ? booking.getPointsUsed() : 0;
+        BigDecimal existingDiscount = booking.getPointsDiscountAmount() != null
+            ? booking.getPointsDiscountAmount()
+            : BigDecimal.ZERO;
+        booking.setPointsUsed(existingUsed + safeDeduct);
+        booking.setPointsDiscountAmount(existingDiscount.add(effectiveDiscount));
         booking.setPointsReserved(true);
 
         transactionRepository.save(LoyaltyTransaction.builder()
-            .customer(customer)
+            .customer(lockedCustomer)
             .booking(booking)
             .branch(booking.getBranch())
             .transactionType(LoyaltyTransactionType.REDEEM)
             .pointsDelta(-safeDeduct)
             .balanceAfter(balanceAfter)
-            .amountReferenceVnd(discountAmount != null ? discountAmount : BigDecimal.ZERO)
+            .amountReferenceVnd(effectiveDiscount)
             .description("Đổi " + safeDeduct + " điểm trừ trực tiếp vào đơn " + booking.getBookingCode())
             .build());
     }

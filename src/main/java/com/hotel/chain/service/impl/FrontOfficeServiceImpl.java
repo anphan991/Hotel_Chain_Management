@@ -28,6 +28,8 @@ import com.hotel.chain.repository.RoomRepository;
 import com.hotel.chain.service.FrontOfficeService;
 import com.hotel.chain.service.I18nTextService;
 import com.hotel.chain.service.MembershipService;
+import com.hotel.chain.service.PriceListService;
+import com.hotel.chain.service.RoomHoldRegistry;
 import com.hotel.chain.service.RoomRealtimeService;
 import com.hotel.chain.service.UserNotificationService;
 import org.springframework.data.domain.Page;
@@ -37,6 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -46,6 +49,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -66,6 +70,8 @@ public class FrontOfficeServiceImpl implements FrontOfficeService {
     private final InvoiceRepository invoiceRepository;
     private final PaymentRepository paymentRepository;
     private final MembershipService membershipService;
+    private final PriceListService priceListService;
+    private final RoomHoldRegistry roomHoldRegistry;
     private final UserNotificationService userNotificationService;
     private final RoomRealtimeService realtime;
     private final FrontOfficeMapper mapper;
@@ -80,6 +86,8 @@ public class FrontOfficeServiceImpl implements FrontOfficeService {
         InvoiceRepository invoiceRepository,
         PaymentRepository paymentRepository,
         MembershipService membershipService,
+        PriceListService priceListService,
+        RoomHoldRegistry roomHoldRegistry,
         UserNotificationService userNotificationService,
         RoomRealtimeService realtime,
         FrontOfficeMapper mapper
@@ -93,6 +101,8 @@ public class FrontOfficeServiceImpl implements FrontOfficeService {
         this.invoiceRepository = invoiceRepository;
         this.paymentRepository = paymentRepository;
         this.membershipService = membershipService;
+        this.priceListService = priceListService;
+        this.roomHoldRegistry = roomHoldRegistry;
         this.userNotificationService = userNotificationService;
         this.realtime = realtime;
         this.mapper = mapper;
@@ -165,10 +175,11 @@ public class FrontOfficeServiceImpl implements FrontOfficeService {
             checkOut,
             ACTIVE_BOOKING_STATUSES
         ));
+        Set<Long> heldRoomIds = roomHoldRegistry.getHeldRoomIdsOverlappingForBranch(branchId, checkIn, checkOut);
 
         return roomRepository.findByBranchIdAndStatus(branchId, RoomStatus.AVAILABLE).stream()
             .filter(room -> room.getCleaningStatus() == CleaningStatus.CLEAN)
-            .filter(room -> !bookedRoomIds.contains(room.getId()))
+            .filter(room -> !bookedRoomIds.contains(room.getId()) && !heldRoomIds.contains(room.getId()))
             .sorted(Comparator
                 .comparing(Room::getFloorNum)
                 .thenComparing(Room::getRoomNumber))
@@ -200,13 +211,26 @@ public class FrontOfficeServiceImpl implements FrontOfficeService {
             request.getCheckInDate(),
             request.getCheckOutDate(),
             ACTIVE_BOOKING_STATUSES
-        ).contains(room.getId());
+        ).contains(room.getId())
+            || roomHoldRegistry.getHeldRoomIdsOverlappingForBranch(
+                branchId, request.getCheckInDate(), request.getCheckOutDate()
+            ).contains(room.getId());
         if (overlaps) {
-            throw new FrontOfficeOperationException("Phòng đã có đơn trùng khoảng ngày lưu trú. Vui lòng chọn phòng khác.");
+            throw new FrontOfficeOperationException("Phòng đã có đơn hoặc đang được khách khác giữ chỗ trùng khoảng ngày lưu trú. Vui lòng chọn phòng khác.");
         }
 
         long nights = ChronoUnit.DAYS.between(request.getCheckInDate(), request.getCheckOutDate());
-        BigDecimal totalAmount = room.getRoomType().getBasePrice().multiply(BigDecimal.valueOf(nights));
+        BigDecimal totalAmount = priceListService.calculateTotalPrice(
+            room.getRoomType().getId(),
+            request.getCheckInDate(),
+            request.getCheckOutDate()
+        );
+        if (totalAmount == null || totalAmount.signum() <= 0) {
+            totalAmount = room.getRoomType().getBasePrice().multiply(BigDecimal.valueOf(nights));
+        }
+        BigDecimal effectiveNightlyRate = nights > 0
+            ? totalAmount.divide(BigDecimal.valueOf(nights), 0, RoundingMode.HALF_UP)
+            : room.getRoomType().getBasePrice();
         BigDecimal depositAmount = Optional.ofNullable(request.getDepositAmount()).orElse(BigDecimal.ZERO);
         if (depositAmount.compareTo(totalAmount) > 0) {
             throw new FrontOfficeOperationException("Tiền cọc không được lớn hơn tổng tiền phòng dự kiến.");
@@ -222,7 +246,9 @@ public class FrontOfficeServiceImpl implements FrontOfficeService {
 
         Booking booking = bookingRepository.save(mapper.toWalkInBooking(
             request, generateBookingCode(), branch, customer, staff, totalAmount, depositAmount, notes));
-        bookingDetailRepository.save(mapper.toWalkInBookingDetail(booking, room));
+        var detail = mapper.toWalkInBookingDetail(booking, room);
+        detail.setPricePerNight(effectiveNightlyRate);
+        bookingDetailRepository.save(detail);
 
         InvoiceStatus invoiceStatus = depositAmount.compareTo(totalAmount) == 0 ? InvoiceStatus.PAID
             : (depositAmount.signum() > 0 ? InvoiceStatus.PARTIALLY_PAID : InvoiceStatus.UNPAID);
@@ -247,6 +273,12 @@ public class FrontOfficeServiceImpl implements FrontOfficeService {
         // Phone numbers are not unique: a guest may share one with another customer.
         // The verified identity document is the safe key for a walk-in profile.
         Customer customer = customerRepository.findByIdentityCard(identityCard).orElseGet(Customer::new);
+        if (customer.getAccount() != null) {
+            if (customer.getVipRank() == null) {
+                customer.setVipRank(VipRank.STANDARD);
+            }
+            return customer;
+        }
         String email = suppliedEmail != null ? suppliedEmail : customer.getEmail();
         if (!StringUtils.hasText(email)) {
             email = "walkin-" + UUID.randomUUID().toString().substring(0, 12) + "@guest.utehotel.local";

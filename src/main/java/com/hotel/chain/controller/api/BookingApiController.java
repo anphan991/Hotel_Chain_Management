@@ -12,12 +12,15 @@ import com.hotel.chain.dto.response.CancelBookingResponseDTO;
 import com.hotel.chain.dto.response.OnlineBookingResponseDTO;
 import com.hotel.chain.dto.response.SessionBookingsSummaryDTO;
 import com.hotel.chain.security.CustomUserDetails;
+import com.hotel.chain.security.GuestBookingAccessService;
 import com.hotel.chain.service.MembershipService;
 import com.hotel.chain.service.OnlineBookingService;
 import com.hotel.chain.service.PaymentService;
 import com.hotel.chain.service.RoomSearchService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,6 +28,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/bookings")
@@ -35,17 +39,20 @@ public class BookingApiController {
     private final MembershipService membershipService;
     private final RoomSearchService roomSearchService;
     private final PaymentService paymentService;
+    private final GuestBookingAccessService guestBookingAccessService;
 
     public BookingApiController(
         OnlineBookingService onlineBookingService,
         MembershipService membershipService,
         RoomSearchService roomSearchService,
-        PaymentService paymentService
+        PaymentService paymentService,
+        GuestBookingAccessService guestBookingAccessService
     ) {
         this.onlineBookingService = onlineBookingService;
         this.membershipService = membershipService;
         this.roomSearchService = roomSearchService;
         this.paymentService = paymentService;
+        this.guestBookingAccessService = guestBookingAccessService;
     }
 
     @PostMapping("/quote")
@@ -64,19 +71,28 @@ public class BookingApiController {
     @Operation(summary = "Giữ tạm thời phòng trống trong 15 phút trước khi thanh toán cọc")
     public ResponseEntity<ApiResponse<BookingHoldResponseDTO>> holdRooms(
         @Valid @RequestBody BookingHoldRequest request,
-        @AuthenticationPrincipal CustomUserDetails userDetails
+        @AuthenticationPrincipal CustomUserDetails userDetails,
+        HttpServletRequest httpRequest,
+        HttpServletResponse httpResponse
     ) {
         Long accountId = userDetails != null ? userDetails.getAccountId() : null;
         BookingHoldResponseDTO holdDto = onlineBookingService.holdRooms(request, accountId);
+        if (accountId == null && holdDto != null) {
+            guestBookingAccessService.grantHoldAccess(httpRequest, httpResponse, holdDto.getHoldSessionId());
+        }
         return ResponseEntity.ok(ApiResponse.ok("Đã giữ phòng tạm thời trong 15 phút", holdDto));
     }
 
     @GetMapping("/hold/{holdSessionId}")
     @Operation(summary = "Kiểm tra trạng thái và thời gian đếm ngược của phiên giữ phòng")
     public ResponseEntity<ApiResponse<BookingHoldResponseDTO>> getActiveHold(
-        @PathVariable("holdSessionId") String holdSessionId
+        @PathVariable("holdSessionId") String holdSessionId,
+        @AuthenticationPrincipal CustomUserDetails userDetails,
+        HttpServletRequest httpRequest
     ) {
-        BookingHoldResponseDTO holdDto = onlineBookingService.getActiveHold(holdSessionId);
+        Long accountId = userDetails != null ? userDetails.getAccountId() : null;
+        Set<String> allowedGuestHolds = guestBookingAccessService.getAllowedHoldIds(httpRequest);
+        BookingHoldResponseDTO holdDto = onlineBookingService.getActiveHold(holdSessionId, accountId, allowedGuestHolds);
         return ResponseEntity.ok(ApiResponse.ok("Phiên giữ phòng đang còn hiệu lực", holdDto));
     }
 
@@ -84,10 +100,19 @@ public class BookingApiController {
     @Operation(summary = "Tạo đơn đặt phòng trực tuyến hoặc gộp thêm phòng vào đơn PENDING hiện có")
     public ResponseEntity<ApiResponse<OnlineBookingResponseDTO>> createBooking(
         @Valid @RequestBody OnlineBookingCreateRequest request,
-        @AuthenticationPrincipal CustomUserDetails userDetails
+        @AuthenticationPrincipal CustomUserDetails userDetails,
+        HttpServletRequest httpRequest,
+        HttpServletResponse httpResponse
     ) {
         Long accountId = userDetails != null ? userDetails.getAccountId() : null;
-        OnlineBookingResponseDTO created = onlineBookingService.createOnlineBooking(request, accountId);
+        Set<String> allowedGuestHolds = guestBookingAccessService.getAllowedHoldIds(httpRequest);
+        Set<String> allowedGuestBookings = guestBookingAccessService.getAllowedBookingCodes(httpRequest);
+        OnlineBookingResponseDTO created = onlineBookingService.createOnlineBooking(
+            request, accountId, allowedGuestHolds, allowedGuestBookings
+        );
+        if (accountId == null && created != null) {
+            guestBookingAccessService.grantBookingAccess(httpRequest, httpResponse, created.getBookingCode());
+        }
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(ApiResponse.ok("Đã lưu lựa chọn vào lịch trình, vui lòng tiếp tục xác nhận dịch vụ", created));
     }
@@ -96,10 +121,14 @@ public class BookingApiController {
     @Operation(summary = "Lấy danh sách các phòng trong lịch trình chờ xác nhận")
     public ResponseEntity<ApiResponse<SessionBookingsSummaryDTO>> getSessionItems(
         @RequestParam(value = "codes", required = false) List<String> codes,
-        @AuthenticationPrincipal CustomUserDetails userDetails
+        @AuthenticationPrincipal CustomUserDetails userDetails,
+        HttpServletRequest httpRequest
     ) {
         Long accountId = userDetails != null ? userDetails.getAccountId() : null;
-        SessionBookingsSummaryDTO summary = onlineBookingService.getSessionBookingsSummary(codes, accountId);
+        Set<String> allowedGuestBookings = guestBookingAccessService.getAllowedBookingCodes(httpRequest);
+        SessionBookingsSummaryDTO summary = onlineBookingService.getSessionBookingsSummary(
+            codes, accountId, allowedGuestBookings
+        );
         return ResponseEntity.ok(ApiResponse.ok(summary));
     }
 
@@ -109,11 +138,13 @@ public class BookingApiController {
         @PathVariable("bookingCode") String bookingCode,
         @PathVariable("detailId") Long detailId,
         @RequestParam(value = "codes", required = false) List<String> codes,
-        @AuthenticationPrincipal CustomUserDetails userDetails
+        @AuthenticationPrincipal CustomUserDetails userDetails,
+        HttpServletRequest httpRequest
     ) {
         Long accountId = userDetails != null ? userDetails.getAccountId() : null;
+        Set<String> allowedGuestBookings = guestBookingAccessService.getAllowedBookingCodes(httpRequest);
         SessionBookingsSummaryDTO summary = onlineBookingService.removePendingBookingItem(
-            bookingCode, detailId, codes, accountId
+            bookingCode, detailId, codes, accountId, allowedGuestBookings
         );
         return ResponseEntity.ok(ApiResponse.ok("Đã cập nhật lịch trình đặt phòng", summary));
     }
@@ -146,11 +177,13 @@ public class BookingApiController {
         @PathVariable("bookingCode") String bookingCode,
         @RequestParam(value = "orderCode", required = false) Long orderCode,
         @RequestParam(value = "bookingCodes", required = false) List<String> bookingCodes,
-        @AuthenticationPrincipal CustomUserDetails userDetails
+        @AuthenticationPrincipal CustomUserDetails userDetails,
+        HttpServletRequest httpRequest
     ) {
         Long accountId = userDetails != null ? userDetails.getAccountId() : null;
+        Set<String> allowedGuestBookings = guestBookingAccessService.getAllowedBookingCodes(httpRequest);
         BookingStatusResponseDTO dto = paymentService.checkAndSyncPaymentStatus(
-            bookingCode, orderCode, bookingCodes, accountId
+            bookingCode, orderCode, bookingCodes, accountId, false, allowedGuestBookings
         );
         return ResponseEntity.ok(ApiResponse.ok(dto));
     }

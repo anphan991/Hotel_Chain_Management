@@ -32,7 +32,14 @@ public interface FrontOfficeWorkflowService {
                           List<ChargeLine> rooms, List<UsageLine> usages,
                           BigDecimal roomCharge, BigDecimal serviceCharge,
                           BigDecimal roomDiscount, BigDecimal serviceCredit,
-                          BigDecimal total, BigDecimal deposit, BigDecimal due) { }
+                          BigDecimal total, BigDecimal deposit, BigDecimal due) {
+        public BigDecimal refundAmount() {
+            if (deposit == null || total == null) {
+                return BigDecimal.ZERO;
+            }
+            return deposit.subtract(total).max(BigDecimal.ZERO);
+        }
+    }
     record PrintView(SettlementView settlement, String invoiceNumber,
                      LocalDateTime closedAt, BigDecimal vatPercent,
                      BigDecimal netBeforeVat, BigDecimal vatAmount,

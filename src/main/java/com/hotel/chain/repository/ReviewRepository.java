@@ -55,21 +55,38 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
         JOIN FETCH r.roomType rt
         JOIN FETCH rt.branch b
         LEFT JOIN FETCH r.booking bk
-        WHERE (:status IS NULL OR :status = '' OR r.status = :status)
+        WHERE (:hasStatus = false OR r.status = :status)
           AND (:branchId IS NULL OR b.id = :branchId)
           AND (:rating IS NULL OR r.ratingStars = :rating)
-          AND (:keyword IS NULL OR :keyword = ''
-               OR LOWER(c.fullName) LIKE LOWER(CONCAT('%', :keyword, '%'))
-               OR LOWER(c.email) LIKE LOWER(CONCAT('%', :keyword, '%'))
-               OR LOWER(r.commentText) LIKE LOWER(CONCAT('%', :keyword, '%')))
+          AND (:hasKeyword = false
+               OR LOWER(c.fullName) LIKE CONCAT('%', :keywordLower, '%')
+               OR LOWER(c.email) LIKE CONCAT('%', :keywordLower, '%')
+               OR LOWER(r.commentText) LIKE CONCAT('%', :keywordLower, '%'))
         ORDER BY r.createdAt DESC, r.id DESC
         """)
-    List<Review> searchForModeration(
+    List<Review> searchForModerationInternal(
+        @Param("hasStatus") boolean hasStatus,
         @Param("status") String status,
         @Param("branchId") Long branchId,
         @Param("rating") Integer rating,
-        @Param("keyword") String keyword
+        @Param("hasKeyword") boolean hasKeyword,
+        @Param("keywordLower") String keywordLower
     );
+
+    default List<Review> searchForModeration(String status, Long branchId, Integer rating, String keyword) {
+        String safeStatus = (status != null && !status.isBlank()) ? status.trim() : "";
+        String safeKeyword = (keyword != null && !keyword.isBlank())
+            ? keyword.trim().toLowerCase(java.util.Locale.ROOT)
+            : "";
+        return searchForModerationInternal(
+            !safeStatus.isEmpty(),
+            safeStatus,
+            branchId,
+            rating,
+            !safeKeyword.isEmpty(),
+            safeKeyword
+        );
+    }
 
     long countByStatus(String status);
 }

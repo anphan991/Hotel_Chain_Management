@@ -31,6 +31,7 @@ public class AuthServiceImpl implements AuthService {
 
     private static final long CONFIRMATION_TOKEN_TTL_HOURS = 24;
     private static final long RESET_OTP_TTL_MINUTES = 15;
+    private static final int MAX_RESET_OTP_ATTEMPTS = 5;
     private static final String OTP_TOKEN_PREFIX = "OTP:";
     private static final SecureRandom OTP_RANDOM = new SecureRandom();
     private static final Pattern PASSWORD_STRENGTH = Pattern.compile("^(?=.*[A-Za-z])(?=.*\\d).{6,100}$");
@@ -162,6 +163,8 @@ public class AuthServiceImpl implements AuthService {
         account.setPasswordHash(passwordEncoder.encode(newPassword));
         account.setPasswordResetToken(null);
         account.setPasswordResetTokenExpiresAt(null);
+        account.setPasswordResetAttempts(0);
+        account.bumpTokenVersion();
         accountRepository.save(account);
     }
 
@@ -183,6 +186,7 @@ public class AuthServiceImpl implements AuthService {
         String otp = String.format("%06d", 100_000 + OTP_RANDOM.nextInt(900_000));
         account.setPasswordResetToken(OTP_TOKEN_PREFIX + otp);
         account.setPasswordResetTokenExpiresAt(LocalDateTime.now().plusMinutes(RESET_OTP_TTL_MINUTES));
+        account.setPasswordResetAttempts(0);
         accountRepository.save(account);
 
         String targetEmail = normalizedEmail.contains("@") ? normalizedEmail : account.getEmail();
@@ -206,23 +210,44 @@ public class AuthServiceImpl implements AuthService {
         String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
         String expectedToken = OTP_TOKEN_PREFIX + otp.trim();
 
-        Account account = resolveActiveAccountByEmail(normalizedEmail)
-            .filter(acc -> acc.getPasswordResetToken() != null
-                && MessageDigest.isEqual(
-                    acc.getPasswordResetToken().getBytes(StandardCharsets.UTF_8),
-                    expectedToken.getBytes(StandardCharsets.UTF_8)))
-            .orElseThrow(() -> new IllegalArgumentException(en
+        Account candidate = resolveActiveAccountByEmail(normalizedEmail).orElse(null);
+        if (candidate == null || candidate.getPasswordResetToken() == null) {
+            throw new IllegalArgumentException(en
                 ? "Invalid verification code or email."
-                : "Mã xác thực OTP hoặc email không chính xác."));
+                : "Mã xác thực OTP hoặc email không chính xác.");
+        }
 
-        if (account.getPasswordResetTokenExpiresAt() == null
-            || account.getPasswordResetTokenExpiresAt().isBefore(LocalDateTime.now())) {
-            account.setPasswordResetToken(null);
-            account.setPasswordResetTokenExpiresAt(null);
-            accountRepository.save(account);
+        if (candidate.getPasswordResetTokenExpiresAt() == null
+            || candidate.getPasswordResetTokenExpiresAt().isBefore(LocalDateTime.now())) {
+            candidate.setPasswordResetToken(null);
+            candidate.setPasswordResetTokenExpiresAt(null);
+            candidate.setPasswordResetAttempts(0);
+            accountRepository.save(candidate);
             throw new IllegalArgumentException(en
                 ? "Verification code has expired (15-minute limit). Please request a new code."
                 : "Mã xác thực OTP đã hết hạn (quá 15 phút). Vui lòng yêu cầu gửi lại mã mới.");
+        }
+
+        boolean matchesOtp = MessageDigest.isEqual(
+            candidate.getPasswordResetToken().getBytes(StandardCharsets.UTF_8),
+            expectedToken.getBytes(StandardCharsets.UTF_8)
+        );
+        if (!matchesOtp) {
+            int nextAttempts = candidate.getSafePasswordResetAttempts() + 1;
+            if (nextAttempts >= MAX_RESET_OTP_ATTEMPTS) {
+                candidate.setPasswordResetToken(null);
+                candidate.setPasswordResetTokenExpiresAt(null);
+                candidate.setPasswordResetAttempts(0);
+                accountRepository.save(candidate);
+                throw new IllegalArgumentException(en
+                    ? "Too many incorrect OTP attempts. Please request a new verification code."
+                    : "Bạn đã nhập sai mã OTP quá 5 lần. Vui lòng yêu cầu gửi lại mã mới.");
+            }
+            candidate.setPasswordResetAttempts(nextAttempts);
+            accountRepository.save(candidate);
+            throw new IllegalArgumentException(en
+                ? "Invalid verification code or email."
+                : "Mã xác thực OTP hoặc email không chính xác.");
         }
 
         if (newPassword == null || !PASSWORD_STRENGTH.matcher(newPassword).matches()) {
@@ -236,10 +261,12 @@ public class AuthServiceImpl implements AuthService {
                 : "Mật khẩu xác nhận không khớp.");
         }
 
-        account.setPasswordHash(passwordEncoder.encode(newPassword));
-        account.setPasswordResetToken(null);
-        account.setPasswordResetTokenExpiresAt(null);
-        accountRepository.save(account);
+        candidate.setPasswordHash(passwordEncoder.encode(newPassword));
+        candidate.setPasswordResetToken(null);
+        candidate.setPasswordResetTokenExpiresAt(null);
+        candidate.setPasswordResetAttempts(0);
+        candidate.bumpTokenVersion();
+        accountRepository.save(candidate);
     }
 
     private Optional<Account> resolveActiveAccountByEmail(String normalizedEmail) {

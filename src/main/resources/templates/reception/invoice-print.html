@@ -34,7 +34,8 @@
         <div><span th:text="|VAT (${invoice.vatPercent()}%) đã gồm trong giá|"></span><strong th:text="|${#numbers.formatDecimal(invoice.vatAmount(), 0, 'POINT', 0, 'COMMA')} ₫|"></strong></div>
         <div><span>Tổng thanh toán</span><strong th:text="|${#numbers.formatDecimal(bill.total(), 0, 'POINT', 0, 'COMMA')} ₫|"></strong></div>
         <div><span>Đã thanh toán cọc</span><strong th:text="|- ${#numbers.formatDecimal(bill.deposit(), 0, 'POINT', 0, 'COMMA')} ₫|"></strong></div>
-        <div class="due"><span>Đã thu khi trả phòng</span><strong th:text="|${#numbers.formatDecimal(bill.due(), 0, 'POINT', 0, 'COMMA')} ₫|"></strong></div>
+        <div class="due" th:if="${bill.refundAmount().signum() > 0}"><span>Đã hoàn cọc khi trả phòng</span><strong th:text="|${#numbers.formatDecimal(bill.refundAmount(), 0, 'POINT', 0, 'COMMA')} ₫|"></strong></div>
+        <div class="due" th:unless="${bill.refundAmount().signum() > 0}"><span>Đã thu khi trả phòng</span><strong th:text="|${#numbers.formatDecimal(bill.due(), 0, 'POINT', 0, 'COMMA')} ₫|"></strong></div>
         <div><span>Phương thức</span><strong th:text="${invoice.paymentMethod()}"></strong></div></div>
     <p class="muted">Hóa đơn thanh toán bản in nội bộ. Hóa đơn điện tử hợp lệ được phát hành theo quy trình kế toán của khách sạn.</p>
 </main>

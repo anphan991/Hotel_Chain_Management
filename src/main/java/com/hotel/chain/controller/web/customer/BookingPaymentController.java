@@ -9,6 +9,7 @@ import com.hotel.chain.dto.response.PayosPaymentResponseDTO;
 import com.hotel.chain.exception.ResourceNotFoundException;
 import com.hotel.chain.exception.RoomUnavailableException;
 import com.hotel.chain.security.CustomUserDetails;
+import com.hotel.chain.security.GuestBookingAccessService;
 import com.hotel.chain.service.PaymentService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -22,6 +23,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Controller màn hình thanh toán tiền cọc PayOS (BK02) và đặt phòng thành công (BK03).
@@ -31,9 +33,14 @@ import java.util.List;
 public class BookingPaymentController {
 
     private final PaymentService paymentService;
+    private final GuestBookingAccessService guestBookingAccessService;
 
-    public BookingPaymentController(PaymentService paymentService) {
+    public BookingPaymentController(
+        PaymentService paymentService,
+        GuestBookingAccessService guestBookingAccessService
+    ) {
         this.paymentService = paymentService;
+        this.guestBookingAccessService = guestBookingAccessService;
     }
 
     @GetMapping("/payment")
@@ -75,8 +82,11 @@ public class BookingPaymentController {
             .build();
 
         Long accountId = userDetails != null ? userDetails.getAccountId() : null;
+        Set<String> allowedGuestBookings = guestBookingAccessService.getAllowedBookingCodes(httpRequest);
         try {
-            PayosPaymentResponseDTO payment = paymentService.initiatePayosPayment(payRequest, accountId);
+            PayosPaymentResponseDTO payment = paymentService.initiatePayosPayment(
+                payRequest, accountId, allowedGuestBookings
+            );
             if ("PAID".equalsIgnoreCase(payment.getStatus())) {
                 return "redirect:/booking/success?bookingCode=" + primaryCode
                     + (resolvedCodes.size() > 1 ? "&bookingCodes=" + joinedCodes : "");
@@ -131,6 +141,7 @@ public class BookingPaymentController {
         @RequestParam(value = "bookingCodes", required = false) List<String> bookingCodes,
         @RequestParam(value = "orderCode", required = false) Long orderCode,
         @AuthenticationPrincipal CustomUserDetails userDetails,
+        HttpServletRequest httpRequest,
         Model model
     ) {
         if (!StringUtils.hasText(bookingCode)
@@ -140,12 +151,13 @@ public class BookingPaymentController {
         }
 
         Long accountId = userDetails != null ? userDetails.getAccountId() : null;
+        Set<String> allowedGuestBookings = guestBookingAccessService.getAllowedBookingCodes(httpRequest);
         try {
             BookingStatusResponseDTO syncResult = paymentService.checkAndSyncPaymentStatus(
-                bookingCode, orderCode, bookingCodes, accountId, true
+                bookingCode, orderCode, bookingCodes, accountId, true, allowedGuestBookings
             );
             List<OnlineBookingResponseDTO> bookings = paymentService.getBookingsForSuccessPage(
-                syncResult.getBookingCode(), syncResult.getBookingCodes()
+                syncResult.getBookingCode(), syncResult.getBookingCodes(), accountId, allowedGuestBookings
             );
 
             if (bookings.isEmpty()) {

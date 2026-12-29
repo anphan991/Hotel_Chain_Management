@@ -48,9 +48,19 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(DuplicateResourceException.class)
-    public ResponseEntity<ApiErrorResponse> handleDuplicateResource(DuplicateResourceException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-            .body(ApiErrorResponse.of("DUPLICATE_RESOURCE", ex.getMessage(), Collections.emptyList()));
+    public Object handleDuplicateResource(
+        DuplicateResourceException ex,
+        HttpServletRequest request
+    ) {
+        if (isApiRequest(request)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiErrorResponse.of("DUPLICATE_RESOURCE", ex.getMessage(), Collections.emptyList()));
+        }
+        ModelAndView mav = new ModelAndView("error/500");
+        mav.setStatus(HttpStatus.CONFLICT);
+        mav.addObject("pageTitle", "Xung đột dữ liệu");
+        mav.addObject("message", ex.getMessage());
+        return mav;
     }
 
     @ExceptionHandler(RoomUnavailableException.class)

@@ -76,7 +76,10 @@ services:
       CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
       CLOUDINARY_FOLDER: ${CLOUDINARY_FOLDER:-hotel-chain}
       APP_UPLOAD_LOCAL_DIR: ${APP_UPLOAD_LOCAL_DIR:-uploads}
+      PAYOS_SANDBOX_CONFIRM_ENABLED: ${PAYOS_SANDBOX_CONFIRM_ENABLED:-true}
       REVIEWS_AUTO_APPROVE: ${REVIEWS_AUTO_APPROVE:-false}
+    volumes:
+      - uploads_data:/app/uploads
     ports:
       - "${SERVER_PORT:-8080}:8080"
     restart: unless-stopped
@@ -84,3 +87,4 @@ services:
 volumes:
   pgdata:
   mysqldata:
+  uploads_data:

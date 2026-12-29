@@ -44,6 +44,7 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  forward-headers-strategy: framework
 
 app:
   base-url: ${APP_BASE_URL:http://localhost:8080}
@@ -58,6 +59,7 @@ app:
     checksum-key: ${PAYOS_CHECKSUM_KEY:}
     api-base-url: ${PAYOS_API_BASE_URL:https://api-merchant.payos.vn}
     hold-minutes: ${PAYOS_HOLD_MINUTES:15}
+    sandbox-confirm-enabled: ${PAYOS_SANDBOX_CONFIRM_ENABLED:true}
 
   mail:
     from: ${MAIL_FROM:${MAIL_USERNAME:no-reply@utehotel.vn}}

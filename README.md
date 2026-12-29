@@ -75,7 +75,9 @@ Toàn bộ hệ thống tài liệu phân tích, thiết kế, kiến trúc và 
 - [docs/ROLES.md](docs/ROLES.md): Ma trận phân công trách nhiệm (RACI Matrix) và phạm vi thư mục code độc lập cho 4 thành viên A, B, C, D.
 - [docs/SPRINT_1.md](docs/SPRINT_1.md): Kế hoạch Sprint 1 (Tuần 1 & 2) - Nền tảng cơ sở, Xác thực & Khám phá phòng.
 - [docs/SPRINT_2.md](docs/SPRINT_2.md): Kế hoạch Sprint 2 (Tuần 3 & 4) - Luồng giao dịch cốt lõi, Cọc PayOS, Check-in/out & Chatbot AI.
-- [docs/SPRINT_3.md](docs/SPRINT_3.md): Kế hoạch Sprint 3 (Tuần 5 & 6) - Realtime WebSocket STOMP, Báo cáo Chart.js & Đóng gói nghiệm thu.
+- [docs/SPRINT_3.md](docs/SPRINT_3.md): Kế hoạch Sprint 3 (Tuần 5 và 6) - Realtime WebSocket STOMP, Báo cáo Chart.js và Đóng gói nghiệm thu.
+- [docs/SPRINT_4.md](docs/SPRINT_4.md): Kế hoạch Sprint 4 - Hoàn thiện các Use Case còn lại theo chuẩn `mapper/` (Admin Dashboard, Báo cáo tài chính toàn chuỗi, Nhân sự chi nhánh, Danh mục dùng chung).
+- [docs/SPRINT_5.md](docs/SPRINT_5.md): Kế hoạch Sprint 5 - Tái cấu trúc mapper, chuẩn hóa tài liệu và kiểm thử tổng hợp.
 
 ### 4. Hướng Dẫn Kỹ Thuật & Phát Triển (Technical Guides)
 - [docs/SETUP.md](docs/SETUP.md): Hướng dẫn thiết lập môi trường phát triển (Java 17, Docker, PostgreSQL/MySQL/SQL Server).

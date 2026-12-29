@@ -15,9 +15,17 @@ public interface PriceListService {
 
     PriceList savePriceList(Long branchId, PriceListFormRequest form);
 
-    void togglePriceListStatus(Long id);
+    default void togglePriceListStatus(Long id) {
+        throw new UnsupportedOperationException("Yêu cầu branchId để đổi trạng thái bảng giá.");
+    }
 
-    void deletePriceList(Long id);
+    void togglePriceListStatus(Long branchId, Long id);
+
+    default void deletePriceList(Long id) {
+        throw new UnsupportedOperationException("Yêu cầu branchId để xóa bảng giá.");
+    }
+
+    void deletePriceList(Long branchId, Long id);
 
     /**
      * BÀN GIAO CHO THÀNH VIÊN B:
