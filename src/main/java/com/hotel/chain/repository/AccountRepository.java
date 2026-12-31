@@ -26,6 +26,22 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     List<Account> findByBranchIdAndRoleInOrderByFullNameAscIdAsc(Long branchId, Collection<Role> roles);
     boolean existsByIdAndIsActiveTrueAndRoleAndBranchId(Long id, Role role, Long branchId);
 
+    @Query("""
+        SELECT CASE WHEN COUNT(a) > 0 THEN true ELSE false END
+        FROM Account a
+        WHERE a.id = :id
+          AND a.isActive = true
+          AND a.role = :role
+          AND ((:branchId IS NULL AND a.branch IS NULL) OR a.branch.id = :branchId)
+          AND COALESCE(a.tokenVersion, 0) = :tokenVersion
+        """)
+    boolean isSessionCurrent(
+        @Param("id") Long id,
+        @Param("role") Role role,
+        @Param("branchId") Long branchId,
+        @Param("tokenVersion") int tokenVersion
+    );
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT a FROM Account a WHERE a.id = :id")
     Optional<Account> findByIdForUpdate(@Param("id") Long id);

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<!--/*@thymesVar id="report" type="com.hotel.chain.dto.response.ChainFinancialReportDTO"*/-->
+<head>
+    <title>Báo cáo tài chính toàn chuỗi - UTEHotel</title>
+</head>
+<body>
+<div layout:fragment="content" class="py-5">
+    <div class="container">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+            <div>
+                <div class="ute-kicker-sage mb-1">Phân tích tài chính chuỗi</div>
+                <h2 class="font-serif fw-normal mb-1">Báo cáo tài chính toàn chuỗi</h2>
+                <p class="text-muted small mb-0">
+                    Kỳ báo cáo: <strong th:text="${report.periodLabel}">Tháng 12/2026</strong>
+                    (<span th:text="${#temporals.format(report.fromDate, 'dd/MM/yyyy')}">01/12/2026</span>
+                    đến
+                    <span th:text="${#temporals.format(report.toDate, 'dd/MM/yyyy')}">31/12/2026</span>)
+                </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a th:href="@{/admin/dashboard}" class="btn btn-ute-outline btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i>Về tổng quan chuỗi
+                </a>
+                <a th:href="@{/admin/reports/export(periodType=${report.periodType}, month=${report.month}, quarter=${report.quarter}, year=${report.year}, fromDate=${report.fromDate}, toDate=${report.toDate})}"
+                   class="btn btn-ute-forest btn-sm">
+                    <i class="bi bi-file-earmark-excel me-1"></i>Xuất Excel (.xlsx)
+                </a>
+            </div>
+        </div>
+
+        <div th:if="${errorMessage}" class="alert alert-warning alert-dismissible fade show">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${errorMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- BỘ LỌC KỲ BÁO CÁO -->
+        <div class="bg-white border p-4 mb-4" style="border-color: var(--ute-border) !important;">
+            <form th:action="@{/admin/reports/comparison}" method="get" class="row g-3 align-items-end">
+                <div class="col-md-2">
+                    <label class="form-label small text-muted mb-1">Loại kỳ</label>
+                    <select name="periodType" id="periodTypeSelect" class="form-select form-select-sm" onchange="syncPeriodFilterFields()">
+                        <option value="MONTH" th:selected="${report.periodType == 'MONTH'}">Theo tháng</option>
+                        <option value="QUARTER" th:selected="${report.periodType == 'QUARTER'}">Theo quý</option>
+                        <option value="YEAR" th:selected="${report.periodType == 'YEAR'}">Theo năm</option>
+                        <option value="CUSTOM" th:selected="${report.periodType == 'CUSTOM'}">Khoảng ngày</option>
+                    </select>
+                </div>
+                <div class="col-md-2 period-field period-month">
+                    <label class="form-label small text-muted mb-1">Tháng</label>
+                    <select name="month" class="form-select form-select-sm">
+                        <option th:each="m : ${#numbers.sequence(1, 12)}" th:value="${m}" th:text="${'Tháng ' + m}"
+                                th:selected="${m == report.month}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2 period-field period-quarter">
+                    <label class="form-label small text-muted mb-1">Quý</label>
+                    <select name="quarter" class="form-select form-select-sm">
+                        <option th:each="q : ${#numbers.sequence(1, 4)}" th:value="${q}" th:text="${'Quý ' + q}"
+                                th:selected="${q == report.quarter}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2 period-field period-year">
+                    <label class="form-label small text-muted mb-1">Năm</label>
+                    <input type="number" name="year" min="2000" max="2100" class="form-control form-control-sm"
+                           th:value="${report.year}">
+                </div>
+                <div class="col-md-2 period-field period-custom">
+                    <label class="form-label small text-muted mb-1">Từ ngày</label>
+                    <input type="date" name="fromDate" class="form-control form-control-sm"
+                           th:value="${report.fromDate}">
+                </div>
+                <div class="col-md-2 period-field period-custom">
+                    <label class="form-label small text-muted mb-1">Đến ngày</label>
+                    <input type="date" name="toDate" class="form-control form-control-sm"
+                           th:value="${report.toDate}">
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-ute-forest btn-sm w-100">
+                        <i class="bi bi-funnel me-1"></i>Xem số liệu
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- 4 THẺ KPI TỔNG HỢP TÀI CHÍNH -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-6 col-xl-3">
+                <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
+                    <div class="small text-muted text-uppercase mb-1">Tổng thực thu chuỗi</div>
+                    <div class="h4 font-serif fw-semibold mb-1" style="color: var(--ute-forest);"
+                         th:text="${#numbers.formatDecimal(report.totalNetRevenue, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</div>
+                    <div class="small text-muted">
+                        <span th:text="${report.totalCompletedBookings}">0</span> hóa đơn đã tất toán
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
+                    <div class="small text-muted text-uppercase mb-1">Doanh thu tiền phòng</div>
+                    <div class="h4 font-serif fw-semibold mb-1"
+                         th:text="${#numbers.formatDecimal(report.totalRoomRevenue, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</div>
+                    <div class="small text-muted">Tổng giá phòng trước giảm trừ</div>
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
+                    <div class="small text-muted text-uppercase mb-1">Doanh thu dịch vụ</div>
+                    <div class="h4 font-serif fw-semibold mb-1"
+                         th:text="${#numbers.formatDecimal(report.totalServiceRevenue, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</div>
+                    <div class="small text-muted">
+                        Giảm trừ ưu đãi:
+                        <span th:text="${#numbers.formatDecimal(report.totalDiscount, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
+                    <div class="small text-muted text-uppercase mb-1">Công suất trung bình</div>
+                    <div class="h4 font-serif fw-semibold mb-1" style="color: var(--ute-bronze);"
+                         th:text="${#numbers.formatDecimal(report.averageOccupancyRate, 1, 'COMMA', 1, 'POINT') + '%'}">0.0%</div>
+                    <div class="small text-muted">Tỷ lệ lấp đầy toàn chuỗi</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BIỂU ĐỒ SO SÁNH -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-7">
+                <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
+                    <div class="ute-kicker-sage mb-0">Cơ cấu nguồn thu</div>
+                    <h4 class="font-serif fw-normal mb-3">Doanh thu phòng và dịch vụ theo chi nhánh</h4>
+                    <div style="height: 320px;">
+                        <canvas id="chainRevenueBreakdownChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="bg-white border p-4 h-100" style="border-color: var(--ute-border) !important;">
+                    <div class="ute-kicker-sage mb-0">Hiệu suất khai thác</div>
+                    <h4 class="font-serif fw-normal mb-3">Công suất phòng và tỷ trọng đóng góp</h4>
+                    <div style="height: 320px;">
+                        <canvas id="chainOccupancyCompareChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BẢNG SO SÁNH CHI TIẾT ĐA CHI NHÁNH -->
+        <div class="bg-white border p-4" style="border-color: var(--ute-border) !important;">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <div class="ute-kicker-sage mb-0">Bảng xếp hạng chi nhánh</div>
+                    <h4 class="font-serif fw-normal mb-0">Chi tiết tài chính theo cơ sở</h4>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead style="background-color: var(--ute-ivory);">
+                    <tr>
+                        <th>Chi nhánh</th>
+                        <th>Thành phố</th>
+                        <th class="text-end">Số phòng</th>
+                        <th class="text-end">Tiền phòng</th>
+                        <th class="text-end">Dịch vụ</th>
+                        <th class="text-end">Giảm trừ</th>
+                        <th class="text-end">Thực thu</th>
+                        <th class="text-end">Hóa đơn</th>
+                        <th class="text-end">Công suất</th>
+                        <th class="text-end">Tỷ trọng</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="row : ${report.rows}">
+                        <td>
+                            <div class="fw-semibold text-dark" th:text="${row.branchName}">UTEHotel Hà Nội</div>
+                            <div class="text-muted" style="font-size: 0.78rem;" th:text="${row.branchCode}">CN-HANOI</div>
+                        </td>
+                        <td th:text="${row.city}">Hà Nội</td>
+                        <td class="text-end" th:text="${row.roomCount}">0</td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(row.roomRevenue, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(row.serviceRevenue, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</td>
+                        <td class="text-end text-muted" th:text="${#numbers.formatDecimal(row.discountTotal, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</td>
+                        <td class="text-end fw-semibold" style="color: var(--ute-forest);"
+                            th:text="${#numbers.formatDecimal(row.netRevenue, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</td>
+                        <td class="text-end" th:text="${row.completedBookings}">0</td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(row.occupancyRate, 1, 'COMMA', 1, 'POINT') + '%'}">0.0%</td>
+                        <td class="text-end fw-semibold" style="color: var(--ute-bronze);"
+                            th:text="${#numbers.formatDecimal(row.contributionPercent, 1, 'COMMA', 1, 'POINT') + '%'}">0.0%</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(report.rows)}">
+                        <td colspan="10" class="text-center py-4 text-muted">Chưa có dữ liệu chi nhánh để tổng hợp.</td>
+                    </tr>
+                    </tbody>
+                    <tfoot th:if="${!#lists.isEmpty(report.rows)}" style="background-color: var(--ute-ivory);" class="fw-semibold">
+                    <tr>
+                        <td colspan="3">Tổng toàn chuỗi</td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(report.totalRoomRevenue, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(report.totalServiceRevenue, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</td>
+                        <td class="text-end text-muted" th:text="${#numbers.formatDecimal(report.totalDiscount, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</td>
+                        <td class="text-end" style="color: var(--ute-forest);"
+                            th:text="${#numbers.formatDecimal(report.totalNetRevenue, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</td>
+                        <td class="text-end" th:text="${report.totalCompletedBookings}">0</td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(report.averageOccupancyRate, 1, 'COMMA', 1, 'POINT') + '%'}">0.0%</td>
+                        <td class="text-end">100.0%</td>
+                    </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="custom-js">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script th:inline="javascript">
+        function syncPeriodFilterFields() {
+            const typeEl = document.getElementById('periodTypeSelect');
+            if (!typeEl) return;
+            const mode = typeEl.value;
+            document.querySelectorAll('.period-field').forEach((el) => el.classList.add('d-none'));
+            if (mode === 'MONTH') {
+                document.querySelectorAll('.period-month, .period-year').forEach((el) => el.classList.remove('d-none'));
+            } else if (mode === 'QUARTER') {
+                document.querySelectorAll('.period-quarter, .period-year').forEach((el) => el.classList.remove('d-none'));
+            } else if (mode === 'YEAR') {
+                document.querySelectorAll('.period-year').forEach((el) => el.classList.remove('d-none'));
+            } else if (mode === 'CUSTOM') {
+                document.querySelectorAll('.period-custom').forEach((el) => el.classList.remove('d-none'));
+            }
+        }
+        syncPeriodFilterFields();
+
+        const branchLabels = /*[[${branchLabels}]]*/ [];
+        const roomRevenueValues = /*[[${roomRevenueValues}]]*/ [];
+        const serviceRevenueValues = /*[[${serviceRevenueValues}]]*/ [];
+        const occupancyValues = /*[[${occupancyValues}]]*/ [];
+        const contributionValues = /*[[${contributionValues}]]*/ [];
+        const formatVnd = (value) => new Intl.NumberFormat('vi-VN').format(value || 0) + ' đ';
+
+        new Chart(document.getElementById('chainRevenueBreakdownChart'), {
+            type: 'bar',
+            data: {
+                labels: branchLabels,
+                datasets: [
+                    {
+                        label: 'Tiền phòng',
+                        data: roomRevenueValues,
+                        backgroundColor: '#24382C',
+                        borderRadius: 4
+                    },
+                    {
+                        label: 'Dịch vụ',
+                        data: serviceRevenueValues,
+                        backgroundColor: '#B58958',
+                        borderRadius: 4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    tooltip: {
+                        callbacks: { label: (ctx) => ctx.dataset.label + ': ' + formatVnd(ctx.parsed.y) }
+                    }
+                },
+                scales: {
+                    x: { stacked: true },
+                    y: {
+                        stacked: true,
+                        beginAtZero: true,
+                        ticks: { callback: (value) => formatVnd(value) }
+                    }
+                }
+            }
+        });
+
+        new Chart(document.getElementById('chainOccupancyCompareChart'), {
+            type: 'bar',
+            data: {
+                labels: branchLabels,
+                datasets: [
+                    {
+                        label: 'Công suất (%)',
+                        data: occupancyValues,
+                        backgroundColor: '#24382C',
+                        borderRadius: 4
+                    },
+                    {
+                        label: 'Tỷ trọng đóng góp (%)',
+                        data: contributionValues,
+                        backgroundColor: '#7A8E82',
+                        borderRadius: 4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: { callback: (value) => value + '%' }
+                    }
+                }
+            }
+        });
+    </script>
+</th:block>
+</body>
+</html>

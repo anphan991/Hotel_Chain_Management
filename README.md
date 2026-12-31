@@ -69,18 +69,18 @@ Mỗi khi trạng thái room hoặc yêu cầu dọn phòng thay đổi, backend
 | **Receptionist** (`ROLE_RECEPTIONIST`) | Theo dõi Room Grid theo chi nhánh, walk-in booking, check-in đối chiếu CCCD, ghi nhận service usage, check-out settlement và in VAT invoice | `/reception/dashboard`, `/reception/room-grid`, `/reception/bookings`, `/reception/walk-in`, `/reception/check-in/{bookingId}`, `/reception/check-out/{bookingId}` |
 | **Housekeeper** (`ROLE_HOUSEKEEPER`) | Nhận notification phòng cần dọn và cập nhật trạng thái dọn phòng đồng bộ về Front Office | `/housekeeping/dashboard`, `/housekeeping/rooms/data` |
 | **Manager** (`ROLE_MANAGER`) | Quản lý room type, room, seasonal price list, branch service, staff account thuộc chi nhánh, VIP policy override, revenue chart (Chart.js) và export `.xlsx` | `/manager/dashboard`, `/manager/rooms`, `/manager/pricing`, `/manager/services`, `/manager/staff`, `/manager/vip-policy`, `/manager/reports/revenue`, `/manager/reports/revenue/export` |
-| **Admin** (`ROLE_ADMIN`) | Chain executive dashboard, quản lý branch, quản trị account và RBAC toàn hệ thống, shared catalog (amenity, service category), global VIP policy, review moderation | `/admin/dashboard`, `/admin/branches`, `/admin/accounts`, `/admin/catalog`, `/admin/vip-policy`, `/admin/reviews` |
+| **Admin** (`ROLE_ADMIN`) | Chain executive dashboard, báo cáo tài chính toàn chuỗi (Chart.js và xuất `.xlsx`), quản lý branch, quản trị account và RBAC toàn hệ thống, shared catalog (amenity, service category), global VIP policy, review moderation | `/admin/dashboard`, `/admin/reports`, `/admin/reports/export`, `/admin/branches`, `/admin/accounts`, `/admin/catalog`, `/admin/vip-policy`, `/admin/reviews` |
 
 ---
 
 ## Kiến trúc và tech stack
 
-Codebase áp dụng kiến trúc 3-tier (Controller -> Service -> Repository), kết hợp tầng Mapper thuần Java (`12` class trong `com.hotel.chain.mapper`, không phụ thuộc Repository) cho việc map Entity và DTO.
+Codebase áp dụng kiến trúc 3-tier (Controller -> Service -> Repository), kết hợp tầng Mapper thuần Java (`13` class trong `com.hotel.chain.mapper`, không phụ thuộc Repository) cho việc map Entity và DTO.
 
 | Thành phần | Công nghệ / Thư viện | Chi tiết sử dụng trong dự án |
 | :--- | :--- | :--- |
-| **Backend** | Java 17, Spring Boot 3.3.5, Spring MVC | `30` Web MVC controllers (SSR) và `8` REST controllers (`/api/**`) |
-| **Frontend** | Thymeleaf, Layout Dialect, Bootstrap 5.3 | `63` HTML template, Fetch API, Flatpickr, Swiper, Leaflet, Chart.js |
+| **Backend** | Java 17, Spring Boot 3.3.5, Spring MVC | `28` Web MVC controllers (SSR) và `8` REST controllers (`/api/**`) |
+| **Frontend** | Thymeleaf, Layout Dialect, Bootstrap 5.3 | `65` HTML template, Fetch API, Flatpickr, Swiper, Leaflet, Chart.js |
 | **Security** | Spring Security 6, `jjwt` 0.12.6 | JWT lưu trong HttpOnly cookie `ACCESS_TOKEN` cho web view, header `Bearer` cho API |
 | **Database** | Spring Data JPA, Hibernate | `21` JPA entity; chọn PostgreSQL, MySQL hoặc SQL Server qua Spring profile; H2 cho test |
 | **WebSocket** | Spring WebSocket STOMP, SockJS | Endpoint `/ws` đồng bộ Room Grid và push notification theo chi nhánh/tài khoản |
@@ -111,11 +111,11 @@ cp .env.example .env
 | Environment variable | Mặc định | Mục đích |
 | :--- | :--- | :--- |
 | `SPRING_PROFILES_ACTIVE` | `postgres,local` | Profile database đang dùng: `postgres`, `mysql` hoặc `sqlserver` |
-| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | `jdbc:postgresql://localhost:5432/hotel_chain_db` | Chuỗi kết nối và thông tin đăng nhập database |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DB_POOL_MAX`, `DB_POOL_MIN` | `jdbc:postgresql://localhost:5432/hotel_chain_db` (`5` / `1`) | Chuỗi kết nối, thông tin đăng nhập database và giới hạn connection pool (tối ưu cho Supabase PostgreSQL) |
 | `SERVER_PORT` | `8080` | Cổng chạy web server |
 | `APP_BASE_URL` | `http://localhost:8080` | Base URL cho link email xác nhận, QR lookup và PayOS `returnUrl` |
 | `JWT_SECRET` | Dev fallback trong `application.yml` | Secret key ký JWT (nên đặt chuỗi >= 256 bit trên môi trường deploy) |
-| `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` | Để trống | Để trống để chạy PayOS Sandbox; điền đủ để kết nối PayOS thật |
+| `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY`, `PAYOS_SANDBOX_CONFIRM_ENABLED` | Để trống (`true`) | Để trống 3 key để chạy PayOS VietQR Sandbox; điền đủ để kết nối PayOS thật |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Để trống | Để trống để lưu file upload vào thư mục `uploads/` và phục vụ tại `/uploads/**` |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | Tùy chọn | Cấu hình SMTP gửi email thật cho register confirmation, OTP forgot password và booking |
 | `GEMINI_API_KEY` | Tùy chọn | Bật phản hồi trực tiếp từ Google Gemini 2.5 Flash cho chatbot AI |
@@ -190,7 +190,7 @@ hotel_management/
     │   ├── dto/                # request/, response/, common/
     │   ├── entity/             # 21 JPA entities, base/ và enums/
     │   ├── exception/          # GlobalExceptionHandler và custom exceptions
-    │   ├── mapper/             # 12 Spring @Component mapper thuần Java
+    │   ├── mapper/             # 13 Spring @Component mapper thuần Java
     │   ├── repository/         # Spring Data JPA repositories và projections
     │   ├── security/           # JWT provider/filter, CustomUserDetailsService, login handlers
     │   ├── service/            # service interfaces, impl/, Excel OOXML exporter, QR và PDF invoice
@@ -199,7 +199,7 @@ hotel_management/
     └── main/resources/
         ├── i18n/               # message bundle tiếng Việt và tiếng Anh
         ├── static/             # CSS, JS (room-grid, housekeeping, notifications, chatbot)
-        └── templates/          # 63 Thymeleaf template và fragment
+        └── templates/          # 65 Thymeleaf template và fragment
 ```
 
 Danh mục tài liệu trong thư mục `docs/`:

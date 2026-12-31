@@ -44,9 +44,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.net.URI;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -126,7 +129,11 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     @Transactional
-    public PayosPaymentResponseDTO initiatePayosPayment(CreatePayosUrlRequest request, Long authenticatedAccountId) {
+    public PayosPaymentResponseDTO initiatePayosPayment(
+        CreatePayosUrlRequest request,
+        Long authenticatedAccountId,
+        Set<String> allowedGuestBookingCodes
+    ) {
         synchronized (paymentLock) {
             expireOverduePaymentLocks();
 
@@ -135,7 +142,7 @@ public class PaymentServiceImpl implements PaymentService {
                 throw new ResourceNotFoundException("Không tìm thấy đơn đặt phòng cần thanh toán.");
             }
             for (Booking booking : targets) {
-                validateBookingOwnership(booking, authenticatedAccountId);
+                validateBookingOwnership(booking, authenticatedAccountId, allowedGuestBookingCodes);
             }
 
             if (targets.stream().allMatch(b -> b.getStatus() == BookingStatus.CONFIRMED)) {
@@ -185,15 +192,14 @@ public class PaymentServiceImpl implements PaymentService {
             List<String> allCodes = pendingTargets.stream().map(Booking::getBookingCode).toList();
             String joinedCodes = String.join(",", allCodes);
 
-            String returnUrl = StringUtils.hasText(request.getReturnUrl())
-                ? request.getReturnUrl().trim()
-                : (defaultBaseUrl + "/booking/success?bookingCode=" + primaryCode
-                    + (allCodes.size() > 1 ? "&bookingCodes=" + joinedCodes : ""));
-            String cancelUrl = StringUtils.hasText(request.getCancelUrl())
-                ? request.getCancelUrl().trim()
-                : (defaultBaseUrl + "/booking/payment?bookingCode=" + primaryCode
-                    + (allCodes.size() > 1 ? "&bookingCodes=" + joinedCodes : "")
-                    + "&cancelled=true");
+            String defaultReturnUrl = defaultBaseUrl + "/booking/success?bookingCode=" + primaryCode
+                + (allCodes.size() > 1 ? "&bookingCodes=" + joinedCodes : "");
+            String defaultCancelUrl = defaultBaseUrl + "/booking/payment?bookingCode=" + primaryCode
+                + (allCodes.size() > 1 ? "&bookingCodes=" + joinedCodes : "")
+                + "&cancelled=true";
+
+            String returnUrl = resolveSafeCallbackUrl(request != null ? request.getReturnUrl() : null, defaultReturnUrl);
+            String cancelUrl = resolveSafeCallbackUrl(request != null ? request.getCancelUrl() : null, defaultCancelUrl);
 
             long orderCode = generateUniqueOrderCode();
             LocalDateTime lockExpiresAt = LocalDateTime.now().plusMinutes(payosHoldMinutes);
@@ -301,6 +307,31 @@ public class PaymentServiceImpl implements PaymentService {
             return true;
         }
 
+        Object rawAmount = payload.getData().get("amount");
+        if (rawAmount == null) {
+            log.warn("Từ chối PayOS webhook cho orderCode={} do thiếu số tiền thanh toán.", orderCode);
+            return false;
+        }
+        long paidAmountVnd;
+        try {
+            paidAmountVnd = new BigDecimal(String.valueOf(rawAmount).trim())
+                .setScale(0, RoundingMode.DOWN)
+                .longValue();
+        } catch (NumberFormatException ex) {
+            log.warn("Từ chối PayOS webhook cho orderCode={} do số tiền không hợp lệ: {}", orderCode, rawAmount);
+            return false;
+        }
+        long expectedDepositVnd = bookings.stream()
+            .map(b -> safeAmount(b.getDepositAmount()))
+            .reduce(BigDecimal.ZERO, BigDecimal::add)
+            .setScale(0, RoundingMode.HALF_UP)
+            .longValue();
+        if (paidAmountVnd <= 0 || paidAmountVnd < expectedDepositVnd) {
+            log.warn("Từ chối PayOS webhook cho orderCode={} do số tiền {} không đủ khoản trả trước {}.",
+                orderCode, paidAmountVnd, expectedDepositVnd);
+            return false;
+        }
+
         String bankRef = payload.getData().get("reference") != null
             ? String.valueOf(payload.getData().get("reference"))
             : ("VQR-" + orderCode);
@@ -316,19 +347,9 @@ public class PaymentServiceImpl implements PaymentService {
         String bookingCode,
         Long orderCode,
         List<String> bookingCodes,
-        Long authenticatedAccountId
-    ) {
-        return checkAndSyncPaymentStatus(bookingCode, orderCode, bookingCodes, authenticatedAccountId, false);
-    }
-
-    @Override
-    @Transactional
-    public BookingStatusResponseDTO checkAndSyncPaymentStatus(
-        String bookingCode,
-        Long orderCode,
-        List<String> bookingCodes,
         Long authenticatedAccountId,
-        boolean forceRemoteSync
+        boolean forceRemoteSync,
+        Set<String> allowedGuestBookingCodes
     ) {
         expireOverduePaymentLocks();
 
@@ -337,7 +358,7 @@ public class PaymentServiceImpl implements PaymentService {
             throw new ResourceNotFoundException("Không tìm thấy đơn đặt phòng để kiểm tra trạng thái thanh toán.");
         }
         for (Booking booking : targets) {
-            validateBookingOwnership(booking, authenticatedAccountId);
+            validateBookingOwnership(booking, authenticatedAccountId, allowedGuestBookingCodes);
         }
 
         Booking primary = targets.get(0);
@@ -368,14 +389,15 @@ public class PaymentServiceImpl implements PaymentService {
         String bookingCode,
         Long orderCode,
         List<String> bookingCodes,
-        Long authenticatedAccountId
+        Long authenticatedAccountId,
+        Set<String> allowedGuestBookingCodes
     ) {
         List<Booking> targets = loadTargetsByCodesOrOrder(bookingCode, orderCode, bookingCodes);
         if (targets.isEmpty()) {
             throw new ResourceNotFoundException("Không tìm thấy đơn đặt phòng để tạo mã VietQR.");
         }
         for (Booking booking : targets) {
-            validateBookingOwnership(booking, authenticatedAccountId);
+            validateBookingOwnership(booking, authenticatedAccountId, allowedGuestBookingCodes);
         }
         Booking primary = targets.get(0);
         if (primary.getStatus() != BookingStatus.PENDING || !StringUtils.hasText(primary.getPayosQrCode())) {
@@ -402,20 +424,28 @@ public class PaymentServiceImpl implements PaymentService {
     public BookingStatusResponseDTO confirmSandboxPayment(
         String bookingCode,
         Long orderCode,
-        List<String> bookingCodes
+        List<String> bookingCodes,
+        Long authenticatedAccountId,
+        Set<String> allowedGuestBookingCodes
     ) {
-        if (payosGatewayService.isLiveConfigured()) {
-            throw new IllegalStateException("Chế độ mô phỏng Sandbox đã tắt vì hệ thống đang kết nối cổng VietQR trực tiếp.");
+        if (!payosGatewayService.isSandboxConfirmEnabled()) {
+            throw new IllegalStateException("Chế độ mô phỏng Sandbox đã tắt hoặc hệ thống đang kết nối cổng VietQR trực tiếp.");
         }
 
         List<Booking> targets = loadTargetsByCodesOrOrder(bookingCode, orderCode, bookingCodes);
         if (targets.isEmpty()) {
             throw new ResourceNotFoundException("Không tìm thấy đơn đặt phòng để xác nhận.");
         }
+        for (Booking booking : targets) {
+            validateBookingOwnership(booking, authenticatedAccountId, allowedGuestBookingCodes);
+        }
 
         Booking primary = targets.get(0);
         if (primary.getStatus() == BookingStatus.CONFIRMED) {
             return buildStatusResponse(targets, primary);
+        }
+        if (targets.stream().anyMatch(b -> b.getStatus() == BookingStatus.CANCELLED)) {
+            throw new IllegalStateException("Đơn đặt phòng đã hết hạn hoặc đã bị hủy.");
         }
 
         Long effectiveOrderCode = orderCode != null ? orderCode : primary.getPayosOrderCode();
@@ -457,10 +487,15 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     @Transactional
-    public void releasePaymentLockToStep1(String bookingCode, List<String> bookingCodes, Long authenticatedAccountId) {
+    public void releasePaymentLockToStep1(
+        String bookingCode,
+        List<String> bookingCodes,
+        Long authenticatedAccountId,
+        Set<String> allowedGuestBookingCodes
+    ) {
         List<Booking> targets = loadTargetsByCodesOrOrder(bookingCode, null, bookingCodes);
         for (Booking booking : targets) {
-            validateBookingOwnership(booking, authenticatedAccountId);
+            validateBookingOwnership(booking, authenticatedAccountId, allowedGuestBookingCodes);
             if (booking.getStatus() != BookingStatus.PENDING) {
                 continue;
             }
@@ -535,7 +570,12 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<OnlineBookingResponseDTO> getBookingsForSuccessPage(String bookingCode, List<String> bookingCodes) {
+    public List<OnlineBookingResponseDTO> getBookingsForSuccessPage(
+        String bookingCode,
+        List<String> bookingCodes,
+        Long authenticatedAccountId,
+        Set<String> allowedGuestBookingCodes
+    ) {
         LinkedHashSet<String> codes = new LinkedHashSet<>();
         if (StringUtils.hasText(bookingCode)) {
             codes.add(bookingCode.trim());
@@ -543,9 +583,16 @@ public class PaymentServiceImpl implements PaymentService {
         if (bookingCodes != null) {
             bookingCodes.stream().filter(StringUtils::hasText).map(String::trim).forEach(codes::add);
         }
+        if (codes.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<Booking> bookings = bookingRepository.findDetailedByBookingCodeIn(codes);
+        for (Booking booking : bookings) {
+            validateBookingOwnership(booking, authenticatedAccountId, allowedGuestBookingCodes);
+        }
         List<OnlineBookingResponseDTO> results = new ArrayList<>();
-        for (String code : codes) {
-            results.add(onlineBookingService.getBookingByCode(code));
+        for (Booking booking : bookings) {
+            results.add(onlineBookingService.getBookingByCode(booking.getBookingCode()));
         }
         return results;
     }
@@ -1007,7 +1054,11 @@ public class PaymentServiceImpl implements PaymentService {
         return paymentMapper.toBookingStatusResponse(targets, primary, LocalDateTime.now());
     }
 
-    private void validateBookingOwnership(Booking booking, Long authenticatedAccountId) {
+    private void validateBookingOwnership(
+        Booking booking,
+        Long authenticatedAccountId,
+        Set<String> allowedGuestBookingCodes
+    ) {
         Account ownerAccount = booking.getCustomer() != null ? booking.getCustomer().getAccount() : null;
         if (ownerAccount != null && authenticatedAccountId != null
             && !ownerAccount.getId().equals(authenticatedAccountId)) {
@@ -1016,6 +1067,78 @@ public class PaymentServiceImpl implements PaymentService {
         if (ownerAccount != null && authenticatedAccountId == null) {
             throw new IllegalStateException("Vui lòng đăng nhập tài khoản thành viên sở hữu đơn để thực hiện thanh toán.");
         }
+        if (ownerAccount == null
+            && (allowedGuestBookingCodes == null || !allowedGuestBookingCodes.contains(booking.getBookingCode()))) {
+            throw new IllegalStateException("Phiên trình duyệt hiện tại không có quyền thao tác trên đơn đặt phòng này.");
+        }
+    }
+
+    private String resolveSafeCallbackUrl(String requestedUrl, String defaultFallbackUrl) {
+        if (!StringUtils.hasText(requestedUrl)) {
+            return defaultFallbackUrl;
+        }
+        String candidate = requestedUrl.trim();
+        try {
+            URI parsed = URI.create(candidate);
+            if (parsed.getHost() == null) {
+                if (candidate.startsWith("/booking/")) {
+                    return extractOrigin(defaultFallbackUrl) + candidate;
+                }
+                return defaultFallbackUrl;
+            }
+            String scheme = parsed.getScheme();
+            if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) {
+                return defaultFallbackUrl;
+            }
+            String path = parsed.getPath();
+            if (path == null || !path.startsWith("/booking/")) {
+                return defaultFallbackUrl;
+            }
+            if (isTrustedHost(parsed.getHost(), defaultFallbackUrl)) {
+                return candidate;
+            }
+        } catch (IllegalArgumentException ignored) {
+        }
+        return defaultFallbackUrl;
+    }
+
+    private boolean isTrustedHost(String candidateHost, String defaultFallbackUrl) {
+        if (!StringUtils.hasText(candidateHost)) {
+            return false;
+        }
+        String lowerHost = candidateHost.toLowerCase(Locale.ROOT);
+        try {
+            URI baseUri = URI.create(defaultBaseUrl);
+            if (baseUri.getHost() != null && lowerHost.equalsIgnoreCase(baseUri.getHost())) {
+                return true;
+            }
+        } catch (IllegalArgumentException ignored) {
+        }
+        try {
+            URI fallbackUri = URI.create(defaultFallbackUrl);
+            if (fallbackUri.getHost() != null && lowerHost.equalsIgnoreCase(fallbackUri.getHost())) {
+                return true;
+            }
+        } catch (IllegalArgumentException ignored) {
+        }
+        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
+            String serverName = attrs.getRequest().getServerName();
+            if (StringUtils.hasText(serverName) && lowerHost.equalsIgnoreCase(serverName)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private String extractOrigin(String url) {
+        try {
+            URI uri = URI.create(url);
+            if (uri.getScheme() != null && uri.getHost() != null) {
+                return uri.getScheme() + "://" + uri.getHost() + (uri.getPort() > 0 ? ":" + uri.getPort() : "");
+            }
+        } catch (IllegalArgumentException ignored) {
+        }
+        return defaultBaseUrl;
     }
 
     private boolean isWebhookSuccess(PayosWebhookPayload payload) {

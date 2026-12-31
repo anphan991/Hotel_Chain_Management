@@ -253,9 +253,7 @@ public class FrontOfficeWorkflowServiceImpl implements FrontOfficeWorkflowServic
         }
         Account staff = branchStaff(branchId, staffId);
         SettlementView bill = settlement(booking);
-        if (bill.deposit().compareTo(bill.total()) > 0) {
-            throw new FrontOfficeOperationException("Tiền cọc lớn hơn hóa đơn. Vui lòng xử lý hoàn cọc trước khi trả phòng.");
-        }
+        BigDecimal refundAmount = bill.refundAmount();
         Invoice invoice = invoices.findByBookingId(bookingId).orElseGet(() -> Invoice.builder()
             .invoiceNumber("INV-" + booking.getBookingCode()).booking(booking).build());
         invoice.setRoomCharge(bill.roomCharge());
@@ -276,6 +274,10 @@ public class FrontOfficeWorkflowServiceImpl implements FrontOfficeWorkflowServic
         if (bill.due().signum() > 0) {
             payments.save(Payment.builder().invoice(invoice).amount(bill.due())
                 .paymentMethod(method).transactionType(TransactionType.FINAL_PAYMENT)
+                .paymentStatus(PaymentStatus.SUCCESS).receivedByStaff(staff).build());
+        } else if (refundAmount.signum() > 0) {
+            payments.save(Payment.builder().invoice(invoice).amount(refundAmount)
+                .paymentMethod(method).transactionType(TransactionType.REFUND)
                 .paymentStatus(PaymentStatus.SUCCESS).receivedByStaff(staff).build());
         }
         LocalDateTime now = LocalDateTime.now();
@@ -319,9 +321,16 @@ public class FrontOfficeWorkflowServiceImpl implements FrontOfficeWorkflowServic
         BigDecimal total = invoice.getTotalAmount();
         BigDecimal savedVat = safe(invoice.getVatAmount());
         BigDecimal net = total.subtract(savedVat);
-        String paymentMethod = payments.findByInvoiceIdOrderByPaymentTimeDesc(invoice.getId()).stream()
+        var invoicePayments = payments.findByInvoiceIdOrderByPaymentTimeDesc(invoice.getId());
+        String paymentMethod = invoicePayments.stream()
             .filter(p -> p.getTransactionType() == TransactionType.FINAL_PAYMENT && p.getPaymentStatus() == PaymentStatus.SUCCESS)
-            .map(p -> p.getPaymentMethod().name()).findFirst().orElse("Đã cọc đủ");
+            .map(p -> p.getPaymentMethod().name())
+            .findFirst()
+            .orElseGet(() -> invoicePayments.stream()
+                .filter(p -> p.getTransactionType() == TransactionType.REFUND && p.getPaymentStatus() == PaymentStatus.SUCCESS)
+                .map(p -> "Hoàn cọc (" + p.getPaymentMethod().name() + ")")
+                .findFirst()
+                .orElse("Đã cọc đủ"));
         return mapper.toPrintView(bill, invoice, net, savedVat, paymentMethod);
     }
 

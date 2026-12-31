@@ -30,18 +30,21 @@ public class PayosGatewayService {
     private final String clientId;
     private final String apiKey;
     private final String checksumKey;
+    private final boolean sandboxConfirmEnabled;
 
     public PayosGatewayService(
         ObjectMapper objectMapper,
         @Value("${app.payos.client-id:}") String clientId,
         @Value("${app.payos.api-key:}") String apiKey,
         @Value("${app.payos.checksum-key:}") String checksumKey,
-        @Value("${app.payos.api-base-url:https://api-merchant.payos.vn}") String apiBaseUrl
+        @Value("${app.payos.api-base-url:https://api-merchant.payos.vn}") String apiBaseUrl,
+        @Value("${app.payos.sandbox-confirm-enabled:true}") boolean sandboxConfirmEnabled
     ) {
         this.objectMapper = objectMapper;
         this.clientId = clientId != null ? clientId.trim() : "";
         this.apiKey = apiKey != null ? apiKey.trim() : "";
         this.checksumKey = checksumKey != null ? checksumKey.trim() : "";
+        this.sandboxConfirmEnabled = sandboxConfirmEnabled;
         this.restClient = RestClient.builder()
             .baseUrl(StringUtils.hasText(apiBaseUrl) ? apiBaseUrl.trim() : "https://api-merchant.payos.vn")
             .build();
@@ -51,6 +54,10 @@ public class PayosGatewayService {
         return StringUtils.hasText(clientId)
             && StringUtils.hasText(apiKey)
             && StringUtils.hasText(checksumKey);
+    }
+
+    public boolean isSandboxConfirmEnabled() {
+        return sandboxConfirmEnabled && !isLiveConfigured();
     }
 
     public PayosCreateResult createPaymentLink(
@@ -195,6 +202,9 @@ public class PayosGatewayService {
         if (data == null || !StringUtils.hasText(receivedSignature)) {
             return false;
         }
+        if (!isLiveConfigured() && !sandboxConfirmEnabled) {
+            return false;
+        }
         String expected = signWebhookData(data);
         return MessageDigest.isEqual(
             expected.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8),
@@ -278,7 +288,13 @@ public class PayosGatewayService {
     }
 
     private String effectiveChecksumKey() {
-        return StringUtils.hasText(checksumKey) ? checksumKey : SANDBOX_DEFAULT_CHECKSUM;
+        if (StringUtils.hasText(checksumKey)) {
+            return checksumKey;
+        }
+        if (sandboxConfirmEnabled) {
+            return SANDBOX_DEFAULT_CHECKSUM;
+        }
+        throw new IllegalStateException("Chưa cấu hình PayOS checksum key cho môi trường chạy thật.");
     }
 
     public String hmacSha256Hex(String data, String key) {

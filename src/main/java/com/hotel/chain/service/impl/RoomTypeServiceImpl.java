@@ -13,8 +13,10 @@ import com.hotel.chain.service.RoomTypeService;
 import com.hotel.chain.storage.CloudinaryStorageService;
 import com.hotel.chain.service.RoomRealtimeService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Collections;
@@ -66,7 +68,7 @@ public class RoomTypeServiceImpl implements RoomTypeService {
             roomType = getRoomTypeById(form.getId());
             // Đảm bảo không sửa loại phòng của chi nhánh khác
             if (!roomType.getBranch().getId().equals(branchId)) {
-                throw new IllegalArgumentException("Bạn không có quyền sửa loại phòng của chi nhánh khác!");
+                throw new AccessDeniedException("Bạn không có quyền sửa loại phòng của chi nhánh khác.");
             }
             roomTypeMapper.updateRoomType(roomType, form, selectedAmenities);
         } else {
@@ -77,8 +79,11 @@ public class RoomTypeServiceImpl implements RoomTypeService {
     }
 
     @Override
-    public void toggleRoomTypeStatus(Long id) {
+    public void toggleRoomTypeStatus(Long branchId, Long id) {
         RoomType roomType = getRoomTypeById(id);
+        if (roomType.getBranch() == null || !roomType.getBranch().getId().equals(branchId)) {
+            throw new AccessDeniedException("Bạn không có quyền thay đổi loại phòng của chi nhánh khác.");
+        }
         roomType.setIsActive(!Boolean.TRUE.equals(roomType.getIsActive()));
         roomTypeRepository.save(roomType);
     }
@@ -95,6 +100,9 @@ public class RoomTypeServiceImpl implements RoomTypeService {
             .orElseThrow(() -> new ResourceNotFoundException("Chi nhánh không tồn tại"));
 
         RoomType roomType = getRoomTypeById(form.getRoomTypeId());
+        if (roomType.getBranch() == null || !roomType.getBranch().getId().equals(branchId)) {
+            throw new AccessDeniedException("Không có quyền thêm phòng cho loại phòng thuộc chi nhánh khác.");
+        }
 
         // Kiểm tra trùng lặp số phòng trong cùng chi nhánh
         if (roomRepository.findByBranchIdAndRoomNumber(branchId, form.getRoomNumber().trim()).isPresent()) {
@@ -106,9 +114,15 @@ public class RoomTypeServiceImpl implements RoomTypeService {
     }
 
     @Override
-    public void updateRoomStatus(Long roomId, RoomStatus status) {
+    public void updateRoomStatus(Long branchId, Long roomId, RoomStatus status) {
         Room room = roomRepository.findById(roomId)
             .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy phòng ID: " + roomId));
+        if (room.getBranch() == null || !room.getBranch().getId().equals(branchId)) {
+            throw new AccessDeniedException("Bạn không có quyền cập nhật trạng thái phòng của chi nhánh khác.");
+        }
+        if (room.getStatus() == RoomStatus.OCCUPIED || room.getStatus() == RoomStatus.RESERVED) {
+            throw new IllegalStateException("Không thể thay đổi trạng thái thủ công khi phòng đang có khách hoặc đang được giữ chỗ.");
+        }
         room.setStatus(status);
         roomRepository.save(room);
         realtime.roomChanged(room, null);
@@ -152,6 +166,50 @@ public class RoomTypeServiceImpl implements RoomTypeService {
             isPrimary || existing.isEmpty(),
             existing.size() + 1
         ));
+    }
+
+    @Override
+    public void setPrimaryRoomTypeImage(Long branchId, Long roomTypeId, Long imageId) {
+        RoomType roomType = getRoomTypeById(roomTypeId);
+        if (roomType.getBranch() == null || !roomType.getBranch().getId().equals(branchId)) {
+            throw new AccessDeniedException("Không có quyền chỉnh sửa ảnh của chi nhánh khác.");
+        }
+        List<RoomImage> images = roomImageRepository.findByRoomTypeIdOrderByDisplayOrderAscIdAsc(roomTypeId);
+        RoomImage target = images.stream()
+            .filter(img -> img.getId().equals(imageId))
+            .findFirst()
+            .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy ảnh cần đặt làm đại diện."));
+        for (RoomImage img : images) {
+            img.setIsPrimary(img.getId().equals(target.getId()));
+        }
+        roomImageRepository.saveAll(images);
+    }
+
+    @Override
+    public void deleteRoomTypeImage(Long branchId, Long roomTypeId, Long imageId) {
+        RoomType roomType = getRoomTypeById(roomTypeId);
+        if (roomType.getBranch() == null || !roomType.getBranch().getId().equals(branchId)) {
+            throw new AccessDeniedException("Không có quyền xóa ảnh của chi nhánh khác.");
+        }
+        RoomImage target = roomImageRepository.findById(imageId)
+            .filter(img -> img.getRoomType() != null && img.getRoomType().getId().equals(roomTypeId))
+            .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy ảnh cần xóa."));
+        boolean wasPrimary = Boolean.TRUE.equals(target.getIsPrimary());
+        String publicId = target.getCloudinaryPublicId();
+
+        roomImageRepository.delete(target);
+
+        if (wasPrimary) {
+            List<RoomImage> remaining = roomImageRepository.findByRoomTypeIdOrderByDisplayOrderAscIdAsc(roomTypeId);
+            if (!remaining.isEmpty()) {
+                RoomImage nextPrimary = remaining.get(0);
+                nextPrimary.setIsPrimary(true);
+                roomImageRepository.save(nextPrimary);
+            }
+        }
+        if (StringUtils.hasText(publicId)) {
+            cloudinaryStorageService.deleteImage(publicId);
+        }
     }
 
     @Override

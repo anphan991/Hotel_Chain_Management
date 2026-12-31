@@ -1,6 +1,8 @@
 -- ====================================================================
--- SCHEMA.SQL - HỆ THỐNG QUẢN LÝ CHUỖI KHÁCH SẠN (HOTEL CHAIN MANAGEMENT)
--- Tương thích: MySQL 8.x / MariaDB / PostgreSQL / SQL Server
+-- SCHEMA.SQL - HỆ THỐNG QUẢN LÝ CHUỖI KHÁCH SẠN (UTEHOTEL COLLECTION)
+-- Dialect script: MySQL 8.x / MariaDB
+-- (Lưu ý: Profile PostgreSQL/Supabase và SQL Server tự động khởi tạo
+-- schema qua Hibernate JPA ddl-auto=update và DatabaseSeeder.java)
 -- ====================================================================
 
 CREATE DATABASE IF NOT EXISTS hotel_chain_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

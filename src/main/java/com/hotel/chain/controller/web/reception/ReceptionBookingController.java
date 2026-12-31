@@ -10,6 +10,7 @@ import com.hotel.chain.service.FrontOfficeService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -169,6 +170,9 @@ public class ReceptionBookingController {
     ) {
         if (currentUser == null) {
             throw new FrontOfficeOperationException("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.");
+        }
+        if (currentUser.getBranchId() == null) {
+            throw new AccessDeniedException("Tài khoản hiện tại chưa được gán chi nhánh để thao tác tại bàn lễ tân.");
         }
         model.addAttribute("pageTitle", pageTitle);
         model.addAttribute("activeMenu", activeMenu);

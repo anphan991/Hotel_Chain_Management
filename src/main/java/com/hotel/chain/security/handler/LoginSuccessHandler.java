@@ -2,9 +2,10 @@ package com.hotel.chain.security.handler;
 
 import com.hotel.chain.security.jwt.JwtTokenProvider;
 import jakarta.servlet.ServletException;
-import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
@@ -41,11 +42,14 @@ public class LoginSuccessHandler extends SavedRequestAwareAuthenticationSuccessH
             ? jwtTokenProvider.getRefreshTokenExpirationMs()
             : jwtTokenProvider.getAccessTokenExpirationMs()) / 1000;
 
-        Cookie cookie = new Cookie(jwtTokenProvider.getCookieName(), token);
-        cookie.setHttpOnly(true);
-        cookie.setPath("/");
-        cookie.setMaxAge((int) Math.max(maxAgeSeconds, 3600));
-        response.addCookie(cookie);
+        ResponseCookie cookie = ResponseCookie.from(jwtTokenProvider.getCookieName(), token)
+            .httpOnly(true)
+            .secure(request.isSecure())
+            .sameSite("Lax")
+            .path("/")
+            .maxAge(Math.max(maxAgeSeconds, 3600))
+            .build();
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
 
         SavedRequest savedRequest = requestCache.getRequest(request, response);
         if (savedRequest != null && isNonPageRedirectUrl(savedRequest.getRedirectUrl())) {

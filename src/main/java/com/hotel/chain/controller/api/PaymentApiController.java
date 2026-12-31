@@ -7,6 +7,7 @@ import com.hotel.chain.dto.response.BookingStatusResponseDTO;
 import com.hotel.chain.dto.response.PayosPaymentResponseDTO;
 import com.hotel.chain.exception.ResourceNotFoundException;
 import com.hotel.chain.security.CustomUserDetails;
+import com.hotel.chain.security.GuestBookingAccessService;
 import com.hotel.chain.service.PaymentService;
 import com.hotel.chain.service.QrInvoiceService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -24,6 +25,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/payments")
@@ -32,10 +34,16 @@ public class PaymentApiController {
 
     private final PaymentService paymentService;
     private final QrInvoiceService qrInvoiceService;
+    private final GuestBookingAccessService guestBookingAccessService;
 
-    public PaymentApiController(PaymentService paymentService, QrInvoiceService qrInvoiceService) {
+    public PaymentApiController(
+        PaymentService paymentService,
+        QrInvoiceService qrInvoiceService,
+        GuestBookingAccessService guestBookingAccessService
+    ) {
         this.paymentService = paymentService;
         this.qrInvoiceService = qrInvoiceService;
+        this.guestBookingAccessService = guestBookingAccessService;
     }
 
     @PostMapping("/create-payos-url")
@@ -45,37 +53,38 @@ public class PaymentApiController {
         @AuthenticationPrincipal CustomUserDetails userDetails,
         HttpServletRequest httpRequest
     ) {
-        if (request != null && !StringUtils.hasText(request.getReturnUrl())) {
-            String origin = ServletUriComponentsBuilder.fromRequestUri(httpRequest)
-                .replacePath(null)
-                .replaceQuery(null)
-                .build()
-                .toUriString();
-            if (StringUtils.hasText(origin)) {
-                LinkedHashSet<String> allCodes = new LinkedHashSet<>();
-                if (StringUtils.hasText(request.getBookingCode())) {
-                    allCodes.add(request.getBookingCode().trim());
-                }
-                if (request.getBookingCodes() != null) {
-                    request.getBookingCodes().stream()
-                        .filter(StringUtils::hasText)
-                        .map(String::trim)
-                        .forEach(allCodes::add);
-                }
-                if (!allCodes.isEmpty()) {
-                    String primaryCode = allCodes.iterator().next();
-                    String multiParam = allCodes.size() > 1 ? "&bookingCodes=" + String.join(",", allCodes) : "";
+        String origin = ServletUriComponentsBuilder.fromRequestUri(httpRequest)
+            .replacePath(null)
+            .replaceQuery(null)
+            .build()
+            .toUriString();
+        if (request != null && StringUtils.hasText(origin)) {
+            LinkedHashSet<String> allCodes = new LinkedHashSet<>();
+            if (StringUtils.hasText(request.getBookingCode())) {
+                allCodes.add(request.getBookingCode().trim());
+            }
+            if (request.getBookingCodes() != null) {
+                request.getBookingCodes().stream()
+                    .filter(StringUtils::hasText)
+                    .map(String::trim)
+                    .forEach(allCodes::add);
+            }
+            if (!allCodes.isEmpty()) {
+                String primaryCode = allCodes.iterator().next();
+                String multiParam = allCodes.size() > 1 ? "&bookingCodes=" + String.join(",", allCodes) : "";
+                if (!StringUtils.hasText(request.getReturnUrl())) {
                     request.setReturnUrl(origin + "/booking/success?bookingCode=" + primaryCode + multiParam);
-                    if (!StringUtils.hasText(request.getCancelUrl())) {
-                        request.setCancelUrl(
-                            origin + "/booking/payment?bookingCode=" + primaryCode + multiParam + "&cancelled=true"
-                        );
-                    }
+                }
+                if (!StringUtils.hasText(request.getCancelUrl())) {
+                    request.setCancelUrl(
+                        origin + "/booking/payment?bookingCode=" + primaryCode + multiParam + "&cancelled=true"
+                    );
                 }
             }
         }
         Long accountId = userDetails != null ? userDetails.getAccountId() : null;
-        PayosPaymentResponseDTO dto = paymentService.initiatePayosPayment(request, accountId);
+        Set<String> allowedGuestBookings = guestBookingAccessService.getAllowedBookingCodes(httpRequest);
+        PayosPaymentResponseDTO dto = paymentService.initiatePayosPayment(request, accountId, allowedGuestBookings);
         return ResponseEntity.ok(ApiResponse.ok("Khởi tạo phiên thanh toán PayOS thành công", dto));
     }
 
@@ -106,11 +115,13 @@ public class PaymentApiController {
         @RequestParam(value = "bookingCode", required = false) String bookingCode,
         @RequestParam(value = "orderCode", required = false) Long orderCode,
         @RequestParam(value = "bookingCodes", required = false) List<String> bookingCodes,
-        @AuthenticationPrincipal CustomUserDetails userDetails
+        @AuthenticationPrincipal CustomUserDetails userDetails,
+        HttpServletRequest httpRequest
     ) {
         Long accountId = userDetails != null ? userDetails.getAccountId() : null;
+        Set<String> allowedGuestBookings = guestBookingAccessService.getAllowedBookingCodes(httpRequest);
         BookingStatusResponseDTO dto = paymentService.checkAndSyncPaymentStatus(
-            bookingCode, orderCode, bookingCodes, accountId
+            bookingCode, orderCode, bookingCodes, accountId, false, allowedGuestBookings
         );
         return ResponseEntity.ok(ApiResponse.ok(dto));
     }
@@ -121,11 +132,15 @@ public class PaymentApiController {
         @RequestParam(value = "bookingCode", required = false) String bookingCode,
         @RequestParam(value = "orderCode", required = false) Long orderCode,
         @RequestParam(value = "bookingCodes", required = false) List<String> bookingCodes,
-        @AuthenticationPrincipal CustomUserDetails userDetails
+        @AuthenticationPrincipal CustomUserDetails userDetails,
+        HttpServletRequest httpRequest
     ) {
         try {
             Long accountId = userDetails != null ? userDetails.getAccountId() : null;
-            String qrPayload = paymentService.getActivePaymentQrPayload(bookingCode, orderCode, bookingCodes, accountId);
+            Set<String> allowedGuestBookings = guestBookingAccessService.getAllowedBookingCodes(httpRequest);
+            String qrPayload = paymentService.getActivePaymentQrPayload(
+                bookingCode, orderCode, bookingCodes, accountId, allowedGuestBookings
+            );
             if (!StringUtils.hasText(qrPayload)) {
                 return ResponseEntity.notFound().build();
             }
@@ -146,9 +161,15 @@ public class PaymentApiController {
     public ResponseEntity<ApiResponse<BookingStatusResponseDTO>> confirmSandbox(
         @RequestParam(value = "bookingCode", required = false) String bookingCode,
         @RequestParam(value = "orderCode", required = false) Long orderCode,
-        @RequestParam(value = "bookingCodes", required = false) List<String> bookingCodes
+        @RequestParam(value = "bookingCodes", required = false) List<String> bookingCodes,
+        @AuthenticationPrincipal CustomUserDetails userDetails,
+        HttpServletRequest httpRequest
     ) {
-        BookingStatusResponseDTO dto = paymentService.confirmSandboxPayment(bookingCode, orderCode, bookingCodes);
+        Long accountId = userDetails != null ? userDetails.getAccountId() : null;
+        Set<String> allowedGuestBookings = guestBookingAccessService.getAllowedBookingCodes(httpRequest);
+        BookingStatusResponseDTO dto = paymentService.confirmSandboxPayment(
+            bookingCode, orderCode, bookingCodes, accountId, allowedGuestBookings
+        );
         return ResponseEntity.ok(ApiResponse.ok("Đã xác nhận giao dịch thanh toán PayOS Sandbox", dto));
     }
 
@@ -157,10 +178,12 @@ public class PaymentApiController {
     public ResponseEntity<ApiResponse<Void>> releaseLock(
         @RequestParam(value = "bookingCode", required = false) String bookingCode,
         @RequestParam(value = "bookingCodes", required = false) List<String> bookingCodes,
-        @AuthenticationPrincipal CustomUserDetails userDetails
+        @AuthenticationPrincipal CustomUserDetails userDetails,
+        HttpServletRequest httpRequest
     ) {
         Long accountId = userDetails != null ? userDetails.getAccountId() : null;
-        paymentService.releasePaymentLockToStep1(bookingCode, bookingCodes, accountId);
+        Set<String> allowedGuestBookings = guestBookingAccessService.getAllowedBookingCodes(httpRequest);
+        paymentService.releasePaymentLockToStep1(bookingCode, bookingCodes, accountId, allowedGuestBookings);
         return ResponseEntity.ok(ApiResponse.ok("Đã mở lại trạng thái tham khảo cho phòng của bạn", null));
     }
 }

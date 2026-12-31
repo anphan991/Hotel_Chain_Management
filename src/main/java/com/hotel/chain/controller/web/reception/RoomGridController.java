@@ -5,6 +5,7 @@ import com.hotel.chain.security.CustomUserDetails;
 import com.hotel.chain.service.FrontOfficeService;
 import com.hotel.chain.service.RoomGridService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -27,6 +28,9 @@ public class RoomGridController {
 
     @GetMapping
     public String page(@AuthenticationPrincipal CustomUserDetails user, Model model) {
+        if (user == null || user.getBranchId() == null) {
+            throw new AccessDeniedException("Tài khoản hiện tại chưa được gán chi nhánh để xem sơ đồ phòng.");
+        }
         model.addAttribute("pageTitle", "Sơ đồ phòng");
         model.addAttribute("activeMenu", "room-grid");
         model.addAttribute("staffName", user.getFullName());
@@ -38,6 +42,9 @@ public class RoomGridController {
 
     @GetMapping("/data")
     public ResponseEntity<?> data(@AuthenticationPrincipal CustomUserDetails user) {
+        if (user == null || user.getBranchId() == null) {
+            throw new AccessDeniedException("Tài khoản hiện tại chưa được gán chi nhánh.");
+        }
         return ResponseEntity.ok(grid.roomsByFloor(user.getBranchId()));
     }
 

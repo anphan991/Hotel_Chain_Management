@@ -20,17 +20,29 @@ public interface RoomTypeService {
 
     RoomType saveRoomType(Long branchId, RoomTypeFormRequest form);
 
-    void toggleRoomTypeStatus(Long id);
+    default void toggleRoomTypeStatus(Long id) {
+        throw new UnsupportedOperationException("Yêu cầu branchId để thay đổi trạng thái hạng phòng.");
+    }
+
+    void toggleRoomTypeStatus(Long branchId, Long id);
 
     List<Room> getRoomsByBranch(Long branchId);
 
     Room createRoom(Long branchId, RoomFormRequest form);
 
-    void updateRoomStatus(Long roomId, RoomStatus status);
+    default void updateRoomStatus(Long roomId, RoomStatus status) {
+        throw new UnsupportedOperationException("Yêu cầu branchId để cập nhật trạng thái phòng.");
+    }
+
+    void updateRoomStatus(Long branchId, Long roomId, RoomStatus status);
 
     List<Amenity> getAllAmenities();
 
     void uploadRoomTypeImage(Long branchId, Long roomTypeId, MultipartFile file, String caption, boolean isPrimary);
+
+    void setPrimaryRoomTypeImage(Long branchId, Long roomTypeId, Long imageId);
+
+    void deleteRoomTypeImage(Long branchId, Long roomTypeId, Long imageId);
 
     Map<Long, List<RoomImage>> getRoomImagesByRoomTypeIds(List<Long> roomTypeIds);
 }

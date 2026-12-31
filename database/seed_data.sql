@@ -10,9 +10,9 @@ USE hotel_chain_db;
 
 -- 1. CHI NHÁNH CHUỖI KHÁCH SẠN
 INSERT INTO hotel_branches (id, branch_code, branch_name, address, city, phone, email, star_rating, description, is_active) VALUES
-(1, 'CN-HANOI', 'Khách Sạn Grand Luxury - Hà Nội', '12 Ngô Quyền, Hoàn Kiếm', 'Hà Nội', '024-38221133', 'hanoi@grandluxury.vn', 5, 'Khách sạn 5 sao trung tâm phố cổ Hà Nội, tầm nhìn Hồ Gươm.', TRUE),
-(2, 'CN-DANANG', 'Khách Sạn Grand Luxury - Đà Nẵng', '88 Võ Nguyên Giáp, Sơn Trà', 'Đà Nẵng', '0236-3988776', 'danang@grandluxury.vn', 5, 'Resort nghỉ dưỡng mặt biển Mỹ Khê với hồ bơi vô cực.', TRUE),
-(3, 'CN-SAIGON', 'Khách Sạn Grand Luxury - TP.HCM', '45 Lê Duẩn, Quận 1', 'TP. Hồ Chí Minh', '028-38299888', 'saigon@grandluxury.vn', 5, 'Vị trí đắc địa trung tâm Quận 1, chuẩn thương gia.', TRUE)
+(1, 'CN-HANOI', 'UTEHotel Collection - Hà Nội', '12 Ngô Quyền, Hoàn Kiếm', 'Hà Nội', '024-38221133', 'hanoi@utehotel.vn', 5, 'Khách sạn 5 sao trung tâm phố cổ Hà Nội, tầm nhìn Hồ Gươm.', TRUE),
+(2, 'CN-DANANG', 'UTEHotel Collection - Đà Nẵng', '88 Võ Nguyên Giáp, Sơn Trà', 'Đà Nẵng', '0236-3988776', 'danang@utehotel.vn', 5, 'Resort nghỉ dưỡng mặt biển Mỹ Khê với hồ bơi vô cực.', TRUE),
+(3, 'CN-SAIGON', 'UTEHotel Collection - TP.HCM', '45 Lê Duẩn, Quận 1', 'TP. Hồ Chí Minh', '028-38299888', 'saigon@utehotel.vn', 5, 'Vị trí đắc địa trung tâm Quận 1, chuẩn thương gia.', TRUE)
 ON DUPLICATE KEY UPDATE branch_name=VALUES(branch_name);
 
 -- 2. TÀI KHOẢN MẪU (ĐỦ CÁC VAI TRÒ)
@@ -83,7 +83,7 @@ ON DUPLICATE KEY UPDATE service_name=VALUES(service_name);
 -- 8. PHIẾU ĐẶT PHÒNG MẪU (BOOKINGS)
 -- Đơn thứ hai luôn có ngày nhận phòng hiện tại để demo FO03; phòng 201 được giữ sẵn.
 INSERT INTO bookings (id, booking_code, branch_id, customer_id, created_by_staff_id, booking_channel, check_in_date, check_out_date, total_amount, deposit_amount, status) VALUES
-(1, 'BK-202611-001', 1, 1, 3, 'WEBSITE', '2026-11-13', '2026-11-15', 2800000.00, 1000000.00, 'CHECKED_IN'),
+(1, 'BK-DEMO-STAYING', 1, 1, 3, 'WEBSITE', DATE_SUB(CURDATE(), INTERVAL 1 DAY), DATE_ADD(CURDATE(), INTERVAL 1 DAY), 2800000.00, 1000000.00, 'CHECKED_IN'),
 (2, 'BK-DEMO-CHECKIN', 1, 2, 3, 'DIRECT', CURDATE(), DATE_ADD(CURDATE(), INTERVAL 2 DAY), 2800000.00, 1400000.00, 'CONFIRMED')
 ON DUPLICATE KEY UPDATE id=id;
 

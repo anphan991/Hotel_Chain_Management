@@ -29,6 +29,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class ReviewServiceImpl implements ReviewService {
@@ -118,7 +119,11 @@ public class ReviewServiceImpl implements ReviewService {
         if (StringUtils.hasText(request.getImageUrls())) {
             for (String raw : request.getImageUrls().split(",")) {
                 if (StringUtils.hasText(raw)) {
-                    normalizedUrls.add(raw.trim());
+                    String url = raw.trim();
+                    if (!isSafeReviewImageUrl(url)) {
+                        throw new IllegalArgumentException("Đường dẫn ảnh đánh giá không hợp lệ. Chỉ chấp nhận https://, http:// hoặc /uploads/.");
+                    }
+                    normalizedUrls.add(url);
                 }
             }
         }
@@ -200,5 +205,12 @@ public class ReviewServiceImpl implements ReviewService {
             }
         }
         throw new IllegalStateException("Không xác định được hạng phòng cho đơn đặt phòng này.");
+    }
+
+    private boolean isSafeReviewImageUrl(String url) {
+        String lower = url.toLowerCase(Locale.ROOT);
+        return lower.startsWith("https://")
+            || lower.startsWith("http://")
+            || lower.startsWith("/uploads/");
     }
 }
